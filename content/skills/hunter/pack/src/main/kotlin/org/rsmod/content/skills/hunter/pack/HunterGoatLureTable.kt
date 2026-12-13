@@ -35,7 +35,7 @@ object HunterGoatLureTable {
                 column(IMPACT_HEIGHT, 100)
                 column(SYNTH, "synth.telegrab_cast_and_fire")
                 column(IMPACT_SYNTH, "synth.telegrab_hit")
-                column(PROJANIM, "projanim.telegrab")
+                column(PROJANIM, "projanim.goat_lure_telegrab")
             }
             row("dbrow.hunter_goat_lure_dark_lure") {
                 columnRSCM(COMPONENT, "component.magic_spellbook:dark_lure")

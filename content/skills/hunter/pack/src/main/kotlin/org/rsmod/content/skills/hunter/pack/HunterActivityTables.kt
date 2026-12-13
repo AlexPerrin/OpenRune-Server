@@ -183,25 +183,6 @@ object HunterActivityTables {
             }
         }
 
-    fun mossLizard() =
-        dbTable("dbtable.hunter_moss_lizard", serverOnly = true) {
-            column("level", 0, VarType.INT)
-            column("extra_lizard_levels", 1, VarType.INT)
-            column("xp_tenths_per_level", 2, VarType.INT)
-            column("xp_cap_tenths", 3, VarType.INT)
-            column("lizard_life", 4, VarType.INT)
-            column("lizard_obj_duration", 5, VarType.INT)
-
-            row("dbrow.hunter_moss_lizard") {
-                column(0, 20)
-                column(1, listOf(50, 80))
-                column(2, 9)
-                column(3, 900)
-                column(4, 30)
-                column(5, 100)
-            }
-        }
-
     fun outfit() =
         dbTable("dbtable.hunter_outfit", serverOnly = true) {
             column("pieces", 0, VarType.OBJ)
