@@ -6,8 +6,10 @@ import net.rsprot.protocol.api.login.GameLoginResponseHandler
 import net.rsprot.protocol.loginprot.outgoing.LoginResponse
 import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.player.PlayerEvent
 
-data class SessionStart(val player: Player, val session: Session<Player>) : UnboundEvent
+data class SessionStart(override val player: Player, val session: Session<Player>) :
+    UnboundEvent, PlayerEvent
 
 data class SessionReconnect(val player: Player, val session: Session<Player>) : UnboundEvent
 

@@ -177,3 +177,14 @@ override it.
 Either way, reload only changes what runs for *future* dispatch. It can't retroactively fix state
 the old code already left behind before you added (or if you never add) a `shutdown()` override —
 a full server restart is still the reliable way back to a clean slate.
+
+## Player weak queues
+
+A weak queue scheduled by a queue handler counts down on that same tick, regardless of
+how many ordinary player queues are pending. For a continuation that should run `N` ticks
+later, schedule it with `N + 1` cycles. Each queue counts down at most once per tick.
+A handler that repeatedly requeues itself with one cycle without suspending never yields.
+
+For skill continuations, add the scheduling cycle after `Player.skillCycles` returns.
+Skill-speed modifiers then receive the gameplay interval, not the queue overhead, and
+even a one-tick action yields until the next tick.

@@ -23,10 +23,12 @@ object SkillcapeTeleportTable {
     const val HELD_SUBOP = 5
     const val WORN_OP = 6
     const val WORN_SUBOP = 7
-    const val UNLOCK_VARP = 8
-    const val DAILY_LIMIT = 9
-    const val DAILY_VARBIT = 10
-    const val DAILY_DAY_VARP = 11
+    const val UNLOCK_VARBIT = 8
+    const val UNLOCK_MESSAGE = 9
+    const val UNLOCK_VARP = 10
+    const val DAILY_LIMIT = 11
+    const val DAILY_VARBIT = 12
+    const val DAILY_DAY_VARP = 13
 
     private const val GUILD_TELEPORTS = 4
     private const val SKILLING_AREAS = 5
@@ -61,6 +63,8 @@ object SkillcapeTeleportTable {
             column("held_subop", HELD_SUBOP, VarType.INT)
             column("worn_op", WORN_OP, VarType.INT)
             column("worn_subop", WORN_SUBOP, VarType.INT)
+            column("unlock_varbit", UNLOCK_VARBIT, VarType.INT)
+            column("unlock_message", UNLOCK_MESSAGE, VarType.STRING)
             column("unlock_varp", UNLOCK_VARP, VarType.VARP)
             column("daily_limit", DAILY_LIMIT, VarType.INT)
             column("daily_varbit", DAILY_VARBIT, VarType.INT)
@@ -83,6 +87,8 @@ object SkillcapeTeleportTable {
                 FARMING_GUILD,
                 heldOp = 3,
                 wornOp = 3,
+                unlockVarbit = "varbit.zeah_playerhasvisited",
+                unlockMessage = "You must travel to Great Kourend before you can use this teleport.",
             )
             teleport(
                 "dbrow.skillcape_teleport_fishing_fishing_guild",
@@ -316,6 +322,8 @@ object SkillcapeTeleportTable {
         heldOp: Int,
         heldSubop: Int? = null,
         wornOp: Int,
+        unlockVarbit: String? = null,
+        unlockMessage: String? = null,
         unlockVarp: String? = null,
         hunterDaily: Boolean = false,
     ) {
@@ -327,6 +335,10 @@ object SkillcapeTeleportTable {
             column(HELD_OP, heldOp)
             heldSubop?.let { column(HELD_SUBOP, it) }
             column(WORN_OP, wornOp)
+            unlockVarbit?.let {
+                columnRSCM(UNLOCK_VARBIT, it)
+                column(UNLOCK_MESSAGE, checkNotNull(unlockMessage))
+            }
             unlockVarp?.let { columnRSCM(UNLOCK_VARP, it) }
             if (hunterDaily) {
                 column(DAILY_LIMIT, HUNTER_DAILY_TELEPORTS)
