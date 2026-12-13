@@ -4,11 +4,15 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+
+private var Player.hansAgeChecked by boolVarBit("varbit.hans_age_checked")
 
 class Hans : PluginScript() {
     override fun ScriptContext.startup() {
@@ -61,6 +65,7 @@ class Hans : PluginScript() {
                     "Ahh, I see all the newcomers arriving in Lumbridge, " +
                         "fresh-faced and eager for adventure. I remember you...",
                 )
+                player.hansAgeChecked = true
                 playtimeDialogue()
             }
             5 -> {

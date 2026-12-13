@@ -4,6 +4,7 @@ import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.quest.manager.menu
 import org.rsmod.game.entity.Player
@@ -12,6 +13,7 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 private var Player.countCheckTeleport by boolVarBit("varbit.count_check_stronghold_teleport")
+private var Player.doomsayerIntro by boolVarBit("varbit.doomsayer_intro")
 private var Player.adventurePaths by intVarBit("varbit.adventurepath_player_participating")
 
 /** The Doomsayer, Count Check, Nigel and Adventurer Jon, all north of Lumbridge Castle. */
@@ -25,6 +27,7 @@ class LumbridgeAdvisors : PluginScript() {
         }
         for (doomsayer in listOf("npc.cws_doomsayer", "npc.doomsayer_normal")) {
             onOpNpc1(doomsayer) { startDialogue(it.npc) { doomsayer() } }
+            onOpNpc3(doomsayer) { ifOpenMainModal(WARNINGS) }
         }
         onOpNpc1("npc.count_check") { startDialogue(it.npc) { countCheck() } }
         for (nigel in listOf("npc.deadman_nigel", "npc.deadman_nigel_regular")) {
@@ -37,37 +40,45 @@ class LumbridgeAdvisors : PluginScript() {
 
     private suspend fun Dialogue.doomsayer() {
         chatNpc(scared, "Dooooom!")
-        chatPlayer(scared, "Where?")
-        chatNpc(neutral, "All around us! I can feel it in the air, hear it on the wind, smell it... also in the air!")
-        chatPlayer(scared, "Is there anything we can do about this doom?")
-        chatNpc(
-            neutral,
-            "There is nothing you need to do my friend! I am the Doomsayer, although my real title " +
-                "could be something like the Danger Tutor.",
-        )
-        chatPlayer(quiz, "Danger Tutor?")
-        chatNpc(happy, "Yes! I roam the world sensing danger.")
-        chatNpc(
-            neutral,
-            "If I find a dangerous area, then I put up warning signs that will tell you what is so " +
-                "dangerous about that area.",
-        )
-        chatNpc(
-            neutral,
-            "If you see the signs often enough, then you can turn them off; by that time you likely " +
-                "know what the area has in store for you.",
-        )
-        chatPlayer(quiz, "But what if I want to see the warnings again?")
-        chatNpc(happy, "That's why I'm waiting here!")
-        chatNpc(neutral, "If you want to see the warning messages again, I can turn them back on for you.")
-        chatNpc(quiz, "Do you need to turn on any warnings right now?")
-        if (menu("Yes, I do." to true, "Not right now." to false)) {
-            chatPlayer(neutral, "Yes, I do.")
+        if (!player.doomsayerIntro) {
+            chatPlayer(scared, "Where?")
+            chatNpc(neutral, "All around us! I can feel it in the air, hear it on the wind, smell it... also in the air!")
+            chatPlayer(scared, "Is there anything we can do about this doom?")
+            chatNpc(
+                neutral,
+                "There is nothing you need to do my friend, for I am the Doomsayer! I roam the world " +
+                    "sensing danger.",
+            )
+            chatNpc(
+                neutral,
+                "If I find a dangerous area, then I put up warning signs that will tell you what is so " +
+                    "dangerous about that area.",
+            )
+            player.doomsayerIntro = true
+            if (
+                menu(
+                    "I'd like to get rid of some of your warning signs." to true,
+                    "Thanks, I'll remember that if I see any warning signs." to false,
+                )
+            ) {
+                chatPlayer(neutral, "I'd like to get rid of some of your warning signs.")
+                chatNpc(neutral, "Oh... Very well.")
+                access.ifOpenMainModal(WARNINGS)
+            }
             return
         }
-        chatPlayer(neutral, "Not right now.")
-        chatNpc(neutral, "Ok, keep an eye out for the messages though!")
-        chatPlayer(neutral, "I will.")
+        if (
+            menu(
+                "I'd like to get rid of some of your warning signs." to true,
+                "I'd better be off." to false,
+            )
+        ) {
+            chatPlayer(neutral, "I'd like to get rid of some of your warning signs.")
+            chatNpc(neutral, "Oh... Very well.")
+            access.ifOpenMainModal(WARNINGS)
+            return
+        }
+        chatPlayer(neutral, "I'd better be off.")
     }
 
     private val Dialogue.scared
@@ -432,6 +443,7 @@ class LumbridgeAdvisors : PluginScript() {
     }
 
     private companion object {
+        const val WARNINGS = "interface.cws_doomsayer"
         const val ADVENTURE_PATHS_UNSET = 0
         const val ADVENTURE_PATHS_PARTICIPATING = 1
         const val ADVENTURE_PATHS_OPTED_OUT = 2
