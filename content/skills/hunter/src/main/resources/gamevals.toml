@@ -12,8 +12,8 @@ hunter_pitfall_rules = 65449
 hunter_falconry_rules = 65448
 hunter_butterfly_rules = 65447
 hunter_impling_rules = 65446
-hunter_monkey_trap = 65501
-hunter_crystal_impling = 65500
+hunter_monkey_trap = 65437
+hunter_crystal_impling = 65436
 hunter_stymphike = 65466
 hunter_aerial_rates = 65465
 hunter_herbiboar = 65464
@@ -39,12 +39,12 @@ hunter_deadfalls = 65438
 hunter_falconry = 65483
 hunter_tracking = 65445
 hunter_aerial_fish = 65489
-hunter_crab_traps = 65487
+hunter_crab_traps = 65435
 hunter_pitfalls = 65444
 
 herbiboar_legs = 56006
 herbiboar_herbs = 56009
-herbiboar_fossils = 65499
+herbiboar_fossils = 65434
 
 hunter_butterflies = 56012
 
@@ -175,7 +175,7 @@ hunter_crab_trap_great_conch_east = 63814
 hunter_crab_trap_crown_jewel = 63815
 hunter_tracking_polar = 63619
 hunter_tracking_common = 63618
-hunter_tracking_razorback = 63617
+hunter_tracking_razorback = 63379
 hunter_tracking_feldip = 63616
 hunter_tracking_desert = 63615
 hunter_trap_creature_white_rabbit = 63614
