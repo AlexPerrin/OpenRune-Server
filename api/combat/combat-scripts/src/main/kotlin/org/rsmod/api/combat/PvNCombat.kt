@@ -213,17 +213,17 @@ constructor(
         val projanim = manager.spawnProjectile(player, npc, travelSpotanim, projanimType)
         val (serverDelay, clientDelay) = projanim.durations
 
+        val damage = manager.rollRangedDamage(player, npc, attack, clientDelay = clientDelay, ammo = quiverType.takeUnless { usingThrown })
+        manager.giveCombatXp(player, npc, attack, damage)
+
+        val hitAmmoObj = if (usingThrown) null else quiverType
+        manager.queueRangedHit(player, npc, hitAmmoObj, damage, clientDelay, serverDelay)
+
         if (usingThrown) {
             ammunition.useThrownWeapon(player, righthandType, npc.coords, dropDelay = serverDelay)
         } else if (quiverType != null) {
             ammunition.useQuiverAmmo(player, quiverType, npc.coords, dropDelay = serverDelay)
         }
-
-        val damage = manager.rollRangedDamage(player, npc, attack)
-        manager.giveCombatXp(player, npc, attack, damage)
-
-        val hitAmmoObj = if (usingThrown) null else quiverType
-        manager.queueRangedHit(player, npc, hitAmmoObj, damage, clientDelay, serverDelay)
 
         if (usingThrown && player.righthand == null) {
             mes("That was your last one!")

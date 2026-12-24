@@ -133,3 +133,12 @@ coords = "0_47_46_30_27"
 [[spawn]]
 npc = "npc.red_crab"
 coords = "0_47_46_30_31"
+
+[[spawn]]
+npc = "npc.steve_beanie"
+coords = "0_47_46_42_22"
+
+[[spawn]]
+npc = "npc.seaman_morris"
+coords = "0_47_46_56_59"
+

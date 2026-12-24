@@ -1962,7 +1962,7 @@ looked at. Actions of that rule apply in order:
 |---|---|---|
 | `cap(max, style = null)` | `IncomingAction.Cap` | `min(damage, max)` |
 | `scalePercent(percent, style = null)` | `IncomingAction.ScalePercent` | `damage * percent / 100` (integer division, truncates) |
-| `floorPercentOfMaxHit(percent, style)` | `IncomingAction.FloorPercentOfMaxHit` | If damage is below `ceil(maxHit * percent / 100)`, re-rolls it uniformly between that floor and the attacker's max hit. `style` is required and must be `Ranged` or `Melee` |
+| `floorPercentOfMaxHit(percent, style)` | `IncomingAction.FloorPercentOfMaxHit` | If damage is below `ceil(maxHit * percent / 100)`, raises it to that floor. `style` is required and must be `Ranged` or `Melee` |
 | `run(ability)` | `IncomingAction.Run` | None; runs the ability with the attacker as target, before the damage is settled |
 
 `style` filters a single action: an action with a style is skipped when the hit's engine style
@@ -2239,6 +2239,7 @@ when it is disposed (respawn, delete, `startEncounter`).
 | `removeLocs(locs, breakSpotanim = null)` | Removes a map you got from `encounter.releaseOwnedLocs()`, e.g. on a delay after death |
 | `spawnOwnedNpc(owner, type, tile, duration = Int.MAX_VALUE): Npc?` | Spawns and records an npc. Returns null if the type symbol does not resolve |
 | `clearOwnedNpcs(owner)` | Removes every owned npc still in the world |
+| `ownerOf(npc): Npc?` | The boss whose encounter owns `npc`, or null. For a summon that runs its own spec and needs its boss (Scorpia's guardians) |
 
 #### BossEncounter fields
 

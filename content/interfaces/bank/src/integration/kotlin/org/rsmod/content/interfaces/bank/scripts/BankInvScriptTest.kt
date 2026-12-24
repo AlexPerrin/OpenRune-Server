@@ -1,16 +1,22 @@
 package org.rsmod.content.interfaces.bank.scripts
 
 import dev.openrune.ServerCacheManager
+import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.util.UncheckedType
+import net.rsprot.protocol.game.outgoing.interfaces.IfSetEventsV2
+import net.rsprot.protocol.game.outgoing.misc.player.RunClientScript
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.factory.itemType
 import org.rsmod.content.interfaces.bank.BankTab
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.getOrNull
+import org.rsmod.game.type.placeholder
 
 /* Obj transaction system is not thread-safe. */
 /*
@@ -149,6 +155,94 @@ class BankInvScriptTest {
         }
 
     @Test
+    fun GameTestState.`examine op leaves the bank alone`() =
+        runBankTest {
+            val lobster = itemType("obj.lobster")
+            val bank = openBank(player)
+            bank[0] = InvObj(lobster, 10)
+            player.bankTabSizeMain = 1
+            player.clearInv()
+            advance()
+
+            player.ifButton(
+                ServerCacheManager.fromComponent("component.bankmain:items"),
+                comsub = 0,
+                op = MAIN_INV_EXAMINE,
+            )
+            advance()
+
+            val examined =
+                client.filterIsInstance<RunClientScript>().filter { it.id == EXAMINE_SCRIPT }
+            assertEquals(1, examined.size)
+            assertEquals(InvObj(lobster, 10), bank[0])
+            assertTrue(player.inv.isEmpty())
+        }
+
+    @Test
+    fun GameTestState.`placeholder op withdraws the stack and keeps its slot`() =
+        runBankTest {
+            val lobster = itemType("obj.lobster")
+            val bank = openBank(player)
+            bank[0] = InvObj("obj.coins", 500)
+            bank[1] = InvObj(lobster, 3)
+            bank[2] = InvObj("obj.spade", 1)
+            player.bankTabSizeMain = 3
+            player.clearInv()
+
+            player.ifButton(
+                ServerCacheManager.fromComponent("component.bankmain:items"),
+                comsub = 1,
+                op = MAIN_INV_PLACEHOLDER,
+            )
+            advance()
+
+            assertEquals(3, player.inv.count(lobster))
+            assertEquals(InvObj("obj.coins", 500), bank[0])
+            assertEquals(placeholder(lobster).id, bank[1]?.id)
+            assertEquals(InvObj("obj.spade", 1), bank[2])
+            assertEquals(3, player.bankTabSizeMain)
+        }
+
+    @Test
+    fun GameTestState.`bank items enable configure charges, placeholder and examine ops`() =
+        runBankTest {
+            val items = ServerCacheManager.fromComponent("component.bankmain:items")
+            openBank(player)
+
+            val message =
+                client.filterIsInstance<IfSetEventsV2>().single {
+                    it.interfaceId == items.interfaceId &&
+                        it.componentId == items.component &&
+                        it.start == 0
+                }
+            val events =
+                (message.events2.toLong() shl 32) or (message.events1.toLong() and 0xFFFFFFFFL)
+            for (op in listOf(IfEvent.Op9, IfEvent.Op10, IfEvent.Op11)) {
+                assertTrue(events and op.bitmask != 0L)
+            }
+        }
+
+    @Test
+    fun GameTestState.`configure charges op does not withdraw anything`() =
+        runBankTest {
+            val blowpipe = itemType("obj.toxic_blowpipe_loaded")
+            val bank = openBank(player)
+            bank[0] = InvObj(blowpipe, 1)
+            player.bankTabSizeMain = 1
+            player.clearInv()
+
+            player.ifButton(
+                ServerCacheManager.fromComponent("component.bankmain:items"),
+                comsub = 0,
+                op = MAIN_INV_CONFIGURE_CHARGES,
+            )
+            advance()
+
+            assertEquals(InvObj(blowpipe, 1), bank[0])
+            assertTrue(player.inv.isEmpty())
+        }
+
+    @Test
     fun GameTestState.`deposit single obj`() =
         runBankTest {
             val bank = openBank(player)
@@ -167,6 +261,32 @@ class BankInvScriptTest {
             assertEquals(InvObj(2, 99), player.inv[3])
             assertEquals(1, bank.occupiedSpace())
             assertEquals(5, player.inv.occupiedSpace())
+        }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 2])
+    fun `deposit notes into another tab preserves tab boundaries`(stackSlot: Int, state: GameTestState) =
+        state.runBankTest {
+            val bank = openBank(player)
+            val contents = mutableListOf(InvObj("obj.bronze_dagger"), InvObj("obj.bronze_sword"), InvObj("obj.airrune", 7))
+            contents[stackSlot] = InvObj("obj.lobster", 10)
+            contents.forEachIndexed { slot, obj -> bank[slot] = obj }
+            player.bankTabSize1 = 1
+            player.bankTabSize2 = 1
+            player.bankTabSize3 = 1
+            player.selectedTab = BankTab.Tab2
+            player.inv[0] = InvObj("obj.cert_lobster", 5)
+            val tabSizes = BankTab.entries.map { it.occupiedSpace(player) }
+
+            val component = ServerCacheManager.fromComponent("component.bankside:items")
+            player.ifButton(component, comsub = 0, op = SIDE_INV_DEPOSIT_ALL)
+            advance()
+
+            contents[stackSlot] = InvObj("obj.lobster", 15)
+            assertNull(player.inv[0])
+            assertEquals(tabSizes, BankTab.entries.map { it.occupiedSpace(player) })
+            assertEquals(contents, bank.toList().take(contents.size))
+            assertEquals(contents.size, bank.occupiedSpace())
         }
 
     @Test
@@ -682,4 +802,8 @@ class BankInvScriptTest {
             assertEquals(2, player.bankTabSize2)
             assertEquals(1, player.bankTabSizeMain)
         }
+
+    private companion object {
+        private const val EXAMINE_SCRIPT = 6003
+    }
 }

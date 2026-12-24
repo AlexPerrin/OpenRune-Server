@@ -1,5 +1,7 @@
 package org.rsmod.api.account.character.main
 
+import dev.openrune.ServerCacheManager
+import dev.openrune.types.varp.VarpLifetime
 import jakarta.inject.Inject
 import java.time.LocalDateTime
 import org.rsmod.api.account.character.CharacterAccountLoginSegment
@@ -45,7 +47,11 @@ public class CharacterAccountApplier @Inject constructor() :
         // 255's realm gives new accounts 150x), so XP-based client plugins see real values.
         player.xpRate = 1.0
         player.lastLogin = LocalDateTime.now()
-        player.vars.backing.putAll(c.varps)
+        for ((id, value) in c.varps) {
+            if (ServerCacheManager.getVarp(id)?.scope != VarpLifetime.Temp) {
+                player.vars.backing.put(id, value)
+            }
+        }
         if (c.attrs.isNotEmpty()) {
             player.attr.putAllFromPersistence(c.attrs)
         }
