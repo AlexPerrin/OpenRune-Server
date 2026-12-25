@@ -1,0 +1,9 @@
+varbit.araxxor_skip_destroy_prompt
+varbit.cordelia_pouch_repair_unlocked
+varp.araxxor_boots_cleave
+varp.araxxor_boots_ranged
+varp.araxxor_state
+varp.duke_sucellus_vestige_progress
+varp.leviathan_vestige_progress
+varp.vardorvis_vestige_progress
+varp.whisperer_vestige_progress

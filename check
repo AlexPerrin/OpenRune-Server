@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Our fork's checks of one tree, on staging only: no upstream PR carries this file. The harness runs it on every merge
+# before it goes live.
+#   ./check [--base <commit>] [stage...]     stages: lint cache symbols build test boot (default: all, in that order)
+# exit 0: passed. 1: the tree fails, a line each: FAIL <stage>/<rule> <what> -> <fix>. 75: could not run (disk, a download).
+# --base: the live commit the tree is compared with; lint reads the lines and modules changed since, test the modules.
+set -uo pipefail
+cd "$(dirname "$(readlink -f "$0")")" || exit 75
+base=origin/main; [ "${1:-}" = --base ] && { base=$2; shift 2; }
+[ $# -gt 0 ] || set -- lint cache symbols build test boot
+keep=${OPENRUNE_CHECK_CACHE:-$HOME/.cache/openrune-check}   # downloads and published libraries, each keyed by what names it
+out=build/check; mkdir -p "$keep" "$out"
+failed=0
+fail() { echo "FAIL $*"; failed=1; }
+cannot() { echo "could not run: $*"; exit 75; }
+rev=$(sed -nE 's/^revision: *([0-9.]+).*/\1/p' game.example.yml)
+
+init=()
+gradle() {  # gradle <log> <args>: its exit status, or 75 when the host or a download failed, not the tree
+  local log=$out/$1.log rc; shift
+  ./gradlew --console=plain --no-daemon --build-cache --no-configuration-cache --max-workers="${CHECK_WORKERS:-4}" -Dorg.gradle.jvmargs=-Xmx1536m "${init[@]}" "$@" > "$log" 2>&1; rc=$?
+  [ $rc = 0 ] && return 0
+  local why; why=$(grep -m1 -iE 'cannot allocate memory|no space left on device|Could not (GET|HEAD)|status code (429|5[0-9][0-9])|Read timed out|Connection (reset|refused)|UnknownHostException' "$log") && cannot "$why"
+  [ $rc -lt 128 ] || cannot "gradle was killed ($rc): $log"
+  return $rc
+}
+wrong() { grep -A3 -m1 '^\* What went wrong:' "$out/$1.log" | tail -n +2 | tr -s '\n ' ' ' | cut -c1-300; }
+
+libraries() {  # what the tree builds against that no public repository has
+  if grep -q '\.m2-rsprot' settings.gradle.kts && [ ! -d .m2-rsprot ]; then
+    local v; v=$(sed -nE 's/^rsprot = "([^"]+)"$/\1/p' gradle/libs.versions.toml)
+    [ -d "$keep/rsprot/$v" ] || cannot "RSProt $v is not published in $keep/rsprot"
+    cp -a "$keep/rsprot/$v" .m2-rsprot
+  fi
+  local fs; fs=$(sed -nE 's/^filestore: *([0-9a-f]{40})$/\1/p' stack.lock 2>/dev/null)
+  if [ -n "$fs" ]; then
+    export FDIR=$keep/filestore/$fs; [ -d "$FDIR" ] || cannot "FileStore $fs is not published in $keep/filestore"
+    init+=(--init-script "$PWD/api/checks/filestore.init.gradle")
+  fi
+  local ce; ce=$(sed -nE 's/^central: *([0-9a-f]{40})$/\1/p' stack.lock 2>/dev/null)
+  if [ -n "$ce" ]; then
+    export CDIR=$keep/central/$ce; [ -d "$CDIR" ] || cannot "Central $ce is not checked out in $keep/central"
+    init+=(--init-script "$PWD/api/checks/central.init.gradle")
+  fi
+}
+
+changed() { git diff --name-only --diff-filter=d "$base" HEAD; }
+
+lint() {
+  local major=${rev%%.*} kind
+  for kind in api shared; do   # upstream's check-revision
+    grep -qE "^rsprot-$kind = .*\"net.rsprot:osrs-$major-$kind\"" gradle/libs.versions.toml || fail "lint/revision rsprot-$kind is not osrs-$major-$kind -> match gradle/libs.versions.toml to game.example.yml's revision"
+  done
+  # Upstream's module-deps, on the lines this tree changes: what a touched module already had is not the change's.
+  local e file line
+  while IFS= read -r e; do
+    [[ $e =~ ^::error\ file=([^,]+),line=([0-9]+)::(.*)$ ]] || continue
+    file=${BASH_REMATCH[1]} line=${BASH_REMATCH[2]}
+    git diff -U0 "$base" HEAD -- "$file" | grep -oE '^@@ -[0-9,]+ \+[0-9]+(,[0-9]+)?' | sed -E 's/.*\+//' |
+      awk -F, -v n="$line" '{c = NF > 1 ? $2 : 1; if (n >= $1 && n < $1 + c) f = 1} END {exit !f}' && fail "lint/module-deps $file:$line ${BASH_REMATCH[3]}"
+  done < <(python3 tools/scripts/check_module_deps.py --base "$base" 2>&1)
+  # Upstream's Formatting. Spotless reads git through JGit, which opens no linked worktree: it sees a plain repository of HEAD.
+  local g=$PWD/$out/git common; common=$(git rev-parse --path-format=absolute --git-common-dir)
+  rm -rf "$g"; git init -q --bare "$g"; echo "$common/objects" > "$g/objects/info/alternates"
+  git --git-dir="$g" config core.bare false; git --git-dir="$g" config core.worktree "$PWD"
+  git --git-dir="$g" update-ref refs/remotes/origin/main "$(git rev-parse origin/main)"; git --git-dir="$g" update-ref --no-deref HEAD "$(git rev-parse HEAD)"
+  cp "$(git rev-parse --absolute-git-dir)/index" "$g/index"; echo "gitdir: $g" > "$out/gitfile"
+  (export -f gradle cannot; export out init_s="${init[*]}" uid gid; uid=$(id -u) gid=$(id -g)   # a subshell: the server reads its config from the environment too
+  unshare -rm bash -c 'mount --bind "$out/gitfile" .git || exit 75
+    exec unshare --map-user=$uid --map-group=$gid bash -c "init=(\$init_s); gradle spotless --continue spotlessCheck"')
+  case $? in 0) ;; 75) grep -h -m1 'could not run' "$out/spotless.log"; exit 75 ;;
+    *) awk -v sq="'" '/Execution failed for task/ {split($0, a, sq); d = a[2]; sub(/^:/, "", d); sub(/:spotless.*/, "", d); gsub(/:/, "/", d)}
+         /^ {6}[^ ]+\.(kt|kts)$/ {print d "/" $1}' "$out/spotless.log" | sort -u > "$out/unformatted"
+       if [ -s "$out/unformatted" ]; then while read -r file; do fail "lint/formatting $file -> ./gradlew spotlessApply"; done < "$out/unformatted"
+       else fail "lint/formatting $(wrong spotless) -> $out/spotless.log"; fi ;; esac
+}
+
+cache() {
+  local game; game=$keep/game-$(git rev-parse HEAD:game.example.yml)   # the revision's cache ; each tree packs its own on a copy, with no other tree's incremental state
+  if [ -d "$game" ]; then cp -a "$game/." . && rm -rf .data/cache/incremental_* && gradle cache :or-cache:buildCache
+  else gradle cache :or-cache:freshCache && { rm -rf "$game.new"; mkdir -p "$game.new"; cp -a --parents .data/cache .data/gamevals-binary/gamevals.dat .data/gamevals-binary/gamevals_generated.dat "$game.new" && mv "$game.new" "$game"; }
+  fi || { fail "cache/pack $(wrong cache) -> $out/cache.log"; return; }
+  gradle gamevals :or-cache:mergePluginGamevals || { fail "cache/gamevals $(wrong gamevals) -> $out/gamevals.log"; }
+}
+
+build() {
+  gradle compile assemble && return
+  grep -E '^e: ' "$out/compile.log" | sed -E "s#^e: (file://)?$PWD/##" | sort -u | head -20 | while read -r e; do echo "FAIL build/compile $e -> fix it"; done
+  grep -q '^e: ' "$out/compile.log" || echo "FAIL build/compile $(wrong compile) -> $out/compile.log"
+  failed=1
+}
+
+symbols() {
+  gradle symbols :api:checks:symbols && return
+  grep '^FAIL ' "$out/symbols.log" || echo "FAIL symbols/run $(wrong symbols) -> $out/symbols.log"
+  failed=1
+}
+
+modules() {  # the Gradle projects holding the changed files, each as :a:b; settings.gradle.kts names a pack folder <parent>-pack
+  changed | while read -r f; do
+    d=$(dirname "$f"); while [ "$d" != . ] && [ ! -f "$d/build.gradle.kts" ]; do d=$(dirname "$d"); done
+    [ "$d" = . ] || [ -f "$d/settings.gradle.kts" ] || { [ "${d##*/}" = pack ] && d=${d%/pack}/$(basename "${d%/pack}")-pack; echo ":${d//\//:}"; }
+  done | sort -u
+}
+
+test() {
+  local m d tasks=()
+  for m in $(modules); do
+    d=${m#:}; d=${d//://}; [ -d "$d" ] || d=$(dirname "$d")/pack
+    tasks+=("$m:test"); ! grep -qs '"integration-test-suite"' "$d/build.gradle.kts" || tasks+=("$m:integration")
+    rm -rf "$d"/build/test-results
+  done
+  [ ${#tasks[@]} -gt 0 ] || return 0
+  gradle rsa generateRsa || { fail "test/keys $(wrong rsa) -> $out/rsa.log"; return; }
+  gradle test --continue "${tasks[@]}" && return
+  python3 - <<'P' || echo "FAIL test/run $(wrong test) -> $out/test.log"
+import glob, sys, xml.etree.ElementTree as X
+bad = [(c.get("classname"), c.get("name"), (f.get("message") or "").splitlines() or [""]) for p in glob.glob("**/build/test-results/*/*.xml", recursive=True)
+       for c in X.parse(p).iter("testcase") for f in [*c.findall("failure"), *c.findall("error")]]
+for k, n, m in bad:
+    print(f"FAIL test/{k} {n}: {m[0][:200]} -> fix the code or the test")
+sys.exit(not bad)
+P
+  failed=1
+}
+
+boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no port of a running server, and nothing outside, is in reach.
+  [ -f game.yml ] || cp game.example.yml game.yml
+  gradle jar generateRsa :server:app:shadowJar || { fail "boot/jar $(wrong jar) -> $out/jar.log"; return; }
+  local log=$out/boot.log pid; : > "$log"
+  unshare -rn bash -c 'ip link set lo up && exec unshare --map-user='"$(id -u)"' --map-group='"$(id -g)"' env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 java -Xmx4g -jar server/app/build/libs/server.jar' > "$log" 2>&1 & pid=$!
+  # Ends at the line that settles it, or with the process: a server whose main thread died can live on in its other threads.
+  grep -qm1 -E 'Server ready in|Exception in thread "main"' < <(tail -n +1 -f --pid=$pid "$log" 2>/dev/null)   # no pipe: tail's SIGPIPE would be the status
+  kill $pid 2>/dev/null; wait $pid 2>/dev/null
+  grep -q 'Server ready in' "$log" || fail "boot/ready $({ grep -m1 'Exception in thread "main"' "$log" || grep -E 'Exception|ERROR' "$log" || tail -n 1 "$log"; } | head -1 | cut -c1-300) -> $out/boot.log"
+}
+
+libraries
+for stage; do
+  t=$(date +%s); "$stage"; echo "$stage: $(($(date +%s) - t)) s"
+  [ $failed = 0 ] || break   # cheapest first: a stage runs on what the one before it passed
+done
+exit $failed
