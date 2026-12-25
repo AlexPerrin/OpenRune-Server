@@ -27,10 +27,12 @@ gradle() {  # gradle <log> <args>: its exit status, or 75 when the host or a dow
 wrong() { grep -A3 -m1 '^\* What went wrong:' "$out/$1.log" | tail -n +2 | tr -s '\n ' ' ' | cut -c1-300; }
 
 libraries() {  # what the tree builds against that no public repository has
-  if grep -q '\.m2-rsprot' settings.gradle.kts && [ ! -d .m2-rsprot ]; then
+  if grep -q '\.m2-rsprot' settings.gradle.kts; then
     local v; v=$(sed -nE 's/^rsprot = "([^"]+)"$/\1/p' gradle/libs.versions.toml)
-    [ -d "$keep/rsprot/$v" ] || cannot "RSProt $v is not published in $keep/rsprot"
-    cp -a "$keep/rsprot/$v" .m2-rsprot
+    if ! compgen -G ".m2-rsprot/net/rsprot/*/$v" > /dev/null; then   # none yet, or another version's
+      [ -d "$keep/rsprot/$v" ] || cannot "RSProt $v is not published in $keep/rsprot"
+      rm -rf .m2-rsprot; cp -a "$keep/rsprot/$v" .m2-rsprot
+    fi
   fi
   local fs; fs=$(sed -nE 's/^filestore: *([0-9a-f]{40})$/\1/p' stack.lock 2>/dev/null)
   if [ -n "$fs" ]; then
