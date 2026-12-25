@@ -74,7 +74,7 @@ lint() {
 }
 
 cache() {
-  local game; game=$keep/game-$(git rev-parse HEAD:game.example.yml)   # the revision's cache ; each tree packs its own on a copy, with no other tree's incremental state
+  local game; game=$keep/game-$(git hash-object game.example.yml)   # the revision's cache ; each tree packs its own on a copy, with no other tree's incremental state
   if [ -d "$game" ]; then cp -a "$game/." . && rm -rf .data/cache/incremental_* && gradle cache :or-cache:buildCache
   else gradle cache :or-cache:freshCache && { rm -rf "$game.new"; mkdir -p "$game.new"; cp -a --parents .data/cache .data/gamevals-binary/gamevals.dat .data/gamevals-binary/gamevals_generated.dat "$game.new" && mv "$game.new" "$game"; }
   fi || { fail "cache/pack $(wrong cache) -> $out/cache.log"; return; }
@@ -94,32 +94,52 @@ symbols() {
   failed=1
 }
 
-modules() {  # the Gradle projects holding the changed files, each as :a:b; settings.gradle.kts names a pack folder <parent>-pack
-  changed | while read -r f; do
+folders() {  # the module folders holding the files changed since base
+  local f d; changed | while read -r f; do
     d=$(dirname "$f"); while [ "$d" != . ] && [ ! -f "$d/build.gradle.kts" ]; do d=$(dirname "$d"); done
-    [ "$d" = . ] || [ -f "$d/settings.gradle.kts" ] || { [ "${d##*/}" = pack ] && d=${d%/pack}/$(basename "${d%/pack}")-pack; echo ":${d//\//:}"; }
+    [ "$d" = . ] || [ -f "$d/settings.gradle.kts" ] || echo "$d"
   done | sort -u
+}
+project() {  # a module folder's Gradle path; settings.gradle.kts names a pack folder <parent>-pack
+  local d=$1; [ "${d##*/}" = pack ] && d=${d%/pack}/$(basename "${d%/pack}")-pack; echo ":${d//\//:}"
+}
+run_tests() {  # run_tests <gradle task or option>...: with no results of an earlier run left
+  find . -path "./$out" -prune -o -type d -path '*/build/test-results' -prune -exec rm -rf {} +
+  gradle rsa generateRsa || { fail "test/keys $(wrong rsa) -> $out/rsa.log"; return 1; }
+  gradle test --continue "$@"
 }
 
 test() {
-  local m d tasks=()
-  for m in $(modules); do
-    d=${m#:}; d=${d//://}; [ -d "$d" ] || d=$(dirname "$d")/pack
-    tasks+=("$m:test"); ! grep -qs '"integration-test-suite"' "$d/build.gradle.kts" || tasks+=("$m:integration")
-    rm -rf "$d"/build/test-results
+  local d dirs tasks=(); mapfile -t dirs < <(folders)
+  for d in "${dirs[@]}"; do
+    tasks+=("$(project "$d"):test"); ! grep -qs '"integration-test-suite"' "$d/build.gradle.kts" || tasks+=("$(project "$d"):integration")
   done
   [ ${#tasks[@]} -gt 0 ] || return 0
-  gradle rsa generateRsa || { fail "test/keys $(wrong rsa) -> $out/rsa.log"; return; }
-  gradle test --continue "${tasks[@]}" && return
-  python3 - <<'P' || echo "FAIL test/run $(wrong test) -> $out/test.log"
-import glob, sys, xml.etree.ElementTree as X
-bad = [(c.get("classname"), c.get("name"), (f.get("message") or "").splitlines() or [""]) for p in glob.glob("**/build/test-results/*/*.xml", recursive=True)
-       for c in X.parse(p).iter("testcase") for f in [*c.findall("failure"), *c.findall("error")]]
-for k, n, m in bad:
-    print(f"FAIL test/{k} {n}: {m[0][:200]} -> fix the code or the test")
-sys.exit(not bad)
-P
-  failed=1
+  run_tests "${tasks[@]}" && return; [ $failed = 0 ] || return
+  python3 api/checks/failures.py "${dirs[@]}" > "$out/failures" || cannot "api/checks/failures.py"
+  [ -s "$out/failures" ] || { fail "test/run $(wrong test) -> $out/test.log"; return; }
+  # A test that also fails on live, or on the upstream main merged here, is not the change's: named, and no failure of this tree.
+  local ref folder task class name message there
+  : > "$out/elsewhere"
+  for ref in $(git rev-parse "$base^{commit}" "$(git merge-base HEAD origin/main)" | sort -u); do there=$out/at-$ref
+    rm -rf "$there"; mkdir -p "$there"; git archive "$ref" | tar x -C "$there" || cannot "git archive $ref"
+    rm -rf "$there/api/checks"; cp check "$there/"; cp -r api/checks "$there/api/"; [ -f "$there/stack.lock" ] || cp stack.lock "$there/" 2>/dev/null
+    FAILED=$PWD/$out/failures "$there/check" cache again > "$out/at-$ref.log" 2>&1; [ $? != 75 ] || cannot "the failed tests at $ref: $out/at-$ref.log"
+    [ ! -f "$there/$out/failures" ] || sed "s/$/\t$ref/" "$there/$out/failures" >> "$out/elsewhere"
+    rm -rf "$there"
+  done
+  while IFS=$'\t' read -r folder task class name message; do
+    ref=$(awk -F'\t' -v c="$class" -v n="$name" '$3 == c && $4 == n {print substr($NF, 1, 9); exit}' "$out/elsewhere")
+    if [ -n "$ref" ]; then echo "not the change's: test/$class $name fails at $ref too: $message"
+    else fail "test/$class $name: $message -> fix the code or the test"; fi
+  done < "$out/failures"
+}
+
+again() {  # the tests named in $FAILED, in the copy of another commit
+  local d task class tasks=() dirs=()
+  while IFS=$'\t' read -r d task class; do [ -d "$d/src" ] || continue; dirs+=("$d"); tasks+=("$(project "$d"):$task" --tests "$class"); done < <(cut -f1-3 "$FAILED" | sort -u)
+  [ ${#tasks[@]} -gt 0 ] || return 0
+  run_tests "${tasks[@]}" || python3 api/checks/failures.py $(printf '%s\n' "${dirs[@]}" | sort -u) > "$out/failures"
 }
 
 boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no port of a running server, and nothing outside, is in reach.
