@@ -121,12 +121,14 @@ test() {
   # A test that also fails on live, or on the upstream main merged here, is not the change's: named, and no failure of this tree.
   local ref folder task class name message there
   : > "$out/elsewhere"
-  for ref in $(git rev-parse "$base^{commit}" "$(git merge-base HEAD origin/main)" | sort -u); do there=$out/at-$ref
+  for ref in $(git rev-parse "$base^{commit}" "$(git merge-base HEAD origin/main)"); do there=$out/at-$ref
+    # nothing left to explain: the commits after it are not built
+    [ -n "$(awk -F'\t' 'NR == FNR {seen[$3 FS $4]; next} !(($3 FS $4) in seen)' "$out/elsewhere" "$out/failures"; [ -s "$out/elsewhere" ] || echo all)" ] || break
     rm -rf "$there"; mkdir -p "$there"; git archive "$ref" | tar x -C "$there" || cannot "git archive $ref"
-    rm -rf "$there/api/checks"; cp check "$there/"; cp -r api/checks "$there/api/"; [ -f "$there/stack.lock" ] || cp stack.lock "$there/" 2>/dev/null
+    rm -rf "$there/api/checks"; cp check "$there/"; cp -r api/checks "$there/api/"   # its own stack.lock, or none: the libraries it was built with
     FAILED=$PWD/$out/failures "$there/check" cache again > "$out/at-$ref.log" 2>&1; [ $? != 75 ] || cannot "the failed tests at $ref: $out/at-$ref.log"
     [ ! -f "$there/$out/failures" ] || sed "s/$/\t$ref/" "$there/$out/failures" >> "$out/elsewhere"
-    rm -rf "$there"
+    cp "$there/$out/test.log" "$out/at-$ref.test.log" 2>/dev/null; rm -rf "$there"
   done
   while IFS=$'\t' read -r folder task class name message; do
     ref=$(awk -F'\t' -v c="$class" -v n="$name" '$3 == c && $4 == n {print substr($NF, 1, 9); exit}' "$out/elsewhere")
