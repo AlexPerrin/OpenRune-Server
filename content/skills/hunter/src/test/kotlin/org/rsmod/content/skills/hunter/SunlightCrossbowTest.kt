@@ -13,7 +13,7 @@ import org.rsmod.game.inv.InvObj
 @ResourceLock("ServerCacheManager")
 class SunlightCrossbowTest {
     private val script = SunlightCrossbowScript()
-    private val kebbit by lazy { HunterBoltFletchingRow.all().first { it.material.internalName == SPIKE } }
+    private val moonlight by lazy { HunterBoltFletchingRow.all().first { it.material.internalName == SPIKE } }
 
     @Test
     fun `chiselling more spikes than held makes bolts once per spike`() {
@@ -21,7 +21,7 @@ class SunlightCrossbowTest {
         f.player.inv[0] = InvObj(CHISEL, 1)
         f.player.inv[1] = InvObj(SPIKE, 1)
         f.player.inv[2] = InvObj(SPIKE, 1)
-        repeat(2) { f.run(script, "bolts", kebbit, 5) }
+        repeat(2) { f.run(script, "bolts", moonlight, 5) }
         assertEquals(0L, f.total(SPIKE))
         assertEquals(24L, f.total(BOLTS))
         assertEquals(1L, f.total(CHISEL))
@@ -34,7 +34,7 @@ class SunlightCrossbowTest {
         f.player.inv[1] = InvObj(SPIKE, 1)
         f.player.inv[2] = InvObj(BOLTS, Int.MAX_VALUE - 11)
         val before = f.player.inv.objs.toList()
-        f.run(script, "bolts", kebbit, 1)
+        f.run(script, "bolts", moonlight, 1)
         assertEquals(before, f.player.inv.objs.toList())
     }
 
@@ -44,7 +44,7 @@ class SunlightCrossbowTest {
             val f = HunterFixture()
             f.player.inv[0] = InvObj(CHISEL, 1)
             f.player.inv[1] = InvObj(SPIKE, 1)
-            f.call(script, "bolts", kebbit, 1)
+            f.call(script, "bolts", moonlight, 1)
             f.player.inv[gone] = null
             f.finish()
             assertEquals(0L, f.total(BOLTS))
@@ -91,8 +91,8 @@ class SunlightCrossbowTest {
         private const val ANTLER = "obj.sunlight_antler"
         private const val CROSSBOW = "obj.hunting_crossbow"
         private const val SUNLIGHT = "obj.hunting_crossbow_sunlight"
-        private const val SPIKE = "obj.huntingbeast_spike"
-        private const val BOLTS = "obj.huntingbow_bolts"
+        private const val SPIKE = "obj.moonlight_antler"
+        private const val BOLTS = "obj.moonlight_antelope_bolt"
 
         @JvmStatic
         @BeforeAll
