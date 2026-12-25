@@ -1,5 +1,6 @@
 package org.rsmod.api.net.rsprot
 
+import net.rsprot.protocol.android.AndroidUpdateZonePartialEnclosed
 import net.rsprot.protocol.game.outgoing.info.Infos
 import net.rsprot.protocol.game.outgoing.info.npcinfo.NpcInfoPacket
 import net.rsprot.protocol.game.outgoing.info.util.BuildArea
@@ -160,7 +161,8 @@ class RspCycle(
         this is ZoneProt ||
             this is UpdateZoneFullFollowsV2 ||
             this is UpdateZonePartialFollowsV2 ||
-            this is UpdateZonePartialEnclosedV2
+            this is UpdateZonePartialEnclosedV2 ||
+            this is AndroidUpdateZonePartialEnclosed
 
     override fun release() {
         reconnectClient?.group = null
