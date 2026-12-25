@@ -9,6 +9,7 @@ import dev.or2.central.worldlink.protocol.social.PmTraceLog
 import dev.or2.central.worldlink.protocol.social.SocialPackets
 import dev.or2.central.worldlink.protocol.social.SocialSyncSnapshot
 import jakarta.inject.Inject
+import jakarta.inject.Singleton
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
@@ -28,6 +29,7 @@ import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.game.GameUpdate
 import org.rsmod.game.GameUpdate.Companion.isUpdating
 
+@Singleton
 public class OpenRuneCentralWorldLink
 @Inject
 constructor(
@@ -66,6 +68,10 @@ constructor(
 
     private val pendingCentralFriendPresence =
         ConcurrentLinkedQueue<ServerFriendPresencePayload>()
+
+    private val friendAdds = ArrayList<PendingFriendAdd>()
+
+    private val heldFriendPresence = ArrayList<ServerFriendPresencePayload>()
 
     @Volatile
     private var passwordAuthConfig: PasswordAuthConfig? = null
@@ -314,11 +320,30 @@ constructor(
             val push = pollPrivateMessage() ?: break
             deliverPrivateMessage(playerRegistry, push)
         }
+        drainFriendPresence(playerRegistry)
+    }
+
+    public fun beginFriendAdd(characterId: Int, name: String): PendingFriendAdd {
+        val add = PendingFriendAdd(characterId, name)
+        friendAdds += add
+        return add
+    }
+
+    private fun drainFriendPresence(playerRegistry: PlayerRegistry) {
+        val pushes = ArrayList(heldFriendPresence)
+        heldFriendPresence.clear()
         while (true) {
-            val push = pollFriendPresence() ?: break
+            pushes += pollFriendPresence() ?: break
+        }
+        for (push in pushes) {
+            if (friendAdds.any { it.holds(push) }) {
+                heldFriendPresence += push
+                continue
+            }
             val player = playerRegistry.findOnlineByCharacterId(push.ownerCharacterId) ?: continue
             player.writeCentralFriendPresence(push, serverConfig)
         }
+        friendAdds.removeIf(PendingFriendAdd::answered)
     }
 
     private fun drainDeferredPrivateMessages(playerRegistry: PlayerRegistry) {
@@ -373,6 +398,26 @@ constructor(
             SocialActionResult.Unavailable ->
                 CentralSocialResult.Failed("Unable to contact friends service.")
         }
+    }
+
+    public class PendingFriendAdd(private val characterId: Int, private val name: String) {
+        internal var answered: Boolean = false
+            private set
+
+        public fun answer() {
+            answered = true
+        }
+
+        public fun matches(displayName: String, previousDisplayName: String?): Boolean =
+            nameKey(displayName) == nameKey(name) ||
+                previousDisplayName?.let(::nameKey) == nameKey(name)
+
+        internal fun holds(push: ServerFriendPresencePayload): Boolean =
+            push.ownerCharacterId == characterId &&
+                matches(push.friendDisplayName, push.friendPreviousDisplayName)
+
+        private fun nameKey(name: String): String =
+            name.trim().lowercase().replace('_', ' ').replace('-', ' ').replace('\u00A0', ' ')
     }
 
     public sealed class CentralSocialSnapshotResult {
