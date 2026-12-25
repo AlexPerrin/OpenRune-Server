@@ -29,7 +29,7 @@ class RspClientTest {
     private val session = mockk<Session<Player>>(relaxed = true) {
         every { ctx } returns channel.pipeline().firstContext()
     }
-    private val client = RspClient(session, mockk())
+    private val client = RspClient(session, mockk(), "test")
 
     @AfterEach
     fun releaseChannel() {
