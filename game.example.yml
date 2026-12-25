@@ -2,7 +2,7 @@
 # You want to edit these to fit your game.
 name: "OpenRune"
 game-port: 43594
-revision: 241
+revision: 243
 environment: "LIVE"
 world: 255
 
@@ -19,15 +19,61 @@ world: 255
 # shattered_relics_league, trailblazer_reloaded_league, raging_echoes_league, gridmaster.
 world-types: ["main"]
 
+# Bridge so a browser webclient (WebSocket-only) can reach game-port above. Plain ws://, no cert
+# needed, for local dev - a local ClientLabs dev instance serves its page over plain http://,
+# where browsers don't require wss://. Off unless you uncomment this and set enabled: true, so a
+# server with no browser client never opens a second listener.
+#websocket:
+  #enabled: true
+  #port: 8091
+  #host: "0.0.0.0"
+  #
+  # A *production* ClientLabs host requires wss:// (browsers block an https:// page from opening
+  # a plain ws:// connection). Uncomment one of the two tls: blocks below - never both.
+  #
+  # Option A: automatic, via Let's Encrypt. Needs a real domain pointed at this server and port 80
+  # briefly reachable from the public internet (only while a certificate check runs).
+  #tls:
+    #enabled: true
+    #domain: "play.yourserver.com"
+    #email: "admin@yourserver.com"
+  #
+  # Option B: your own certificate (PEM chain + unencrypted PKCS#8 private key).
+  #tls:
+    #enabled: true
+    #cert-path: "/path/to/fullchain.pem"
+    #key-path: "/path/to/privkey.pem"
+
 gameplay:
+  # Farming growth speed: integer 1-100. 1 is normal, 5 is five times faster.
+  # Applies to patches, weeds and saplings, including offline growth.
+  farming-growth-rate: 1
+  # Keep pickpocketing a target after a success: the player walks back to them and steals again
+  # every two ticks until they are caught, run out of room, or click something else. false is live
+  # behaviour, where every theft needs its own click.
+  auto-pickpocket: false
+  # The same for stalls: the player keeps robbing the one they are standing at, timing each theft
+  # to its restock, until a guard or the owner catches them. false is live behaviour.
+  auto-stall-theft: false
   drop-rates:
     # Server-wide multiplier for drops flagged `boosted` (2.0 turns 1/512 into 1/256). Stacks with
     # each player's own multiplier (varp.drop_rate_multiplier, percent; 0 = unset).
     multiplier: 1.0
+  clue-scrolls:
+    # Clue scrolls and scroll boxes a player can hold per tier once X Marks the Spot is done,
+    # before scroll cases add their bonus (a minor and a major case per tier plus the mimic case, +1
+    # apiece). Before the quest a player holds one clue per tier, and that cannot be changed:
+    # a tier keeps a single trail's progress.
+    base-capacity: 2
   # Where new accounts start the "Level-up pop-up notifications" setting. false starts it at
   # "Disabled": no level-up interface, but the message, fireworks and jingle still play. true starts
   # it at "Show level only", as on live. Players can change it in the settings either way.
   level-up-popups: false
+  # How often the level-up pop-up appears, in levels: 1 shows it on every level (as on live), 10
+  # only on levels divisible by 10, and so on. The final level of a skill always shows one. Only
+  # the pop-up is throttled - the message, fireworks and jingle still play on every level, and a
+  # player who turned pop-ups off in their settings still sees none.
+  level-up-popup-interval: 30
   # Log players out when their client reports them idle (its AFK timer, as on live). false keeps
   # idle players logged in.
   idle-logout: true
@@ -37,6 +83,8 @@ gameplay:
   # Random events (the Genie) appear during play, as on live. false turns the schedule off;
   # `::randomevent` still summons one.
   random-events: true
+  # Allow cosmetic bots, including manual spawns through ::bots.
+  bots-enabled: true
   gravestones:
     # Lost items go to a gravestone the player can reclaim; false drops them on the floor instead.
     enabled: true
@@ -47,6 +95,11 @@ gameplay:
     mode: "assume-completed"
     virtual-completions: []
     virtual-lines: []
+  run-energy:
+    # 2 makes run energy last twice as long, 3 three times, and so on.
+    drain-denominator: 1
+    # Run energy never drains while true.
+    infinite: false
 
 central:
   same-instance: true

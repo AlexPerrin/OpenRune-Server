@@ -1,8 +1,6 @@
 package org.rsmod.api.obj.charges
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.util.Wearpos
 import kotlin.contracts.contract
@@ -18,8 +16,22 @@ import org.rsmod.utils.bits.withBits
 
 public class ObjChargeManager {
     public fun getCharges(obj: InvObj?, internal: String): Int {
-        val varobj = ServerCacheManager.getVarObj(internal.asRSCM(RSCMType.VAROBJ)) ?: error("Unable to find varobj: $internal")
+        val varobj = ServerCacheManager.getVarObj(internal) ?: error("Unable to find varobj: $internal")
         return obj?.vars?.getBits(varobj.bits) ?: 0
+    }
+
+    /**
+     * Writes [value] into the [internal] varobj of the obj in [slot] without touching its type.
+     *
+     * @throws IllegalArgumentException if [value] does not fit within the varobj's bit range.
+     */
+    public fun setValue(inventory: Inventory, slot: Int, internal: String, value: Int) {
+        val varobj = ServerCacheManager.getVarObj(internal) ?: error("Unable to find varobj: $internal")
+        require(value in 0..varobj.bits.bitMask) {
+            "`value` ($value) must be within range [0..${varobj.bits.bitMask}]. (var=$varobj)"
+        }
+        val obj = inventory[slot] ?: return
+        inventory[slot] = obj.copy(vars = obj.vars.withBits(varobj.bits, value))
     }
 
     /**
@@ -47,7 +59,7 @@ public class ObjChargeManager {
         internal: String,
         max: Int,
     ): Charge {
-        val varobj = ServerCacheManager.getVarObj(internal.asRSCM(RSCMType.VAROBJ)) ?: error("Unable to find varobj: $internal")
+        val varobj = ServerCacheManager.getVarObj(internal) ?: error("Unable to find varobj: $internal")
         val chargeRange = 0..varobj.bits.bitMask
         require(max in chargeRange) {
             "`max` charges ($max) must be within range [0..${varobj.bits.bitMask}]. (var=$varobj)"
@@ -109,7 +121,7 @@ public class ObjChargeManager {
             throw IllegalStateException(message)
         }
 
-        val varobj = ServerCacheManager.getVarObj(internal.asRSCM(RSCMType.VAROBJ)) ?: error("Unable to find varobj: $internal")
+        val varobj = ServerCacheManager.getVarObj(internal) ?: error("Unable to find varobj: $internal")
 
         val currentCharges = obj.vars.getBits(varobj.bits)
         if (currentCharges < decrement) {
@@ -152,7 +164,7 @@ public class ObjChargeManager {
         val obj = inventory.getValue(slot) // Should not call this without a valid obj in `slot`.
         val type = getInvObj(obj)
 
-        val varobj = ServerCacheManager.getVarObj(internal.asRSCM(RSCMType.VAROBJ)) ?: error("Unable to find varobj: $internal")
+        val varobj = ServerCacheManager.getVarObj(internal) ?: error("Unable to find varobj: $internal")
 
         val uncharged = type.paramOrNull(params.uncharged_variant)
         if (uncharged == null) {

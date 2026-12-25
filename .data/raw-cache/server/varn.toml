@@ -294,3 +294,45 @@ id = "varn.toa_zebak_cloud_last"
 
 [[varn]]
 id = "varn.toa_zebak_cloud_target"
+
+[[varn]]
+id = "varn.magic_defence_drain"
+
+[[varn]]
+id = "varn.venom_strikes"
+
+[[varn]]
+id = "varn.araxxor_pattern"
+
+[[varn]]
+id = "varn.araxxor_hatch_in"
+
+[[varn]]
+id = "varn.araxxor_spawn_tick"
+
+[[varn]]
+id = "varn.araxxor_engage_at"
+
+[[varn]]
+id = "varn.burn_stacks"
+
+[[varn]]
+id = "varn.protect_melee"
+
+[[varn]]
+id = "varn.protect_ranged"
+
+[[varn]]
+id = "varn.protect_magic"
+[[varn]]
+id = "varn.nex_special_in"
+[[varn]]
+id = "varn.nex_special_lane"
+[[varn]]
+id = "varn.nex_melee_chain"
+[[varn]]
+id = "varn.nex_melee_lock"
+[[varn]]
+id = "varn.nex_curse_in"
+[[varn]]
+id = "varn.nex_curse_step"

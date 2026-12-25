@@ -3,7 +3,6 @@ package org.rsmod.content.travel.canoe.scripts
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.rscm.RSCM
-import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.params
@@ -80,7 +79,7 @@ constructor(
     private fun ProtectedAccess.selectCanoe(canoe: Canoe) {
         ifClose()
 
-        if (player.woodcuttingLvl < lcParam(ServerCacheManager.getObject(canoe.loc.asRSCM(RSCMType.LOC))!!, params.levelrequire)) {
+        if (player.woodcuttingLvl < lcParam(ServerCacheManager.getObject(canoe.loc)!!, params.levelrequire)) {
             // Cs2 removes the "Make" option on canoes when the player does not meet their level
             // requirement. No need for a message as this is not meant to be possible.
             // Could in theory test what is _meant_ to happen by faking an if_button packet
@@ -143,7 +142,8 @@ constructor(
             faceSquare(loc.adjustedCentre)
         } else if (actionDelay == mapClock) {
             val (low, high) = axeSuccessRates(axe, canoe_shaping_axe_rates)
-            finishShape = statRandom("stat.woodcutting", low, high, invisibleLvls)
+            val subject = ServerCacheManager.getObject(loc.id)?.internalName
+            finishShape = statRandom("stat.woodcutting", low, high, invisibleLvls, subject)
         }
 
         if (finishShape) {
@@ -151,7 +151,7 @@ constructor(
             this[station, canoe] = CanoeState.Ready
             confirmedCanoeType = false
 
-            val xp = lcParam(ServerCacheManager.getObject(canoe.loc.asRSCM(RSCMType.LOC))!!, params.skill_xp) * xpMods.get(player, "stat.woodcutting")
+            val xp = lcParam(ServerCacheManager.getObject(canoe.loc)!!, params.skill_xp) * xpMods.get(player, "stat.woodcutting")
             resetAnim()
             statAdvance("stat.woodcutting", xp)
 

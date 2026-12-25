@@ -1,8 +1,6 @@
 package org.rsmod.api.bosses.runtime
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcServerType
 import kotlin.math.abs
 import kotlin.random.Random
@@ -12,6 +10,7 @@ import org.rsmod.api.random.GameRandom
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.headbar.Headbar
 import org.rsmod.map.CoordGrid
 
 class BossEncounter(
@@ -28,6 +27,24 @@ class BossEncounter(
     var invulnerable: Boolean = false
     var damageScale: Double = 1.0
     var lethalHandled: Boolean = false
+
+    val personalHp: PersonalHpTracker? =
+        spec.personalHp?.let { personal ->
+            PersonalHpTracker(personal, showHeadbar = { player, hitpoints ->
+                showPersonalHeadbar(personal, player, hitpoints)
+            })
+        }
+
+    private fun showPersonalHeadbar(personal: PersonalHpSpec, player: Player, hitpoints: Int) {
+        val name = personal.headbar ?: return
+        val bar = ServerCacheManager.getHealthBar(name) ?: return
+        val fill = if (hitpoints <= 0) 0 else (hitpoints * bar.segments).ceilDiv(personal.maxHitpoints)
+        npc.showHeadbar(
+            Headbar.fromPlayerSource(bar.id, null, fill, fill, 0, 0, player.slotId)
+        )
+    }
+
+    private fun Int.ceilDiv(other: Int): Int = (this + other - 1) / other
 
     /** Tick until which multi-tick effects are still running; nothing new may start before it. */
     var busyUntil: Int = 0
@@ -62,6 +79,12 @@ class BossEncounter(
     internal fun addOwnedNpc(npc: Npc) {
         ownedNpcs += npc
     }
+
+    fun hasOwnedNpc(predicate: (Npc) -> Boolean): Boolean = ownedNpcs.any(predicate)
+
+    fun firstOwnedNpc(predicate: (Npc) -> Boolean): Npc? = ownedNpcs.firstOrNull(predicate)
+
+    fun ownedNpcSnapshot(): List<Npc> = ownedNpcs.toList()
 
     fun releaseOwnedNpcs(): List<Npc> {
         val released = ownedNpcs.toList()
@@ -335,6 +358,7 @@ class BossEncounter(
             HitType.Magic,
             HitType.Dragonfire,
             HitType.DragonfireMetal,
+            HitType.DragonfireElvarg,
             HitType.WyvernIce -> vars[PROTECT_FROM_MAGIC] > 0
             HitType.Typeless -> false
         }
@@ -346,7 +370,7 @@ class BossEncounter(
     }
 }
 
-internal fun cacheNpcType(name: String): NpcServerType? = ServerCacheManager.getNpc(name.asRSCM(RSCMType.NPC))
+internal fun cacheNpcType(name: String): NpcServerType? = ServerCacheManager.getNpc(name)
 
 @OptIn(InternalApi::class)
 internal fun Npc.bossTransmog(type: NpcServerType, duration: Int) {

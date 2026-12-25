@@ -803,6 +803,57 @@ object Crafting {
                     category("MixedHide")
                 }
             }
+            row("dbrow.crafting_gem_pouch") {
+                production {
+                    input("obj.bolt_of_linen")
+                    input("obj.silk")
+                    statReq("stat.crafting", 12)
+                    xp(250)
+                    output("obj.gem_pouch")
+                    category("GemContainer")
+                }
+                column(COL_TICKS, 0)
+                column(COL_SPAM_MESSAGE, "You make a {output}.")
+            }
+            row("dbrow.crafting_gem_satchel") {
+                production {
+                    input("obj.gem_pouch")
+                    input("obj.bolt_of_canvas")
+                    input("obj.silk")
+                    statReq("stat.crafting", 39)
+                    xp(500)
+                    output("obj.gem_satchel")
+                    category("GemContainer")
+                }
+                column(COL_TICKS, 0)
+                column(COL_SPAM_MESSAGE, "You make a {output}.")
+            }
+            row("dbrow.crafting_gem_tote") {
+                production {
+                    input("obj.gem_satchel")
+                    input("obj.bolt_of_cotton")
+                    input("obj.silk")
+                    statReq("stat.crafting", 81)
+                    xp(2000)
+                    output("obj.gem_tote")
+                    category("GemContainer")
+                }
+                column(COL_TICKS, 0)
+                column(COL_SPAM_MESSAGE, "You make a {output}.")
+            }
+            row("dbrow.crafting_gem_sack") {
+                production {
+                    input("obj.gem_tote")
+                    input("obj.gem_bag")
+                    input("obj.immaculate_mole_skin")
+                    statReq("stat.crafting", 81)
+                    xp(3000)
+                    output("obj.gem_sack")
+                    category("GemContainer")
+                }
+                column(COL_TICKS, 0)
+                column(COL_SPAM_MESSAGE, "You make a {output}.")
+            }
         }
 
         section("Shields", category = "Shield") {
@@ -1016,6 +1067,17 @@ object Crafting {
                     xp(150)
                     output("obj.xbows_sinew")
                 }
+            }
+
+            row("dbrow.crafting_celastrus_battlestaff") {
+                production {
+                    input("obj.celastrus_wood")
+                    statReq("stat.fletching", 40)
+                    xp(0)
+                    output("obj.battlestaff")
+                }
+                column(COL_XP_EXTRA, ConstantProvider.getMapping("stat.fletching"), 800)
+                column(COL_TICKS, 4, 3)
             }
         }
         section("Gems", category = "Cut") {
@@ -1542,11 +1604,23 @@ object Crafting {
                 column(COL_RESULT_DIALOGUE, "You successfully create a noxious halberd.")
             }
 
+            row("dbrow.crafting_etch_araxyte_fang") {
+                production {
+                    category("Chisel")
+                    input("obj.araxyte_fang")
+                    statReq("stat.crafting", 86)
+                    xp(0)
+                    output("obj.etched_araxyte_fang")
+                }
+                columnRSCM(COL_TOOL, "obj.chisel")
+                column(COL_SPAM_MESSAGE, "")
+            }
+
             row("dbrow.crafting_amulet_of_rancour") {
                 production {
                     category("Assembly")
                     input("obj.zenyte_amulet_enchanted")
-                    input("obj.araxyte_fang")
+                    input("obj.etched_araxyte_fang")
                     statReq("stat.crafting", 86)
                     xp(5000)
                     output("obj.amulet_of_rancour")
@@ -1554,9 +1628,13 @@ object Crafting {
                 column(COL_TICKS, 36)
                 column(COL_ANIM, "seq.human_craft_rancor_start", "seq.human_craft_rancor_end")
                 column(COL_SPOTANIM, "spotanim.vfx_human_craft_rancor_start", "spotanim.vfx_human_craft_rancor_end")
-                column(COL_CONFIRM_WARNING, "Do you wish to use the araxyte fang on your amulet of torture?<br>This process is non-reversible and will consume both items.")
+                column(
+                    COL_CONFIRM_WARNING,
+                    "Do you wish to use the etched araxyte fang on your amulet of torture?<br>" +
+                        "This process is non-reversible and will consume both items.",
+                )
                 column(COL_CONFIRM_TITLE, "Do you wish to create a amulet of rancour?")
-                column(COL_RESULT_DIALOGUE, "You successfully create an amulet of rancour.")
+                column(COL_RESULT_DIALOGUE, "You successfully create a amulet of rancour.")
             }
 
             row("dbrow.crafting_necklace_of_rupture") {
@@ -1620,21 +1698,6 @@ object Crafting {
                     xp(0)
                     output("obj.toxic_tots_uncharged")
                 }
-                columnRSCM(COL_TOOL, "obj.chisel")
-                column(COL_SOUND, "synth.chisel")
-            }
-
-            row("dbrow.crafting_bone_staff") {
-                production {
-                    category("Chisel")
-                    input("obj.rat_boss_spine")
-                    input("obj.battlestaff")
-                    input("obj.chaosrune", 1000)
-                    statReq("stat.crafting", 35)
-                    xp(0)
-                    output("obj.rat_bone_staff")
-                }
-                columnRSCM(COL_TRIGGERS, "obj.rat_boss_spine", "obj.battlestaff")
                 columnRSCM(COL_TOOL, "obj.chisel")
                 column(COL_SOUND, "synth.chisel")
             }

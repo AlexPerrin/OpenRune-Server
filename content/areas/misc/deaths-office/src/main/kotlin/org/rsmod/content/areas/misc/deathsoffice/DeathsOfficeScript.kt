@@ -18,16 +18,19 @@ import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.script.onApNpc1
 import org.rsmod.api.script.onApNpc3
+import org.rsmod.api.script.onApNpc4
 import org.rsmod.api.script.onDropTrigger
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
+import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerQueue
 import org.rsmod.api.script.onPlayerQueueWithArgs
+import org.rsmod.api.shops.Shops
 import org.rsmod.api.table.DeathOfficeEntrancesRow
 import org.rsmod.content.other.gravestones.DeathFeeSource
 import org.rsmod.content.other.gravestones.GraveFees
@@ -64,6 +67,7 @@ constructor(
     private val graves: Gravestones,
     private val offices: DeathsOffices,
     private val held: HeldInteractions,
+    private val shops: Shops,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1(DEATH) { talk(it.npc) }
@@ -71,6 +75,8 @@ constructor(
         // Collect opens the retrieval interface, even with nothing stored.
         onOpNpc3(DEATH) { collect(it.npc) }
         onApNpc3(DEATH) { acrossDesk(it.npc) { collect(it.npc) } }
+        onOpNpc4(DEATH) { shops.open(player, it.npc) }
+        onApNpc4(DEATH) { acrossDesk(it.npc) { shops.open(player, it.npc) } }
         onPlayerQueue(DeathTutorial.QUEUE) { tutorialIntroduction() }
         onPlayerQueue(RETURN_QUEUE) { approachAfterLogin() }
         onPlayerQueueWithArgs<Int>(DROP_QUEUE) { dropWarning(it.args) }
@@ -733,7 +739,7 @@ constructor(
         // The office portal's model and colour have no gameval names.
         const val PORTAL_MODEL = 39504
         const val PORTAL_COLOUR = 4128927
-        const val PORTAL_SYNTH = "synth.deaths_domain_portal"
+        const val PORTAL_SYNTH = "synth.tob_transition_card"
         const val ENTER_ANIM = "seq.human_pickupfloor"
         const val ENTER_ANIM_DELAY = 20
         const val DESK_RANGE = 3
@@ -747,7 +753,7 @@ constructor(
         const val CAMERA_RATE2 = 100
 
         // Death's payment sound, with no gameval name.
-        const val PAYMENT_SYNTH = 2115
+        const val PAYMENT_SYNTH = "synth.coins"
         const val PAYMENT_SYNTH_DELAY = 10
         const val DESK_WALK_TICKS = 6
         const val INTERFACE = "interface.death_office"

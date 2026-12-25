@@ -177,7 +177,7 @@ open class ToaBossEncounter(
     }
 
     private fun owns(player: Player, book: ToaBook): Boolean {
-        val varbit = ServerCacheManager.getVarbit(book.ownedVarbit.asRSCM(RSCMType.VARBIT))
+        val varbit = ServerCacheManager.getVarbit(book.ownedVarbit)
         if (varbit != null && player.vars[varbit] == 1) return true
         return book.obj in player.inv || player.invMap[BANK]?.contains(book.obj) == true
     }
@@ -186,8 +186,8 @@ open class ToaBossEncounter(
         const val OSMUMTEN = "npc.toa_osmumten_vis"
 
         private const val OSMUMTEN_SPAWN_ANIM = "seq.ghost_summon2_priority"
-        private const val OSMUMTEN_JINGLE = "jingle.in_the_pits"
-        private const val STOP_MUSIC = "midi.stop_music"
+        private const val OSMUMTEN_JINGLE = "jingle.toa_boss_complete_jingle"
+        private const val STOP_MUSIC = "midi.silence"
         private const val DROP_DESPAWN = 18_000
         private const val BANK = "inv.bank"
     }

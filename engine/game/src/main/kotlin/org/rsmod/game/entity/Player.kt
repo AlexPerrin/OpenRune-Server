@@ -30,11 +30,14 @@ import org.rsmod.game.entity.player.Appearance
 import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.entity.player.PublicMessage
 import org.rsmod.game.entity.player.WorldTransfer
+import org.rsmod.game.entity.util.EntityAnimationFreeze
 import org.rsmod.game.entity.util.EntityFaceAngle
 import org.rsmod.game.entity.util.EntityTinting
+import org.rsmod.game.entity.util.EntityTransparency
 import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.hero.HeroPoints
+import org.rsmod.game.hit.HitOrigin
 import org.rsmod.game.hit.Hitmark
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.inv.InventoryMap
@@ -43,6 +46,7 @@ import org.rsmod.game.queue.EngineQueueList
 import org.rsmod.game.queue.EngineQueueType
 import org.rsmod.game.queue.PlayerQueueList
 import org.rsmod.game.queue.QueueCategory
+import org.rsmod.game.scene.SceneBuildArea
 import org.rsmod.game.seq.EntitySeq
 import org.rsmod.game.shop.Shop
 import org.rsmod.game.spot.EntitySpotanim
@@ -203,6 +207,7 @@ public class Player(
     public var createdAt: LocalDateTime? = null
     public var followCoord: CoordGrid = CoordGrid.NULL
     public var buildArea: CoordGrid = CoordGrid.NULL
+    public var sceneBuildArea: SceneBuildArea? = null
     public val visibleZoneKeys: IntList = IntArrayList()
     public var regionRebuildPending: Boolean = false
     public var lastMapBuildComplete: Int = Int.MIN_VALUE
@@ -218,12 +223,15 @@ public class Player(
     public var modLevel: Rights = Rights.NONE
 
     public val attr: AttributeMap = AttributeMap()
+    public var hitOrigin: HitOrigin? = null
     public var xpRate: Double = 1.0
     public var globalXpRate: Double = 1.0
 
     public var publicMessage: PublicMessage? = null
     public var pendingSay: String? = null
     public var pendingTinting: EntityTinting? = null
+    public var pendingTransparency: EntityTransparency? = null
+    public var pendingAnimationFreeze: EntityAnimationFreeze? = null
     public var pendingRunWeight: Boolean = false
     public val pendingStatUpdates: BitSet = BitSet()
     public val activeHitmarks: LongArrayList = LongArrayList()
@@ -237,6 +245,7 @@ public class Player(
     public val invMap: InventoryMap = InventoryMap()
     public val transmittedInvs: IntArraySet = IntArraySet()
     public val transmittedInvAddQueue: IntArraySet = IntArraySet()
+    private var afterInventoryOutput: (() -> Unit)? = null
     public var openedShop: Shop? = null
 
     // Cache for commonly accessed inventories
@@ -291,6 +300,11 @@ public class Player(
 
     public val isFrozen: Boolean
         get() = frozen
+
+    /** Held in place like [frozen], but a walk click turns the player to face it instead. */
+    public var bound: Boolean = false
+
+    public var boundFacing: CoordGrid = CoordGrid.NULL
 
     public var lootDropDuration: Int? = null
 
@@ -355,6 +369,9 @@ public class Player(
         get() = !isHaltMovementRequired()
 
     private fun isHaltMovementRequired(): Boolean {
+        if (forcedRoute) {
+            return false
+        }
         // It seems that only "old" interactions (active for > 1 cycle) will bypass this movement
         // restriction. This can be tested by starting an interaction and opening a modal on the
         // same cycle while having a pending queue. In that case, movement will be stopped until
@@ -506,6 +523,21 @@ public class Player(
         engineQueueList.add(EngineQueueType.AreaExit, args = null, label = area.toInt())
     }
 
+    public fun afterInventoryUpdates(output: () -> Unit) {
+        val previous = afterInventoryOutput
+        afterInventoryOutput = if (previous == null) output else ({
+            previous()
+            output()
+        })
+    }
+
+    @InternalApi
+    public fun flushAfterInventoryUpdates() {
+        val output = afterInventoryOutput
+        afterInventoryOutput = null
+        output?.invoke()
+    }
+
     @InternalApi
     public fun markStatUpdate(stat: String) {
         pendingStatUpdates.set(stat.asRSCM(RSCMType.STAT))
@@ -520,7 +552,11 @@ public class Player(
     }
 
     override fun spotanim(spot: String, delay: Int, height: Int, slot: Int) {
-        PathingEntityCommon.spotanim(this, spot.asRSCM(RSCMType.SPOTANIM), delay, height, slot)
+        spotanim(spot, delay, height, slot, loop = false)
+    }
+
+    override fun spotanim(spot: String, delay: Int, height: Int, slot: Int, loop: Boolean) {
+        PathingEntityCommon.spotanim(this, spot.asRSCM(RSCMType.SPOTANIM), delay, height, slot, loop)
     }
 
     public fun resetSpotanim(height: Int = 0, slot: Int = 0) {

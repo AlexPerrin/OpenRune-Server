@@ -2,6 +2,7 @@ package org.rsmod.content.quest.area.varrock.childrenofthesun
 
 import jakarta.inject.Inject
 import org.rsmod.api.player.dialogue.Dialogue
+import org.rsmod.api.player.music.MusicPlayer
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
@@ -28,8 +29,9 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
         "quest_childrenofthesun",
         "varp.vmq1_primary",
         rewards { extra("Access to Varlamore") },
-        ItemRewardDisplay(RewardModel),
+        ItemRewardDisplay(RewardModel, zoom = 400, x = 78, y = 128),
         questVarbit = "varbit.vmq1",
+        completeJingle = "jingle.quest_complete_1",
     ) {
 
     @Inject
@@ -38,7 +40,11 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
         locRepo: LocRepository,
         collision: CollisionFlagMap,
         sight: RayCastValidator,
-    ) : this(WorldScenes(npcRepo, locRepo, collision), GuardTails(npcRepo, sight))
+        music: MusicPlayer,
+    ) : this(
+        WorldScenes(npcRepo, locRepo, collision, music),
+        GuardTails(npcRepo, sight),
+    )
 
     private var Player.metAlina by boolVarBit("varbit.vmq1_met_alina")
 
@@ -65,6 +71,9 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
         onPlayerTimer(TailTimer) { tailTick() }
         onPlayerLogin {
             tails.stop(player)
+            if (stage(player) == CotsStage.Eavesdropping) {
+                VarPlayerIntMapSetter.set(player, "varbit.vmq1", CotsStage.Tailing)
+            }
             syncGuards(player)
         }
         onPlayerLogout { tails.stop(player) }
@@ -122,14 +131,16 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
     }
 
     fun syncGuards(player: Player) {
-        val marking = stage(player) in CotsStage.Marking..CotsStage.MarkedAll
+        val stage = stage(player)
+        val marking = stage in CotsStage.Marking..CotsStage.MarkedAll
         for (guard in 1..CotsNpc.GuardCount) {
             val varbit = CotsNpc.guardVarbit(guard)
             val current = player.vars[varbit]
             val wanted =
                 when {
+                    stage == CotsStage.ReportToTobyn -> GuardNoOp
                     !marking -> GuardHidden
-                    current == GuardHidden -> GuardUnmarked
+                    current == GuardHidden || current == GuardNoOp -> GuardUnmarked
                     else -> current
                 }
             if (current != wanted) {
@@ -198,8 +209,13 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
 
     internal suspend fun ProtectedAccess.finishTail() {
         setStage(CotsStage.Eavesdropping)
-        scenes.eavesdrop(this)
-        setStage(CotsStage.ReportToTobyn)
+        try {
+            scenes.eavesdrop(this) { setStage(CotsStage.ReportToTobyn) }
+        } finally {
+            if (stage(player) == CotsStage.Eavesdropping) {
+                setStage(CotsStage.Tailing)
+            }
+        }
     }
 
     private suspend fun ProtectedAccess.talkToAlina(npc: Npc) {
@@ -506,7 +522,7 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
                 chatPlayer(neutral, "Hello there. I'm $name.")
                 itzla(
                     happy,
-                    "$name? Kuaini! Pleased to meet you. Crown Prince Itzla Arkan, heir to the " +
+                    "$name? Kuani! Pleased to meet you. Crown Prince Itzla Arkan, heir to the " +
                         "Sun Throne, at your service.",
                 )
                 itzla(quiz, "Tell me, $name, are you the one who caught these would-be assassins?")
@@ -611,7 +627,7 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
     private class JournalStep(val from: Int, val until: Int, val text: String)
 
     private companion object {
-        private const val RewardModel = "obj.sunfirerune"
+        private const val RewardModel = "obj.cooked_chicken"
 
         private const val BanditCount = CotsNpc.BanditGuards
 
@@ -620,6 +636,7 @@ internal constructor(private val scenes: CotsScenes, private val tails: CotsTail
         private const val GuardHidden = 0
         private const val GuardUnmarked = 1
         private const val GuardMarked = 2
+        private const val GuardNoOp = 3
 
         private val JournalSteps =
             listOf(

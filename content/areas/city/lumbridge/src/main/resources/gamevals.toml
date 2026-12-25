@@ -1,7 +1,5 @@
-[gamevals.synth]
-raft_climb = 2454
-raft_jump = 2465
-swamp_cave_insects = 1582
+[gamevals.enum]
+swamp_cave_light_strengths = 64480
 
 [gamevals.timer]
 swamp_cave_insects = 401

@@ -1,18 +1,30 @@
 package org.rsmod.api.combat.manager
 
+import dev.openrune.ServerCacheManager
 import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
 import kotlin.collections.any
 import kotlin.contracts.contract
+import org.rsmod.api.area.checker.AreaChecker
+import org.rsmod.api.area.checker.BlightedSupplyAreas
 import org.rsmod.api.combat.commons.magic.MagicSpell
+import org.rsmod.api.combat.commons.magic.MagicSpellChecks
 import org.rsmod.api.combat.commons.magic.SpellQuestRequirement
 import org.rsmod.api.combat.commons.magic.Spellbook
 import org.rsmod.api.config.refs.BaseParams
 import org.rsmod.api.invtx.invDelAll
+import org.rsmod.api.player.events.PlayerAttackRecord
+import org.rsmod.api.player.events.PlayerSpellRuneEvents
+import org.rsmod.api.player.events.ResourceKind
+import org.rsmod.api.player.events.ResourceSpend
+import org.rsmod.api.player.events.attackRecord
+import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
+import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.magicLvl
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.enumVarBit
+import org.rsmod.api.random.GameRandom
 import org.rsmod.api.spells.runes.MagicRunes
 import org.rsmod.api.spells.runes.combo.ComboRuneRepository
 import org.rsmod.api.spells.runes.compact.CompactRuneRepository
@@ -21,6 +33,7 @@ import org.rsmod.api.spells.runes.staves.StaffSubstituteRepository
 import org.rsmod.api.spells.runes.subs.RuneSubstituteRepository
 import org.rsmod.api.spells.runes.unlimited.UnlimitedRuneRepository
 import org.rsmod.api.table.QuestRow
+import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.isAnyType
@@ -36,6 +49,9 @@ constructor(
     private val staffSubs: StaffSubstituteRepository,
     private val runeSubs: RuneSubstituteRepository,
     private val questRequirements: Set<SpellQuestRequirement>,
+    private val eventBus: EventBus,
+    private val random: GameRandom,
+    private val areaChecker: AreaChecker,
 ) {
     private val Player.spellbook by enumVarBit<Spellbook>("varbit.spellbook")
 
@@ -62,7 +78,13 @@ constructor(
         if (accessFailure != null) {
             return accessFailure
         }
-        return delReqs(player, spell)
+        val result = delReqs(player, spell)
+        if (result is CastResult.Success) {
+            eventBus.publishIfHeard {
+                SkillingActionCompleteEvent(player, SkillingActionContext.SpellCast(spell.obj))
+            }
+        }
+        return result
     }
 
     /**
@@ -126,10 +148,14 @@ constructor(
             return CastResult.Failure.MissingObjRequirements
         }
 
-        return delAll(player, valid)
+        return delAll(player, spell, valid)
     }
 
-    private fun delAll(player: Player, validations: List<MagicRunes.Validation.Valid>): CastResult {
+    private fun delAll(
+        player: Player,
+        spell: MagicSpell,
+        validations: List<MagicRunes.Validation.Valid>,
+    ): CastResult {
         require(validations.isNotEmpty()) { "`validations` should not be empty." }
 
         val sourced = validations.filterIsInstance<MagicRunes.Validation.Valid.HasEnough>()
@@ -146,29 +172,44 @@ constructor(
 
         // Ensure player has enough varbits to be removed.
         val varbitSources = sources.filterIsInstance<MagicRunes.Source.VarBitSource>()
-        val enoughVarBits = varbitSources.all { player.vars[it.varbit] >= it.count }
+        val varbitCounts =
+            varbitSources.groupingBy { it.varbit }.fold(0L) { count, source -> count + source.count }
+        val enoughVarBits = varbitCounts.all { (varbit, count) -> player.vars[varbit] >= count }
         if (!enoughVarBits) {
             return CastResult.Failure.NotEnoughVarBit
         }
 
-        val invSources = sources.filterIsInstance<MagicRunes.Source.InvSource>()
+        val record = player.attackRecord
+        val saveChance = if (record == null) prepareRunes(player, spell) else 0
+        val (saved, spent) =
+            sourced.partition { it.isRunes() && rollsSave(record, saveChance) }
+        val spentSources = spent.flatMap { it.sources }
+
+        val invSources = spentSources.filterIsInstance<MagicRunes.Source.InvSource>()
 
         val consume = ArrayList<InvObj>(invSources.size)
         for (source in invSources) {
             val (type, slot, required) = source
             val invObj = player.inv[slot]
             if (!invObj.isType(type)) {
-                continue
+                return CastResult.Failure.NotEnoughInvObj
             }
             consume += invObj.copy(count = required)
         }
 
-        val transaction = player.invDelAll(player.inv, consume, strict = true)
-        if (!transaction.success) {
+        // A saved Sunfire rune still counts as used, so the spell keeps its bonus.
+        val usedSunfire =
+            sources.any {
+                it.obj == "obj.sunfirerune" &&
+                    (it !is MagicRunes.Source.InvSource || player.inv[it.slot].isType(it.obj))
+            }
+
+        // An empty transaction reports failure, and pouch-only or fully saved casts have none.
+        if (consume.isNotEmpty() && !player.invDelAll(player.inv, consume, strict = true).success) {
             return CastResult.Failure.NotEnoughInvObj
         }
 
-        for (source in varbitSources) {
+        for (source in spentSources.filterIsInstance<MagicRunes.Source.VarBitSource>()) {
             val result = player.vars[source.varbit] - source.count
             check(result >= 0) {
                 "Expected result to be positive: " +
@@ -177,16 +218,65 @@ constructor(
             VarPlayerIntMapSetter.set(player, source.varbit, result)
         }
 
-        val usedSunfire = consume.any { it.isType("obj.sunfirerune") }
+        if (record != null) {
+            spent.forEach { record.addRunes(it, saved = false) }
+            saved.forEach { record.addRunes(it, saved = true) }
+        } else {
+            publishRunesSpent(player, spell, spent, saved)
+        }
+
         return CastResult.Success.Consumed(usedSunfire)
     }
+
+    private fun prepareRunes(player: Player, spell: MagicSpell): Int {
+        if (eventBus.unbound[PlayerSpellRuneEvents.Prepare::class.java] == null) {
+            return 0
+        }
+        val event = PlayerSpellRuneEvents.Prepare(player, spell.obj)
+        eventBus.publish(event)
+        return event.saveChance
+    }
+
+    private fun rollsSave(record: PlayerAttackRecord?, saveChance: Int): Boolean =
+        record?.rollSave(random)
+            ?: (saveChance > 0 && random.of(maxExclusive = PERCENT) < saveChance)
+
+    private fun MagicRunes.Validation.Valid.HasEnough.isRunes(): Boolean =
+        sources.all { runeType(it.obj)?.isCategoryType("category.rune") == true }
+
+    private fun publishRunesSpent(
+        player: Player,
+        spell: MagicSpell,
+        spent: List<MagicRunes.Validation.Valid.HasEnough>,
+        saved: List<MagicRunes.Validation.Valid.HasEnough>,
+    ) {
+        if (eventBus.unbound[PlayerSpellRuneEvents.Spent::class.java] == null) {
+            return
+        }
+        val runes =
+            spent.flatMap { it.resources(saved = false) } +
+                saved.flatMap { it.resources(saved = true) }
+        eventBus.publish(PlayerSpellRuneEvents.Spent(player, spell.obj, runes))
+    }
+
+    private fun PlayerAttackRecord.addRunes(
+        runes: MagicRunes.Validation.Valid.HasEnough,
+        saved: Boolean,
+    ) {
+        for (rune in runes.resources(saved)) {
+            addResource(rune.kind, rune.item, rune.count, rune.saved)
+        }
+    }
+
+    private fun MagicRunes.Validation.Valid.HasEnough.resources(saved: Boolean): List<ResourceSpend> =
+        sources.map { ResourceSpend(ResourceKind.Rune, runeType(it.obj), it.count, saved) }
 
     public fun validateSpell(player: Player, spell: MagicSpell): List<MagicRunes.Validation> {
         val runePack = validateRunePack(player, spell.obj)
         return if (runePack != null) {
             listOf(runePack)
         } else {
-            validateReqs(player, spell.objReqs)
+            validateReqs(player, spell)
         }
     }
 
@@ -197,19 +287,18 @@ constructor(
         MagicRunes.validateRunePack(
             player = player,
             spell = spell,
-            useFakeRunes = player.useFakeRunes(),
             allowBlighted = player.allowBlighted(),
         )
 
     private fun validateReqs(
         player: Player,
-        reqs: List<MagicSpell.ObjRequirement>,
+        spell: MagicSpell,
     ): List<MagicRunes.Validation> =
         MagicRunes.validateRequirements(
             inv = player.inv,
             worn = player.worn,
             pouch = player.currentRunePouch(),
-            requirements = MagicRunes.RequirementList.from(reqs),
+            requirements = MagicRunes.RequirementList.from(spell.objReqs),
             useFakeRunes = player.useFakeRunes(),
             runeFountain = player.nearFountainOfRune(),
             compact = compact,
@@ -218,6 +307,7 @@ constructor(
             fakes = fakes,
             runeSubs = runeSubs,
             staffSubs = staffSubs,
+            preferSunfire = MagicSpellChecks.isFireSpell(spell.obj),
         )
 
     /**
@@ -246,13 +336,15 @@ constructor(
         return null
     }
 
+    private fun runeType(obj: String): ItemServerType? =
+        ServerCacheManager.getItem(obj)
+
     private fun Player.useFakeRunes(): Boolean {
         return vars["varbit.barbassault_areaexit_pending"] == 1 || vars["varbit.br_ingame"] == 1
     }
 
-    private fun Player.allowBlighted(): Boolean {
-        return vars["varbit.blighted_items_allowed"] == 1
-    }
+    private fun Player.allowBlighted(): Boolean =
+        vars["varbit.blighted_items_allowed"] == 1 && BlightedSupplyAreas.contains(areaChecker, coords)
 
     private fun Player.nearFountainOfRune(): Boolean {
         return vars["varbit.fountain_of_rune_active"] == 1
@@ -379,6 +471,8 @@ constructor(
     }
 
     public companion object {
+        private const val PERCENT = 100
+
         public fun CastResult.isFailure(): Boolean {
             contract { returns(true) implies (this@isFailure is CastResult.Failure) }
             return this is CastResult.Failure

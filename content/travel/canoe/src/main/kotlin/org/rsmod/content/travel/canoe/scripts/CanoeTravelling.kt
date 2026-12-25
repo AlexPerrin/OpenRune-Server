@@ -2,8 +2,6 @@ package org.rsmod.content.travel.canoe.scripts
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.output.ClientScripts.highlightingOff
@@ -278,7 +276,7 @@ constructor(
             delay(1)
             anim("seq.canoeing_rowing")
             faceDirection(Direction.West)
-            soundSynth("synth.canoe_paddle", loops = 16)
+            soundSynth("synth.canoe_paddle_loop", loops = 16)
             camMoveTo(region.normal[0, 28, 70, 20, 35], height = 2500, rate = 100, rate2 = 100)
             camMoveTo(region.normal[0, 28, 70, 20, 35], height = 255, rate = 100, rate2 = 100)
             camLookAt(region.normal[0, 28, 70, 25, 35], height = 255, rate = 100, rate2 = 100)
@@ -290,7 +288,7 @@ constructor(
             delay(1)
             anim("seq.canoeing_rowing")
             faceDirection(Direction.West)
-            soundSynth("synth.canoe_paddle", loops = 10)
+            soundSynth("synth.canoe_paddle_loop", loops = 10)
             camMoveTo(region.normal[0, 28, 70, 46, 12], height = 275, rate = 100, rate2 = 100)
             camLookAt(region.normal[0, 28, 70, 53, 12], height = 100, rate = 100, rate2 = 100)
             spawnWildScenery(region)
@@ -355,7 +353,7 @@ constructor(
             val coords = dest.sinkingCanoeCoords()
             val angle =
                 if (dest == CanoeDestination.WildernessPond) LocAngle.East else LocAngle.North
-            val sinking = lcParam(ServerCacheManager.getObject(canoe.loc.asRSCM(RSCMType.LOC))!!, params.next_loc_stage)
+            val sinking = lcParam(ServerCacheManager.getObject(canoe.loc)!!, params.next_loc_stage)
             locRepo.add(coords, sinking, 4, angle, LocShape.CentrepieceStraight)
         }
         soundSynth("synth.canoe_sink")
