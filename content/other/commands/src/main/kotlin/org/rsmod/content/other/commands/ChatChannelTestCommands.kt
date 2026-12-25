@@ -5,8 +5,8 @@ import net.rsprot.protocol.game.outgoing.clan.ClanChannelDelta
 import net.rsprot.protocol.game.outgoing.clan.ClanChannelFull
 import net.rsprot.protocol.game.outgoing.clan.ClanSettingsFull
 import net.rsprot.protocol.game.outgoing.clan.MessageClanChannel
+import net.rsprot.protocol.game.outgoing.friendchat.FriendChatChannelFullJoinUpdate.FriendChatEntry
 import net.rsprot.protocol.game.outgoing.friendchat.MessageFriendChannel
-import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelFull.FriendChatEntry
 import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelFullV2
 import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelSingleUser
 import org.rsmod.api.player.output.mes

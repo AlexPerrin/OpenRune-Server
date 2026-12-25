@@ -14,7 +14,7 @@ import net.rsprot.protocol.game.outgoing.misc.client.HideObjOps
 import net.rsprot.protocol.game.outgoing.misc.client.MinimapToggle
 import net.rsprot.protocol.game.outgoing.misc.client.ResetAnims
 import net.rsprot.protocol.game.outgoing.misc.player.ChatFilterSettings
-import net.rsprot.protocol.game.outgoing.misc.player.UpdateTradingPostV1
+import net.rsprot.protocol.game.outgoing.misc.player.UpdateTradingPost
 import org.rsmod.api.inv.weight.InvWeight
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.writeCentralSocialSnapshot
@@ -83,7 +83,7 @@ constructor(
         client.write(MinimapToggle(0))
         client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
         sendSocial(reconnect = true)
-        client.write(UpdateTradingPostV1(UpdateTradingPostV1.ResetTradingPost))
+        client.write(UpdateTradingPost(UpdateTradingPost.ResetTradingPost))
     }
 
     private fun Player.sendHighPriority() {
@@ -92,7 +92,9 @@ constructor(
         sendOpVisibility()
         sendWelcomeMessage()
         val validDidYouKnow = DidyouknowRow.all().filter { it.mobileonly != true }.random()
-        mes("Did you know? ${validDidYouKnow.tip}", ChatType.DidYouKnow)
+        // Live truncates the entire message, even when that cuts the closing tag.
+        val message = "Did you know? ${validDidYouKnow.tip}</col>"
+        mes(message.take(DID_YOU_KNOW_LIMIT), ChatType.DidYouKnow)
         sendVars()
     }
 
@@ -201,6 +203,7 @@ constructor(
         }
 
     private companion object {
+        const val DID_YOU_KNOW_LIMIT = 200
         const val TUTORIAL_DEFAULT_SETTINGS = "clientscript.[clientscript,tutorial_default_settings]"
     }
 }

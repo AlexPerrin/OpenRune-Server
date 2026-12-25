@@ -1,6 +1,5 @@
 package org.rsmod.api.net.rsprot
 
-import net.rsprot.protocol.api.Session
 import net.rsprot.protocol.game.outgoing.info.Infos
 import net.rsprot.protocol.game.outgoing.info.npcinfo.NpcInfoPacket
 import net.rsprot.protocol.game.outgoing.info.util.BuildArea
@@ -9,14 +8,14 @@ import net.rsprot.protocol.game.outgoing.info.util.getOrThrow
 import net.rsprot.protocol.game.outgoing.info.util.isEmpty
 import net.rsprot.protocol.game.outgoing.info.util.safeReleaseOrThrow
 import net.rsprot.protocol.game.outgoing.map.RebuildLoginV2
-import net.rsprot.protocol.game.outgoing.map.RebuildNormalV2
+import net.rsprot.protocol.game.outgoing.map.RebuildNormalV3
 import net.rsprot.protocol.game.outgoing.map.RebuildRegionV2
 import net.rsprot.protocol.game.outgoing.map.util.RebuildRegionZone
 import net.rsprot.protocol.game.outgoing.map.util.ReferenceZone
 import net.rsprot.protocol.game.outgoing.misc.client.PacketGroupStart
-import net.rsprot.protocol.game.outgoing.zone.header.UpdateZoneFullFollows
-import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialEnclosed
-import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialFollows
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZoneFullFollowsV2
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialEnclosedV2
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialFollowsV2
 import net.rsprot.protocol.message.OutgoingGameMessage
 import net.rsprot.protocol.message.ZoneProt
 import org.rsmod.api.registry.region.RegionRegistry
@@ -28,7 +27,7 @@ import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneKey
 
 class RspCycle(
-    private val session: Session<Player>,
+    private val client: RspClient,
     private val infos: Infos,
     private val regions: RegionRegistry,
 ) : ClientCycle {
@@ -83,8 +82,8 @@ class RspCycle(
             reconnectRebuild = rebuild
             return
         }
-        session.ctx.channel().sceneLoading = true
-        session.queue(rebuild)
+        client.session.ctx.channel().sceneLoading = true
+        client.write(rebuild)
     }
 
     override fun update(player: Player) {
@@ -95,27 +94,27 @@ class RspCycle(
     }
 
     override fun flush(player: Player) {
-        val client = reconnectClient
-        if (client != null) {
-            flushReconnect(client)
+        val reconnecting = reconnectClient
+        if (reconnecting != null) {
+            flushReconnect(reconnecting)
             return
         }
         val infoPackets = infos.getPackets()
         val rootPackets = infoPackets.rootWorldInfoPackets
 
-        session.queue(rootPackets.activeWorld)
-        session.queue(rootPackets.npcUpdateOrigin)
-        session.queuePacketResult(rootPackets.worldEntityInfo)
-        session.queuePacketResult(rootPackets.playerInfo)
-        session.queueNpcInfoPacket(rootPackets.npcInfo)
+        client.write(rootPackets.activeWorld)
+        client.write(rootPackets.npcUpdateOrigin)
+        client.queuePacketResult(rootPackets.worldEntityInfo)
+        client.queuePacketResult(rootPackets.playerInfo)
+        client.queueNpcInfoPacket(rootPackets.npcInfo)
 
         for (world in infoPackets.activeWorlds) {
-            session.queue(world.activeWorld)
-            session.queue(world.npcUpdateOrigin)
-            session.queueNpcInfoPacket(world.npcInfo)
+            client.write(world.activeWorld)
+            client.write(world.npcUpdateOrigin)
+            client.queueNpcInfoPacket(world.npcInfo)
         }
 
-        session.queue(rootPackets.activeWorld)
+        client.write(rootPackets.activeWorld)
     }
 
     private fun flushReconnect(client: RspClient) {
@@ -143,9 +142,9 @@ class RspCycle(
             group += rootPackets.activeWorld
         }
         group += zoneUpdates
-        session.queue(PacketGroupStart(group))
+        client.write(PacketGroupStart(group))
         for (message in others) {
-            session.queue(message)
+            client.write(message)
         }
     }
 
@@ -159,9 +158,9 @@ class RspCycle(
 
     private fun OutgoingGameMessage.isZoneUpdate(): Boolean =
         this is ZoneProt ||
-            this is UpdateZoneFullFollows ||
-            this is UpdateZonePartialFollows ||
-            this is UpdateZonePartialEnclosed
+            this is UpdateZoneFullFollowsV2 ||
+            this is UpdateZonePartialFollowsV2 ||
+            this is UpdateZonePartialEnclosedV2
 
     override fun release() {
         reconnectClient?.group = null
@@ -178,13 +177,11 @@ class RspCycle(
         }
     }
 
-    private fun <T : OutgoingGameMessage> Session<Player>.queuePacketResult(
-        result: PacketResult<T>
-    ) {
-        queue(result.getOrThrow())
+    private fun <T : OutgoingGameMessage> RspClient.queuePacketResult(result: PacketResult<T>) {
+        write(result.getOrThrow())
     }
 
-    private fun Session<Player>.queueNpcInfoPacket(result: PacketResult<NpcInfoPacket>) {
+    private fun RspClient.queueNpcInfoPacket(result: PacketResult<NpcInfoPacket>) {
         if (result.isEmpty()) {
             result.safeReleaseOrThrow()
             return
@@ -234,8 +231,20 @@ class RspCycle(
             }
         }
 
+        val scene = sceneBuildArea
+        if (scene != null) {
+            val zoneProvider = createSceneZoneProvider(scene.zones)
+            val rebuild =
+                RebuildRegionV2(scene.center.x, scene.center.z, scene.reload, zoneProvider)
+            knownBuildArea = buildArea
+            knownRegionUid = regionUid
+            cachedRegionZoneProvider = null
+            queueRebuild(rebuild)
+            return
+        }
+
         if (regionUid == null) {
-            val rebuild = RebuildNormalV2(x shr 3, z shr 3, worldArea)
+            val rebuild = RebuildNormalV3(x shr 3, z shr 3, worldArea)
             knownBuildArea = buildArea
             knownRegionUid = null
             cachedRegionZoneProvider = null
@@ -263,6 +272,24 @@ class RspCycle(
         knownBuildArea = buildArea
         cachedRegionZoneProvider = zoneProvider
         queueRebuild(rebuild)
+    }
+
+    private fun createSceneZoneProvider(
+        zones: Map<ZoneKey, RegionZoneCopy>,
+    ): RebuildRegionV2.RebuildRegionZoneProvider {
+        val references =
+            zones.mapValues { (_, copyZone) ->
+                val reference = ReferenceZone(copyZone.packed)
+                RebuildRegionZone(
+                    zoneX = reference.zoneX,
+                    zoneZ = reference.zoneZ,
+                    level = reference.level,
+                    rotation = reference.rotation,
+                )
+            }
+        return RebuildRegionV2.RebuildRegionZoneProvider { zoneX, zoneZ, level ->
+            references[ZoneKey(zoneX, zoneZ, level)]
+        }
     }
 
     private fun createRegionZoneProvider(region: Region): RebuildRegionV2.RebuildRegionZoneProvider {

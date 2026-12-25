@@ -148,10 +148,10 @@ constructor(
         player.mobileClient = clientType == OldSchoolClientType.ANDROID
         val infos = service.infoProtocols.alloc(slot, clientType)
 
-        val client = RspClient(session, infos, player.username) as Client<Any, Any>
-        val cycle = RspCycle(session, infos, regionReg)
+        val client = RspClient(session, infos, player.username)
+        val cycle = RspCycle(client, infos, regionReg)
 
-        player.client = client
+        player.client = client as Client<Any, Any>
         player.clientCycle = cycle
 
         cycle.init(player)
@@ -161,7 +161,7 @@ constructor(
     private fun SessionReconnect.resumeSession() {
         val infos = (player.client as RspClient).infos
         val client = RspClient(session, infos, player.username)
-        val cycle = RspCycle(session, infos, regionReg)
+        val cycle = RspCycle(client, infos, regionReg)
         player.client = client as Client<Any, Any>
         player.clientCycle = cycle
         cycle.reconnect(player, client)

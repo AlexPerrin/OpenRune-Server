@@ -54,8 +54,6 @@ object HunterLeonBoltTable {
                     column(MADE, 12)
                 }
 
-            recipe("dbrow.hunter_bolt_fletching_kebbit", "obj.huntingbeast_spike", "obj.huntingbow_bolts", 32, 58, 3)
-            recipe("dbrow.hunter_bolt_fletching_long", "obj.huntingbeast_bigspike", "obj.huntingbow_bigbolts", 42, 79, 2)
             recipe("dbrow.hunter_bolt_fletching_sunlight", "obj.sunlight_antler", "obj.sunlight_antelope_bolt", 62, 100, 3)
             recipe("dbrow.hunter_bolt_fletching_moonlight", "obj.moonlight_antler", "obj.moonlight_antelope_bolt", 72, 121, 3)
         }

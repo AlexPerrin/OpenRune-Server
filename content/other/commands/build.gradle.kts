@@ -4,7 +4,6 @@ plugins {
 
 dependencies {
     implementation(libs.fastutil)
-    implementation(libs.simmetrics.core)
     implementation(libs.rsprot.api)
     implementation(projects.api.account)
     implementation(projects.api.areaChecker)
@@ -14,10 +13,10 @@ dependencies {
     implementation(projects.api.db)
     implementation(projects.api.dbGateway)
     implementation(projects.api.mechanics.toxins)
-    implementation(projects.api.pluginCommons)
     implementation(projects.api.realm)
     implementation(projects.api.spellsAutocast)
 
+    implementation(projects.api.utils.utilsFormat)
     implementation(projects.api.utils.utilsSystem)
     implementation(projects.engine.utilsBits)
 }

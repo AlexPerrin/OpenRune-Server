@@ -32,6 +32,8 @@ import org.rsmod.game.GameUpdate.Companion.isUpdating
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.player.SessionStateEvent
+import org.rsmod.game.ui.ClientOs
+import org.rsmod.game.ui.ClientPlatform
 import org.rsmod.map.CoordGrid
 
 class AccountLoadResponseHook(
@@ -283,6 +285,8 @@ class AccountLoadResponseHook(
             height = loginBlock.height,
             resizable = loginBlock.resizable,
         )
+        player.ui.clientPlatform = loginBlock.toClientPlatform()
+        player.ui.clientOs = loginBlock.toClientOs()
         player.newAccount = fromResponse.isNewAccount()
         player.worldType = fromResponse.worldType
         return player
@@ -368,6 +372,7 @@ class AccountLoadResponseHook(
     }
 
     private fun handleGameLogin(player: Player, loadResponse: AccountLoadResponse.Ok) {
+
         if (playerRegistry.isOnline(player.userId)) {
             writeErrorResponse(LoginResponse.Duplicate)
             return
@@ -569,6 +574,12 @@ class AccountLoadResponseHook(
 
         @Suppress("konsist.avoid usage of stdlib Random in functions")
         private fun randomInt(): Int = java.util.concurrent.ThreadLocalRandom.current().nextInt()
+
+        private fun LoginBlock<*>.toClientPlatform(): ClientPlatform =
+            ClientPlatform.fromDeviceName(hostPlatformStats.deviceName)
+
+        private fun LoginBlock<*>.toClientOs(): ClientOs =
+            ClientOs.fromLoginBlock(hostPlatformStats.deviceName, hostPlatformStats.osType)
     }
 }
 
