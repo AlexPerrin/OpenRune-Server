@@ -16,6 +16,8 @@ import org.rsmod.api.db.jdbc.GameDatabase
 import org.rsmod.api.game.process.PluginScriptBootGate
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.rsprot.player.AccountLoadResponseHook
+import org.rsmod.api.net.rsprot.player.SessionReconnect
+import org.rsmod.api.net.rsprot.player.disconnectionHook
 import org.rsmod.api.realm.Realm
 import org.rsmod.api.registry.account.AccountRegistry
 import org.rsmod.api.registry.player.PlayerRegistry
@@ -27,6 +29,7 @@ import org.rsmod.events.EventBus
 import org.rsmod.game.GameUpdate
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.player.SessionStateEvent
 
 class ConnectionHandler
 @Inject
@@ -50,6 +53,9 @@ private constructor(
 
     private val world: Int
         get() = config.world
+
+    private val tokenVerifier: TokenLoginVerifier? =
+        config.tokenLogin?.secret?.takeIf { it.isNotBlank() }?.let(::TokenLoginVerifier)
 
     private companion object {
         private const val PASSWORD_HASH_TIMING_INFO_MS = 50L
@@ -76,7 +82,7 @@ private constructor(
 
         when (val auth = block.authentication) {
             is AuthenticationType.PasswordAuthentication -> passLogin(responseHandler, block, auth)
-            is AuthenticationType.TokenAuthentication -> tokenLogin(responseHandler, block)
+            is AuthenticationType.TokenAuthentication -> tokenLogin(responseHandler, block, auth)
         }
     }
 
@@ -109,6 +115,16 @@ private constructor(
             responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidUsernameOrPassword)
             return
         }
+        login(responseHandler, block, auth.otpAuthentication, block.username, password)
+    }
+
+    private fun login(
+        responseHandler: GameLoginResponseHandler<Player>,
+        block: LoginBlock<AuthenticationType>,
+        otpAuthentication: OtpAuthenticationType,
+        username: String,
+        password: CharArray?,
+    ) {
         // Capture a local snapshot, as `realm.config` is mutable and may change.
         val realmConfig = realm.config
         if (!openRuneCentral.isEnabled) {
@@ -120,8 +136,7 @@ private constructor(
             responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline)
             return
         }
-        val loadAuth = auth.otpAuthentication.toAccountLoadAuth()
-        val username = block.username
+        val loadAuth = otpAuthentication.toAccountLoadAuth()
 
         val responseHook =
             AccountLoadResponseHook(
@@ -135,7 +150,7 @@ private constructor(
                 playerRegistry = playerReg,
                 loginBlock = block,
                 channelResponses = responseHandler,
-                inputPassword = password.copyOf(),
+                inputPassword = password?.copyOf(),
                 verifyTotp = ::verifyTotp,
                 resolveTotpSecret = twoFactorSecretResolver::resolveStoredSecret,
                 openRuneCentral = openRuneCentral,
@@ -145,12 +160,15 @@ private constructor(
 
         // Central auth runs after the account row exists (see AccountLoadResponseHook) so character id
         // and password are available; do not kick off here with a null character id.
-        val passwordForLocalCreate = password.copyOf()
+        val passwordForLocalCreate = password?.copyOf()
         val requestSubmitted =
             accountManager.loadOrCreate(
                 loadAuth,
                 username,
                 {
+                    if (passwordForLocalCreate == null) {
+                        return@loadOrCreate ""
+                    }
                     try {
                         val hashStart = System.nanoTime()
                         val hash = computePasswordHash(passwordForLocalCreate)
@@ -167,7 +185,7 @@ private constructor(
             )
 
         if (!requestSubmitted) {
-            passwordForLocalCreate.fill('\u0000')
+            passwordForLocalCreate?.fill('\u0000')
             responseHook.writeErrorResponse(LoginResponse.LoginServerLoadError)
         }
     }
@@ -191,12 +209,24 @@ private constructor(
         }
     }
 
-    // TODO: Token authentication handling.
     private fun tokenLogin(
         responseHandler: GameLoginResponseHandler<Player>,
         block: LoginBlock<AuthenticationType>,
+        auth: AuthenticationType.TokenAuthentication,
     ) {
-        responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidLoginPacket)
+        val verifier = tokenVerifier
+        if (verifier == null) {
+            auth.token.clear()
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidLoginPacket)
+            return
+        }
+        val username = verifier.accountName(auth.token.asString())
+        auth.token.clear()
+        if (username == null) {
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidUsernameOrPassword)
+            return
+        }
+        login(responseHandler, block, auth.otpAuthentication, username, null)
     }
 
     private fun OtpAuthenticationType.toAccountLoadAuth(): AccountLoadAuth =
@@ -219,8 +249,47 @@ private constructor(
         responseHandler: GameLoginResponseHandler<Player>,
         block: LoginBlock<XteaKey>,
     ) {
-        // TODO: Reconnection.
-        responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.Duplicate, reconnect = true)
+        if (!scriptBootGate.isReady() || accountManager.isLoaderShuttingDown()) {
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline, reconnect = true)
+            return
+        }
+        accountReg.queueReconnect { reconnect(responseHandler, block) }
+    }
+
+    private fun reconnect(responseHandler: GameLoginResponseHandler<Player>, block: LoginBlock<XteaKey>) {
+        val player = findReconnectingPlayer(block.authentication.key)
+        if (player == null) {
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.ConnectFail, reconnect = true)
+            return
+        }
+        if (player.loggingOut || player.pendingLogout) {
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.ConnectFail, reconnect = true)
+            return
+        }
+        val client = player.client as RspClient
+        val previous = client.session
+        previous.requestClose()
+        previous.clear()
+        client.infos.playerInfo.onReconnect()
+        client.infos.npcInfo.onReconnect()
+        client.infos.worldEntityInfo.onReconnect()
+        val response = LoginResponse.ReconnectOk(client.infos.playerInfo)
+        val session = responseHandler.writeSuccessfulResponse(response, block, previous)
+        player.clientDisconnected.set(false)
+        session.setDisconnectionHook(disconnectionHook(player, session))
+        eventBus.publish(SessionReconnect(player, session))
+        eventBus.publish(SessionStateEvent.Reconnect(player))
+        logger.info { "Reconnect resumed: user='${player.username}' channel=${session.ctx.channel()}" }
+    }
+
+    private fun findReconnectingPlayer(previousSeed: IntArray): Player? {
+        playerReg.forEachOnline { player ->
+            val session = (player.client as? RspClient)?.session ?: return@forEachOnline
+            if (session.loginBlock.seed.contentEquals(previousSeed)) {
+                return player
+            }
+        }
+        return null
     }
 }
 

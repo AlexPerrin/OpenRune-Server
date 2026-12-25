@@ -7,6 +7,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.guice)
+    implementation(libs.kotlin.inline.logger)
     api(libs.fastutil)
     api(libs.rsprot.api)
     implementation(projects.api.account)
