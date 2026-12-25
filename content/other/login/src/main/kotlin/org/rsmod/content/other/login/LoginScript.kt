@@ -14,7 +14,7 @@ import net.rsprot.protocol.game.outgoing.misc.client.HideObjOps
 import net.rsprot.protocol.game.outgoing.misc.client.MinimapToggle
 import net.rsprot.protocol.game.outgoing.misc.client.ResetAnims
 import net.rsprot.protocol.game.outgoing.misc.player.ChatFilterSettings
-import net.rsprot.protocol.game.outgoing.misc.player.UpdateTradingPostV1
+import net.rsprot.protocol.game.outgoing.misc.player.UpdateTradingPost
 import org.rsmod.api.inv.weight.InvWeight
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.writeCentralSocialSnapshot
@@ -83,7 +83,7 @@ constructor(
         client.write(MinimapToggle(0))
         client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
         sendSocial(reconnect = true)
-        client.write(UpdateTradingPostV1(UpdateTradingPostV1.ResetTradingPost))
+        client.write(UpdateTradingPost(UpdateTradingPost.ResetTradingPost))
     }
 
     private fun Player.sendHighPriority() {
