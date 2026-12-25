@@ -145,7 +145,6 @@ again() {  # the tests named in $FAILED, in the copy of another commit
 }
 
 boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no port of a running server, and nothing outside, is in reach.
-  [ -f game.yml ] || cp game.example.yml game.yml
   gradle jar generateRsa :server:app:shadowJar || { fail "boot/jar $(wrong jar) -> $out/jar.log"; return; }
   local log=$out/boot.log pid; : > "$log"
   unshare -rn bash -c 'ip link set lo up && exec unshare --map-user='"$(id -u)"' --map-group='"$(id -g)"' env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 java -Xmx4g -jar server/app/build/libs/server.jar' > "$log" 2>&1 & pid=$!
@@ -155,6 +154,10 @@ boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no 
   grep -q 'Server ready in' "$log" || fail "boot/ready $({ grep -m1 'Exception in thread "main"' "$log" || grep -E 'Exception|ERROR' "$log" || tail -n 1 "$log"; } | head -1 | cut -c1-300) -> $out/boot.log"
 }
 
+own=$out/game.yml.own   # the tests and the boot read game.yml: the tree's example, and the checkout's own is put back
+[ -f "$own" ] || [ ! -f game.yml ] || mv game.yml "$own"
+trap 'rm -f game.yml; [ ! -f "$own" ] || mv "$own" game.yml' EXIT
+cp game.example.yml game.yml
 libraries
 for stage; do
   t=$(date +%s); "$stage"; echo "$stage: $(($(date +%s) - t)) s"
