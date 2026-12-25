@@ -10,6 +10,7 @@ base=origin/main; [ "${1:-}" = --base ] && { base=$2; shift 2; }
 [ $# -gt 0 ] || set -- lint cache symbols build test boot
 keep=${OPENRUNE_CHECK_CACHE:-$HOME/.cache/openrune-check}   # downloads and published libraries, each keyed by what names it
 out=build/check; mkdir -p "$keep" "$out"
+export XDG_DATA_HOME=$PWD/$out/data   # where the packer keeps its script workspace: one a checkout, never the user's own
 failed=0
 fail() { echo "FAIL $*"; failed=1; }
 cannot() { echo "could not run: $*"; exit 75; }
@@ -49,18 +50,13 @@ libraries() {  # what the tree builds against that no public repository has
 changed() { git diff --name-only --diff-filter=d "$base" HEAD; }
 
 lint() {
-  local major=${rev%%.*} kind
+  local major=${rev%%.*} kind file
   for kind in api shared; do   # upstream's check-revision
     grep -qE "^rsprot-$kind = .*\"net.rsprot:osrs-$major-$kind\"" gradle/libs.versions.toml || fail "lint/revision rsprot-$kind is not osrs-$major-$kind -> match gradle/libs.versions.toml to game.example.yml's revision"
   done
-  # Upstream's module-deps, on the lines this tree changes: what a touched module already had is not the change's.
-  local e file line
-  while IFS= read -r e; do
-    [[ $e =~ ^::error\ file=([^,]+),line=([0-9]+)::(.*)$ ]] || continue
-    file=${BASH_REMATCH[1]} line=${BASH_REMATCH[2]}
-    git diff -U0 "$base" HEAD -- "$file" | grep -oE '^@@ -[0-9,]+ \+[0-9]+(,[0-9]+)?' | sed -E 's/.*\+//' |
-      awk -F, -v n="$line" '{c = NF > 1 ? $2 : 1; if (n >= $1 && n < $1 + c) f = 1} END {exit !f}' && fail "lint/module-deps $file:$line ${BASH_REMATCH[3]}"
-  done < <(python3 tools/scripts/check_module_deps.py --base "$base" 2>&1)
+  # No new comment, and upstream's module-deps: on the change's own lines, not what a touched file or an upstream merge brings.
+  local found; found=$(python3 api/checks/lint.py "$base") || cannot "api/checks/lint.py"
+  [ -z "$found" ] || { echo "$found"; failed=1; }
   # Upstream's Formatting. Spotless reads git through JGit, which opens no linked worktree: it sees a plain repository of HEAD.
   local g=$PWD/$out/git common; common=$(git rev-parse --path-format=absolute --git-common-dir)
   rm -rf "$g"; git init -q --bare "$g"; echo "$common/objects" > "$g/objects/info/alternates"
