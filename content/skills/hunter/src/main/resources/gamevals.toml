@@ -334,7 +334,7 @@ hunter_monkey_traps = 65528
 molch_pearl = 65532
 
 [gamevals.inv]
-aerial_fishing_pearl_shop = 65535
+aerial_fishing_pearl_shop = 65532
 hunter_fur_pouch = 65534
 hunter_meat_pouch = 65533
 
