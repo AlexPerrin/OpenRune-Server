@@ -12,7 +12,12 @@ import net.rsprot.protocol.game.outgoing.map.RebuildNormalV3
 import net.rsprot.protocol.game.outgoing.map.RebuildRegionV2
 import net.rsprot.protocol.game.outgoing.map.util.RebuildRegionZone
 import net.rsprot.protocol.game.outgoing.map.util.ReferenceZone
+import net.rsprot.protocol.game.outgoing.misc.client.PacketGroupStart
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZoneFullFollowsV2
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialEnclosedV2
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialFollowsV2
 import net.rsprot.protocol.message.OutgoingGameMessage
+import net.rsprot.protocol.message.ZoneProt
 import org.rsmod.api.registry.region.RegionRegistry
 import org.rsmod.game.client.ClientCycle
 import org.rsmod.game.entity.Player
@@ -37,6 +42,10 @@ class RspCycle(
 
     private var cachedRegionZoneProvider: RebuildRegionV2.RebuildRegionZoneProvider? = null
 
+    private var reconnectClient: RspClient? = null
+
+    private var reconnectRebuild: OutgoingGameMessage? = null
+
     private val playerInfo
         get() = infos.playerInfo
 
@@ -48,6 +57,14 @@ class RspCycle(
         player.queueRebuildLogin()
     }
 
+    fun reconnect(player: Player, client: RspClient) {
+        reconnectClient = client
+        avatar.updateCoords(player)
+        knownBuildArea = player.buildArea
+        forceSceneRebuild()
+        player.regionRebuildPending = true
+    }
+
     override fun forceSceneRebuild() {
         // A flag, not a cleared `knownBuildArea`: `NULL` there means "login rebuild already sent".
         pendingSceneRebuild = true
@@ -57,16 +74,31 @@ class RspCycle(
 
     private fun Player.queueRebuildLogin() {
         val rebuild = RebuildLoginV2(x shr 3, z shr 3, worldArea, playerInfo)
+        queueRebuild(rebuild)
+    }
+
+    private fun queueRebuild(rebuild: OutgoingGameMessage) {
+        if (reconnectClient != null) {
+            reconnectRebuild = rebuild
+            return
+        }
+        client.session.ctx.channel().sceneLoading = true
         client.write(rebuild)
     }
 
     override fun update(player: Player) {
+        reconnectClient?.group = ArrayList()
         avatar.updateMovement(player)
         player.rebuildArea()
         avatar.updateExtendedInfo(player)
     }
 
     override fun flush(player: Player) {
+        val reconnecting = reconnectClient
+        if (reconnecting != null) {
+            flushReconnect(reconnecting)
+            return
+        }
         val infoPackets = infos.getPackets()
         val rootPackets = infoPackets.rootWorldInfoPackets
 
@@ -85,7 +117,55 @@ class RspCycle(
         client.write(rootPackets.activeWorld)
     }
 
+    private fun flushReconnect(client: RspClient) {
+        val written = client.group.orEmpty()
+        client.group = null
+        reconnectClient = null
+        val (zoneUpdates, others) = written.partition { it.isZoneUpdate() }
+
+        val infoPackets = infos.getPackets()
+        val rootPackets = infoPackets.rootWorldInfoPackets
+        val group = ArrayList<OutgoingGameMessage>()
+        group += rootPackets.activeWorld
+        reconnectRebuild?.let { group += it }
+        reconnectRebuild = null
+        group += rootPackets.npcUpdateOrigin
+        group += rootPackets.worldEntityInfo.getOrThrow()
+        group += rootPackets.playerInfo.getOrThrow()
+        group.addNpcInfo(rootPackets.npcInfo)
+        for (world in infoPackets.activeWorlds) {
+            group += world.activeWorld
+            group += world.npcUpdateOrigin
+            group.addNpcInfo(world.npcInfo)
+        }
+        if (infoPackets.activeWorlds.isNotEmpty()) {
+            group += rootPackets.activeWorld
+        }
+        group += zoneUpdates
+        client.write(PacketGroupStart(group))
+        for (message in others) {
+            client.write(message)
+        }
+    }
+
+    private fun MutableList<OutgoingGameMessage>.addNpcInfo(result: PacketResult<NpcInfoPacket>) {
+        if (result.isEmpty()) {
+            result.safeReleaseOrThrow()
+            return
+        }
+        add(result.getOrThrow())
+    }
+
+    private fun OutgoingGameMessage.isZoneUpdate(): Boolean =
+        this is ZoneProt ||
+            this is UpdateZoneFullFollowsV2 ||
+            this is UpdateZonePartialFollowsV2 ||
+            this is UpdateZonePartialEnclosedV2
+
     override fun release() {
+        reconnectClient?.group = null
+        reconnectClient = null
+        reconnectRebuild = null
         val infoPackets = infos.getPackets()
         val rootPackets = infoPackets.rootWorldInfoPackets
 
@@ -159,7 +239,7 @@ class RspCycle(
             knownBuildArea = buildArea
             knownRegionUid = regionUid
             cachedRegionZoneProvider = null
-            client.write(rebuild)
+            queueRebuild(rebuild)
             return
         }
 
@@ -168,7 +248,7 @@ class RspCycle(
             knownBuildArea = buildArea
             knownRegionUid = null
             cachedRegionZoneProvider = null
-            client.write(rebuild)
+            queueRebuild(rebuild)
             return
         }
 
@@ -191,7 +271,7 @@ class RspCycle(
         val rebuild = RebuildRegionV2(x shr 3, z shr 3, true, zoneProvider)
         knownBuildArea = buildArea
         cachedRegionZoneProvider = zoneProvider
-        client.write(rebuild)
+        queueRebuild(rebuild)
     }
 
     private fun createSceneZoneProvider(

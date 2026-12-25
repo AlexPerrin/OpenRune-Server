@@ -36,7 +36,9 @@ import dev.openrune.gamevals.GeneratedGameVals
 import dev.openrune.impl.GameframeTable
 import dev.openrune.impl.Music
 import dev.openrune.map.packing.MapPackers
+import dev.openrune.pack.NameCs2Groups
 import dev.openrune.pack.PluginPacks
+import dev.openrune.pack.StockClientScripts
 import dev.openrune.tables.CollectionLogCategoriesTable
 import dev.openrune.tables.DidYouKnow
 import dev.openrune.tables.EnchantedBoltsTable
@@ -292,6 +294,7 @@ fun buildCache(type: TaskType, force: Boolean = false) {
     val cs2Overrides = packs.cs2Overrides(
         DirectoryConstants.CS2_PATH.toFile(),
         ConstantProvider.getCurrentProviders().filterIsInstance<GameValProvider>().firstOrNull(),
+        StockClientScripts.knownIds(File(getCacheLocation()), DirectoryConstants.CS2_PATH.toFile()),
     )
 
     val packTasks = packs.buildPackTasks(tablesToPack(), cs2Overrides)
@@ -328,7 +331,7 @@ private fun assignPlaceholderGamevals(packs: PluginPacks) {
 
 private fun buildServerCache(packTasks: List<CacheTask>, packs: PluginPacks) {
     val serverTasks = packTasks.filterNot {
-        it is PackCs2 || it is UnpackDefaultCs2 || it is PackIfType ||
+        it is PackCs2 || it is NameCs2Groups || it is UnpackDefaultCs2 || it is PackIfType ||
             it is PackModels || it is PackSprites || it is PackWorldMap
     }
     val serverOnly = listOf(

@@ -9,6 +9,7 @@ import dev.or2.central.worldlink.protocol.social.PmTraceLog
 import dev.or2.central.worldlink.protocol.social.SocialPackets
 import dev.or2.central.worldlink.protocol.social.SocialSyncSnapshot
 import jakarta.inject.Inject
+import jakarta.inject.Singleton
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
@@ -28,6 +29,7 @@ import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.game.GameUpdate
 import org.rsmod.game.GameUpdate.Companion.isUpdating
 
+@Singleton
 public class OpenRuneCentralWorldLink
 @Inject
 constructor(
@@ -96,20 +98,20 @@ constructor(
      */
     public fun beginAuthenticate(
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int? = null,
     ): InflightCentralAuth? {
         if (settings == null) {
             return null
         }
-        val passwordCopy = password.copyOf()
+        val passwordCopy = password?.copyOf()
         val future =
             CompletableFuture.supplyAsync(
                 {
                     try {
                         authenticate(loginUsername, passwordCopy, loginCharacterId)
                     } finally {
-                        passwordCopy.fill('\u0000')
+                        passwordCopy?.fill('\u0000')
                     }
                 },
                 authExecutor,
@@ -121,7 +123,7 @@ constructor(
 
     public fun authenticate(
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int? = null,
     ): CentralAuthResult {
         val cfg = settings ?: return CentralAuthResult.Skipped
@@ -593,7 +595,7 @@ constructor(
     private fun openCentralAuthSession(
         cfg: CentralSettings,
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int?,
     ): CentralAuthResult {
         val connectStart = System.nanoTime()
@@ -653,10 +655,16 @@ constructor(
     private fun sendLogin(
         session: WorldLinkNettyBlockingSession,
         username: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int?,
     ): CentralAuthResult {
-        session.send(WorldLinkPackets.login(username, password, loginCharacterId))
+        session.send(
+            if (password == null) {
+                WorldLinkPackets.tokenLogin(username, loginCharacterId)
+            } else {
+                WorldLinkPackets.login(username, password, loginCharacterId)
+            },
+        )
         val response = session.recvInbound(SOCKET_TIMEOUT_MS.toLong())
         val invalid = WorldLinkFrameSpecs.validateCentralToGameFrame(response)
         if (invalid != null) {

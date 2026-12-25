@@ -50,7 +50,7 @@ class AccountLoadResponseHook(
     private val playerRegistry: PlayerRegistry,
     private val loginBlock: LoginBlock<AuthenticationType>,
     private val channelResponses: GameLoginResponseHandler<Player>,
-    private val inputPassword: CharArray,
+    private val inputPassword: CharArray?,
     private val verifyTotp: (CharArray, String) -> Boolean,
     private val resolveTotpSecret: (String) -> CharArray?,
     private val openRuneCentral: OpenRuneCentralWorldLink,
@@ -345,7 +345,8 @@ class AccountLoadResponseHook(
         }
 
         coords = config.spawnCoord
-        xpRate = config.baseXpRate
+        // Test server: OSRS rates (1x) for new characters too, so XP plugins see real values.
+        xpRate = 1.0
         // A first visit needs the new-account initialisation, or the empty stat map reads as
         // level 1 everywhere. The flag is a varp, so it stays scoped to this mode.
         if (firstVisitToWorldType) {
@@ -453,11 +454,7 @@ class AccountLoadResponseHook(
         onAccepted(session)
         val responseMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - responseStart)
 
-        val disconnectionHook =
-            Runnable {
-                player.clientDisconnected.set(true)
-            }
-        session.setDisconnectionHook(disconnectionHook)
+        session.setDisconnectionHook(disconnectionHook(player, session))
 
         // `setDisconnectionHook` will invoke the disconnection hook instantly if the session
         // is not active at this point. Since the channel is no longer connected, we can no-op
@@ -539,7 +536,7 @@ class AccountLoadResponseHook(
     }
 
     private fun clearLoginSecrets() {
-        inputPassword.fill('\u0000')
+        inputPassword?.fill('\u0000')
         inflightCentralAuth = null
     }
 

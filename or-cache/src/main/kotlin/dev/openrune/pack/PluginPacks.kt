@@ -69,6 +69,7 @@ class PluginPacks(val projectRoot: File, val all: List<PluginPack>) {
 
         tasks += UnpackDefaultCs2(DirectoryConstants.CS2_PATH.toFile())
         tasks += PackCs2(DirectoryConstants.CS2_PATH.toFile(), cs2Overrides)
+        tasks += NameCs2Groups(cs2Overrides.symbols["clientscript"].orEmpty(), DirectoryConstants.CS2_PATH.toFile())
 
         val tables = baseTables + active.flatMap { it.dbTables() }
         tasks += PackDBTables(tables)
@@ -84,7 +85,11 @@ class PluginPacks(val projectRoot: File, val all: List<PluginPack>) {
      * name, and pack symbols win over the gameval-derived ones; all of them win over the dumped
      * `symbols/` files.
      */
-    fun cs2Overrides(cs2Root: File, gamevals: GameValProvider? = null): Cs2Overrides {
+    fun cs2Overrides(
+        cs2Root: File,
+        gamevals: GameValProvider? = null,
+        stockClientScripts: Set<Int> = emptySet(),
+    ): Cs2Overrides {
         cs2Root.mkdirs()
         // leftover from when scripts were copied into the project
         File(cs2Root, "custom").deleteRecursively()
@@ -117,11 +122,45 @@ class PluginPacks(val projectRoot: File, val all: List<PluginPack>) {
             }
         }
 
+        checkClientScriptIds(symbols["clientscript"].orEmpty().values, stockClientScripts)
+
         return Cs2Overrides(sources, symbols.mapValues { (_, byName) -> byName.values.toList() })
+    }
+
+    /**
+     * Custom clientscripts take the ids right after the stock maximum: some clients (the official
+     * Android client among them) size their script table from the archive and crash at cache sync
+     * on groups far above the stock range, and an id inside it shadows a stock script. The stock
+     * maximum comes from [stockClientScripts] (see [StockClientScripts]); the upper limit is
+     * `OPENRUNE_MAX_CLIENTSCRIPT_ID` when set.
+     */
+    private fun checkClientScriptIds(lines: Collection<String>, stockClientScripts: Set<Int>) {
+        val custom = lines.mapNotNull { line ->
+            line.substringBefore('\t').toIntOrNull()?.let { it to line }
+        }.toMap()
+        if (custom.isEmpty()) return
+        val stockMax = checkNotNull(StockClientScripts.maxId(stockClientScripts, custom.keys)) {
+            "No stock clientscripts known (no CS2 bundle, no cache); cannot place the custom ones"
+        }
+        val limit = System.getenv("OPENRUNE_MAX_CLIENTSCRIPT_ID")?.toIntOrNull()
+            ?: (stockMax + MAX_CUSTOM_CLIENTSCRIPTS)
+        val shadowing = custom.filterKeys { it <= stockMax }.values
+        check(shadowing.isEmpty()) {
+            "Custom clientscript ids inside the stock range (stock maximum $stockMax) shadow " +
+                "stock scripts; renumber them from ${stockMax + 1}: $shadowing"
+        }
+        val tooHigh = custom.filterKeys { it > limit }.values
+        check(tooHigh.isEmpty()) {
+            "Custom clientscript ids above $limit can crash clients at cache sync; renumber " +
+                "them to follow the stock maximum $stockMax: $tooHigh"
+        }
     }
 
     companion object {
         private val SCANNED_PACKAGES = arrayOf("dev.openrune.pack", "org.rsmod.content")
+
+        /** How far above the stock maximum a custom clientscript may sit. */
+        private const val MAX_CUSTOM_CLIENTSCRIPTS = StockClientScripts.MAX_GAP
 
         private val SYMBOL_LINE = Regex("""^\s*(\S+)\s+(.+?)\s*$""")
 

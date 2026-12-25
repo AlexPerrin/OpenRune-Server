@@ -29,6 +29,7 @@ import org.rsmod.game.damage.DamageContributions
 import org.rsmod.game.entity.player.Appearance
 import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.entity.player.PublicMessage
+import org.rsmod.game.entity.player.WorldTransfer
 import org.rsmod.game.entity.util.EntityAnimationFreeze
 import org.rsmod.game.entity.util.EntityFaceAngle
 import org.rsmod.game.entity.util.EntityTinting
@@ -194,6 +195,9 @@ public class Player(
     public var userHash: Long by Delegates.notNull()
 
     public var username: String = ""
+
+    /** Spike: true when the session is the Android (ENHANCED_ANDROID) client type. */
+    public var mobileClient: Boolean = false
     public var displayName: String by avatar::name
     public var members: Boolean = false
     public var gamemode: Int = 0
@@ -275,6 +279,7 @@ public class Player(
     public var loggingOut: Boolean = false
     public var pendingCloseClient: Boolean = false
     public var closeClient: Boolean = false
+    public var worldTransfer: WorldTransfer? = null
 
     /** This flag should only be set when the game server is in the process of shutting down. */
     public var pendingShutdown: Boolean = false
