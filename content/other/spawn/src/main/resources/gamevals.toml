@@ -4,7 +4,7 @@ spawn_menu = 1099
 [gamevals.clientscript]
 spawn_menu_init = 10347
 spawn_menu_buttons = 10353
-spawn_menu_labels = 10355
+spawn_menu_labels = 10346
 spawn_menu_search_stop = 10357
 
 [gamevals.inv]
