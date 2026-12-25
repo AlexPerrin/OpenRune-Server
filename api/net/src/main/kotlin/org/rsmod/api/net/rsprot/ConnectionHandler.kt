@@ -18,7 +18,6 @@ import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.rsprot.player.AccountLoadResponseHook
 import org.rsmod.api.net.rsprot.player.SessionReconnect
 import org.rsmod.api.net.rsprot.player.disconnectionHook
-import org.rsmod.api.net.rsprot.player.refuse
 import org.rsmod.api.realm.Realm
 import org.rsmod.api.registry.account.AccountRegistry
 import org.rsmod.api.registry.player.PlayerRegistry
@@ -67,17 +66,17 @@ private constructor(
         block: LoginBlock<AuthenticationType>,
     ) {
         if (!scriptBootGate.isReady()) {
-            responseHandler.refuse(block.username, LoginResponse.LoginServerOffline)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline)
             return
         }
 
         if (accountManager.isLoaderShuttingDown()) {
-            responseHandler.refuse(block.username, LoginResponse.LoginServerOffline)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline)
             return
         }
 
         if (accountManager.isLoaderRejectingRequests()) {
-            responseHandler.refuse(block.username, LoginResponse.LoginServerNoReply)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerNoReply)
             return
         }
 
@@ -113,7 +112,7 @@ private constructor(
         // This may be filtered earlier at the protocol layer (e.g., rsprot), but we defensively
         // check again to ensure the password is not empty.
         if (password.isEmpty()) {
-            responseHandler.refuse(block.username, LoginResponse.InvalidUsernameOrPassword)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidUsernameOrPassword)
             return
         }
         login(responseHandler, block, auth.otpAuthentication, block.username, password)
@@ -134,7 +133,7 @@ private constructor(
                     "Set `central` in game.yml (`host` + `world-key`, or `same-instance: true` for embedded), " +
                     "or env OPENRUNE_CENTRAL_HOST and OPENRUNE_WORLD_KEY."
             }
-            responseHandler.refuse(block.username, LoginResponse.LoginServerOffline)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline)
             return
         }
         val loadAuth = otpAuthentication.toAccountLoadAuth()
@@ -187,7 +186,7 @@ private constructor(
 
         if (!requestSubmitted) {
             passwordForLocalCreate?.fill('\u0000')
-            responseHandler.writeFailedResponse(LoginResponse.LoginServerLoadError)
+            responseHook.writeErrorResponse(LoginResponse.LoginServerLoadError)
         }
     }
 
@@ -217,14 +216,14 @@ private constructor(
     ) {
         val verifier = tokenVerifier
         if (verifier == null) {
-            logger.warn { "Unhandled login authentication for: $block" }
-            responseHandler.writeFailedResponse(LoginResponse.InvalidLoginPacket)
+            auth.token.clear()
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidLoginPacket)
             return
         }
         val username = verifier.accountName(auth.token.asString())
         auth.token.clear()
         if (username == null) {
-            responseHandler.writeFailedResponse(LoginResponse.InvalidUsernameOrPassword)
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.InvalidUsernameOrPassword)
             return
         }
         login(responseHandler, block, auth.otpAuthentication, username, null)
@@ -251,7 +250,7 @@ private constructor(
         block: LoginBlock<XteaKey>,
     ) {
         if (!scriptBootGate.isReady() || accountManager.isLoaderShuttingDown()) {
-            responseHandler.refuse(block.username, LoginResponse.LoginServerOffline, "reconnect while server offline")
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.LoginServerOffline, reconnect = true)
             return
         }
         accountReg.queueReconnect { reconnect(responseHandler, block) }
@@ -260,11 +259,11 @@ private constructor(
     private fun reconnect(responseHandler: GameLoginResponseHandler<Player>, block: LoginBlock<XteaKey>) {
         val player = findReconnectingPlayer(block.authentication.key)
         if (player == null) {
-            responseHandler.refuse(block.username, LoginResponse.ConnectFail, "reconnect with no session to resume")
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.ConnectFail, reconnect = true)
             return
         }
         if (player.loggingOut || player.pendingLogout) {
-            responseHandler.refuse(block.username, LoginResponse.ConnectFail, "reconnect after logout began")
+            responseHandler.writeRefusedLogin(logger, block.username, LoginResponse.ConnectFail, reconnect = true)
             return
         }
         val client = player.client as RspClient
@@ -292,4 +291,20 @@ private constructor(
         }
         return null
     }
+}
+
+private val UNSAFE_LOG_NAME_CHARACTERS = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}']")
+
+internal fun GameLoginResponseHandler<Player>.writeRefusedLogin(
+    logger: InlineLogger,
+    username: String,
+    response: LoginResponse,
+    reconnect: Boolean = false,
+) {
+    logger.info {
+        val logName = username.replace(UNSAFE_LOG_NAME_CHARACTERS, "_")
+        val context = if (reconnect) " (reconnect)" else ""
+        "Login refused for '$logName': ${response::class.simpleName}$context"
+    }
+    writeFailedResponse(response)
 }

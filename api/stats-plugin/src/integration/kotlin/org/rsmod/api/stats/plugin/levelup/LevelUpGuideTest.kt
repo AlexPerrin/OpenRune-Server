@@ -1,5 +1,6 @@
 package org.rsmod.api.stats.plugin.levelup
 
+import com.google.inject.AbstractModule
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
@@ -16,7 +17,7 @@ import org.rsmod.api.testing.scope.GameTestScope
 class LevelUpGuideTest {
     @Test
     fun GameTestState.`unlock level marks the guide list on its tick and hints two cycles later`() =
-        runLevelUpTest {
+        runLevelUpTest(EveryLevelPopups()) {
             player.statAdvance("stat.attack", XP_TO_LEVEL_5, rate = 1.0, globalRate = 1.0)
             it.onPostTick(player)
             assertEquals(2, player.vars[ATTACK_LIST])
@@ -97,8 +98,10 @@ class LevelUpGuideTest {
             assertEquals(0, client.count { it is RunClientScript })
         }
 
-    private fun GameTestState.runLevelUpTest(testBody: GameTestScope.(LevelUpGuideHook) -> Unit) =
-        runInjectedGameTest(LevelUpGuideHook::class, null, LevelUpScript::class, testBody = testBody)
+    private fun GameTestState.runLevelUpTest(
+        module: AbstractModule? = null,
+        testBody: GameTestScope.(LevelUpGuideHook) -> Unit,
+    ) = runInjectedGameTest(LevelUpGuideHook::class, module, LevelUpScript::class, testBody = testBody)
 
     private fun GameTestScope.guideMessages(): List<String> =
         client.filterIsInstance<MessageGame>().filter { it.type == LEVEL_UP_MESSAGE }.map { it.message }
