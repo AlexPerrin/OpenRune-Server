@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.netty.codec.http)
     implementation(libs.netty.handler)
     implementation(libs.netty.transport)
+    implementation(libs.rsprot.android)
     implementation(libs.rsprot.api)
     implementation(libs.rsprot.shared)
     implementation(projects.api.account)
