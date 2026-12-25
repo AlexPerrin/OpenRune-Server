@@ -7,6 +7,7 @@ import java.sql.SQLException
 import java.time.LocalDateTime
 import net.rsprot.protocol.api.Session
 import net.rsprot.protocol.api.login.GameLoginResponseHandler
+import net.rsprot.protocol.common.client.OldSchoolClientType
 import net.rsprot.protocol.loginprot.incoming.util.AuthenticationType
 import net.rsprot.protocol.loginprot.incoming.util.LoginBlock
 import net.rsprot.protocol.loginprot.outgoing.LoginResponse
@@ -605,10 +606,19 @@ class AccountLoadResponseHook(
         private fun randomInt(): Int = java.util.concurrent.ThreadLocalRandom.current().nextInt()
 
         private fun LoginBlock<*>.toClientPlatform(): ClientPlatform =
-            ClientPlatform.fromDeviceName(hostPlatformStats.deviceName)
+            when (clientType.toOldSchoolClientType()) {
+                OldSchoolClientType.ANDROID,
+                OldSchoolClientType.IOS -> ClientPlatform.MOBILE
+                OldSchoolClientType.DESKTOP -> ClientPlatform.fromDeviceName(hostPlatformStats.deviceName)
+            }
 
         private fun LoginBlock<*>.toClientOs(): ClientOs =
-            ClientOs.fromLoginBlock(hostPlatformStats.deviceName, hostPlatformStats.osType)
+            when (clientType.toOldSchoolClientType()) {
+                OldSchoolClientType.ANDROID -> ClientOs.ANDROID
+                OldSchoolClientType.IOS -> ClientOs.IOS
+                OldSchoolClientType.DESKTOP ->
+                    ClientOs.fromLoginBlock(hostPlatformStats.deviceName, hostPlatformStats.osType)
+            }
     }
 }
 
