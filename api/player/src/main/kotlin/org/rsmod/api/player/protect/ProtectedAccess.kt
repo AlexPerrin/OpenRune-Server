@@ -115,6 +115,7 @@ import org.rsmod.api.player.ui.ifConfirmDestroy
 import org.rsmod.api.player.ui.ifConfirmOverlay
 import org.rsmod.api.player.ui.ifConfirmOverlayClose
 import org.rsmod.api.player.ui.ifDoubleobjbox
+import org.rsmod.api.player.ui.ifGraphicbox
 import org.rsmod.api.player.ui.ifLevelUpDisplay
 import org.rsmod.api.player.ui.ifMenu
 import org.rsmod.api.player.ui.ifMesbox
@@ -2333,6 +2334,27 @@ public class ProtectedAccess(
         }
         val page = pages.first()
         player.ifObjbox(page.text, obj.id, zoom, pauseText = "", context.eventBus)
+    }
+
+    /**
+     * @throws ProtectedAccessLostException if the player could not retain protected access after
+     *   the coroutine suspension.
+     * @see [resumePauseButtonWithProtectedAccess]
+     */
+    public suspend fun graphicbox(sprite: String, width: Int, height: Int, text: String) {
+        for (page in context.alignment.generateChatPageList(text)) {
+            player.ifGraphicbox(
+                text = page.text,
+                sprite = sprite,
+                width = width,
+                height = height,
+                pauseText = constants.cm_pausebutton,
+                eventBus = context.eventBus,
+            )
+            val modal = player.ui.getModalOrNull("component.chatbox:chatmodal")
+            val input = coroutine.pause(ResumePauseButtonInput::class)
+            resumePauseButtonWithProtectedAccess(input, modal, "component.graphicbox:universe")
+        }
     }
 
     /**

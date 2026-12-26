@@ -588,6 +588,30 @@ internal fun Player.ifObjbox(
     ifSetText("component.objectbox:text", text)
 }
 
+internal fun Player.ifGraphicbox(
+    text: String,
+    sprite: String,
+    width: Int,
+    height: Int,
+    pauseText: String,
+    eventBus: EventBus,
+) {
+    mes(chatLogText(text), ChatType.Mesbox)
+    ifOpenChat("interface.graphicbox", constants.modal_fixedwidthandheight, eventBus)
+    runClientScript(
+        "clientscript.[clientscript,graphicbox_setbuttons]".asRSCM(RSCMType.CLIENTSCRIPT),
+        pauseText,
+    )
+    ifSetEvents("component.graphicbox:universe", 0..1, IfEvent.PauseButton)
+    runClientScript(
+        "clientscript.[clientscript,graphicbox_set_graphic]".asRSCM(RSCMType.CLIENTSCRIPT),
+        sprite.asRSCM(RSCMType.SPRITES),
+        width,
+        height,
+    )
+    ifSetText("component.graphicbox:text", text)
+}
+
 internal fun Player.ifLevelUpDisplay(
     layer: ComponentType,
     title: String,

@@ -37,6 +37,7 @@ enum class RSCMType(val prefix: String) {
     QUEUE("queue"),
     SEQ("seq"),
     SPOTANIM("spotanim"),
+    SPRITES("sprites"),
     STAT("stat"),
     STRUCT("struct"),
     SYNTH("synth"),
