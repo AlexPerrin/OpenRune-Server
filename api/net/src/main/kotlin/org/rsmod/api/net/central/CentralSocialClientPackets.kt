@@ -157,7 +157,7 @@ fun Player.writeCentralPrivateMessage(
     )
 }
 
-internal fun formatWorldName(
+private fun formatWorldName(
     worldId: Int,
     serverConfig: ServerConfig? = null,
 ): String {

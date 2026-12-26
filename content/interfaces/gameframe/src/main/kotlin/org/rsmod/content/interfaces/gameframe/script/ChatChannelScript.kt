@@ -1,7 +1,6 @@
 package org.rsmod.content.interfaces.gameframe.script
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.definition.type.widget.IfEvent
 import jakarta.inject.Inject
 import org.rsmod.api.net.friendchat.FRIEND_CHAT_CHANGES_TIMER
 import org.rsmod.api.net.friendchat.FRIEND_CHAT_ENTER_OPTION
@@ -12,7 +11,6 @@ import org.rsmod.api.net.friendchat.FriendChats
 import org.rsmod.api.net.friendchat.friendChatKickOption
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.ui.ifOpenOverlay
-import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.onEvent
@@ -29,19 +27,6 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 private const val CHANNEL_NAME_MAX_LENGTH = 12
 
-private val RANK_EVENTS =
-    arrayOf(
-        IfEvent.Op1,
-        IfEvent.Op2,
-        IfEvent.Op3,
-        IfEvent.Op4,
-        IfEvent.Op5,
-        IfEvent.Op6,
-        IfEvent.Op7,
-        IfEvent.Op8,
-        IfEvent.Op9,
-    )
-
 private val CHANNEL_TABS =
     listOf(
         "interface.chatchannel_current",
@@ -57,9 +42,6 @@ constructor(private val friendChats: FriendChats, private val eventBus: EventBus
 
     override fun ScriptContext.startup() {
         onIfOpen("interface.side_channels") {
-            for (tab in CHANNEL_TABS.indices) {
-                player.ifSetEvents("component.side_channels:tab_$tab", -1..-1, IfEvent.Op1)
-            }
             player.openChannelTab(player.channelTab)
         }
         for (tab in CHANNEL_TABS.indices) {
@@ -72,12 +54,8 @@ constructor(private val friendChats: FriendChats, private val eventBus: EventBus
         onEvent<SessionStateEvent.Logout> { friendChats.logout(player) }
         onEvent<SessionStateEvent.Delete> { friendChats.disconnected(player) }
         onPlayerSoftTimer(FRIEND_CHAT_CHANGES_TIMER) { friendChats.applyChanges(player) }
-        onIfOpen("interface.chatchannel_current") {
-            player.ifSetEvents("component.chatchannel_current:setup", -1..-1, IfEvent.Op1)
-        }
         onIfOpen("interface.chatchannel_setup") {
             VarPlayerIntMapSetter.set(player, "varbit.busy", 1)
-            player.enableSetupOps()
         }
         onIfClose("interface.chatchannel_setup") { VarPlayerIntMapSetter.set(player, "varbit.busy", 0) }
         onIfOverlayButton("component.chatchannel_current:setup") { openSetup() }
@@ -98,14 +76,6 @@ constructor(private val friendChats: FriendChats, private val eventBus: EventBus
     private fun Player.openChannelTab(tab: Int) {
         val interf = CHANNEL_TABS.getOrNull(tab) ?: return
         ifOpenOverlay(interf, "component.side_channels:contents", eventBus)
-    }
-
-    private fun Player.enableSetupOps() {
-        ifSetEvents("component.chatchannel_setup:opt_prefix", -1..-1, IfEvent.Op1, IfEvent.Op2)
-        for (option in listOf("opt_enter", "opt_talk")) {
-            ifSetEvents("component.chatchannel_setup:$option", -1..-1, *RANK_EVENTS)
-        }
-        ifSetEvents("component.chatchannel_setup:opt_kick", -1..-1, *RANK_EVENTS.copyOfRange(3, 9))
     }
 
     private fun ProtectedAccess.openSetup() {
