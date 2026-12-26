@@ -1,0 +1,9 @@
+[gamevals.timer]
+makeover_changing_booth = -1
+
+[gamevals.varp]
+makeover_original = -1
+
+[gamevals.varbit]
+makeover_original_kit = -1
+makeover_original_colour = -1

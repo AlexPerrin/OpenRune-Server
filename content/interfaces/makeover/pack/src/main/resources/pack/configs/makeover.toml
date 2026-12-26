@@ -1,0 +1,16 @@
+[[varp]]
+id = "varp.makeover_original"
+scope = "Temp"
+transmit = "Never"
+
+[[varbit]]
+id = "varbit.makeover_original_kit"
+varp = "varp.makeover_original"
+startBit = 0
+endBit = 15
+
+[[varbit]]
+id = "varbit.makeover_original_colour"
+varp = "varp.makeover_original"
+startBit = 16
+endBit = 23

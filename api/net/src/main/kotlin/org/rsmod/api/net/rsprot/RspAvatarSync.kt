@@ -255,7 +255,7 @@ class RspAvatarSync(private val infos: Infos) {
         )
 
         val bas = this.appearance.bas
-        val weapon = this.righthand
+        val weapon = this.righthand.takeUnless { appearance.wornHidden }
         val transmog = this.transmog
 
         val readyAnim: Int
@@ -317,8 +317,10 @@ class RspAvatarSync(private val infos: Infos) {
 
         info.setForceModelRefresh(false)
         for (wearpos in Wearpos.visibleWearpos) {
-            val obj = worn[wearpos.slot]
-            val customisation = appearance.wornObjCustomisation(wearpos, obj?.id)
+            val wornObj = worn[wearpos.slot]
+            val wornCustomisation = appearance.wornObjCustomisation(wearpos, wornObj?.id)
+            val obj = wornObj.takeUnless { appearance.wornHidden }
+            val customisation = wornCustomisation.takeUnless { appearance.wornHidden }
             if (customisation != knownWornObjCustomisations[wearpos]) {
                 if (customisation == null) {
                     knownWornObjCustomisations.remove(wearpos)

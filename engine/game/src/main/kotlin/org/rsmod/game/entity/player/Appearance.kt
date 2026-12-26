@@ -79,6 +79,12 @@ public class Appearance {
             rebuild = true
         }
 
+    public var wornHidden: Boolean = false
+        set(value) {
+            field = value
+            rebuild = true
+        }
+
     public var combatLevel: Int = 3
         set(value) {
             field = value
