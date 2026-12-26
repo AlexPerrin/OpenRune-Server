@@ -69,6 +69,10 @@ constructor(
     private val pendingCentralFriendPresence =
         ConcurrentLinkedQueue<ServerFriendPresencePayload>()
 
+    private val friendAdds = ArrayList<PendingFriendAdd>()
+
+    private val heldFriendPresence = ArrayList<ServerFriendPresencePayload>()
+
     @Volatile
     private var passwordAuthConfig: PasswordAuthConfig? = null
 
@@ -316,11 +320,30 @@ constructor(
             val push = pollPrivateMessage() ?: break
             deliverPrivateMessage(playerRegistry, push)
         }
+        drainFriendPresence(playerRegistry)
+    }
+
+    public fun beginFriendAdd(characterId: Int, name: String): PendingFriendAdd {
+        val add = PendingFriendAdd(characterId, name)
+        friendAdds += add
+        return add
+    }
+
+    private fun drainFriendPresence(playerRegistry: PlayerRegistry) {
+        val pushes = ArrayList(heldFriendPresence)
+        heldFriendPresence.clear()
         while (true) {
-            val push = pollFriendPresence() ?: break
+            pushes += pollFriendPresence() ?: break
+        }
+        for (push in pushes) {
+            if (friendAdds.any { it.holds(push) }) {
+                heldFriendPresence += push
+                continue
+            }
             val player = playerRegistry.findOnlineByCharacterId(push.ownerCharacterId) ?: continue
             player.writeCentralFriendPresence(push, serverConfig)
         }
+        friendAdds.removeIf(PendingFriendAdd::answered)
     }
 
     private fun drainDeferredPrivateMessages(playerRegistry: PlayerRegistry) {
@@ -370,10 +393,31 @@ constructor(
         }
         return when (val result = requestSocialAction(frame)) {
             SocialActionResult.Ok -> CentralSocialResult.Ok
-            is SocialActionResult.Fail -> CentralSocialResult.Failed(socialFailMessage(result.reason))
+            is SocialActionResult.Fail ->
+                CentralSocialResult.Failed(socialFailMessage(result.reason), result.reason)
             SocialActionResult.Unavailable ->
                 CentralSocialResult.Failed("Unable to contact friends service.")
         }
+    }
+
+    public class PendingFriendAdd(private val characterId: Int, private val name: String) {
+        internal var answered: Boolean = false
+            private set
+
+        public fun answer() {
+            answered = true
+        }
+
+        public fun matches(displayName: String, previousDisplayName: String?): Boolean =
+            nameKey(displayName) == nameKey(name) ||
+                previousDisplayName?.let(::nameKey) == nameKey(name)
+
+        internal fun holds(push: ServerFriendPresencePayload): Boolean =
+            push.ownerCharacterId == characterId &&
+                matches(push.friendDisplayName, push.friendPreviousDisplayName)
+
+        private fun nameKey(name: String): String =
+            name.trim().lowercase().replace('_', ' ').replace('-', ' ').replace('\u00A0', ' ')
     }
 
     public sealed class CentralSocialSnapshotResult {

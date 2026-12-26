@@ -103,30 +103,36 @@ fun Player.writeCentralFriendPresence(
     push: ServerFriendPresencePayload,
     serverConfig: ServerConfig,
 ) {
+    if (push.friendWorldId <= 0) {
+        writeCentralFriendOffline(push.friendDisplayName, push.friendPreviousDisplayName)
+        return
+    }
     val friend =
-        if (push.friendWorldId > 0) {
-            UpdateFriendList.OnlineFriend(
-                added = false,
-                name = push.friendDisplayName,
-                previousName = push.friendPreviousDisplayName,
-                worldId = push.friendWorldId,
-                rank = 0,
-                properties = 0,
-                notes = "",
-                worldName = formatWorldName(push.friendWorldId, serverConfig),
-                platform = OSRS_PLATFORM,
-                worldFlags = 0,
-            )
-        } else {
-            UpdateFriendList.OfflineFriend(
-                added = false,
-                name = push.friendDisplayName,
-                previousName = push.friendPreviousDisplayName,
-                rank = 0,
-                properties = 0,
-                notes = "",
-            )
-        }
+        UpdateFriendList.OnlineFriend(
+            added = false,
+            name = push.friendDisplayName,
+            previousName = push.friendPreviousDisplayName,
+            worldId = push.friendWorldId,
+            rank = 0,
+            properties = 0,
+            notes = "",
+            worldName = formatWorldName(push.friendWorldId, serverConfig),
+            platform = OSRS_PLATFORM,
+            worldFlags = 0,
+        )
+    client.write(UpdateFriendList(listOf(friend)))
+}
+
+fun Player.writeCentralFriendOffline(name: String, previousName: String?) {
+    val friend =
+        UpdateFriendList.OfflineFriend(
+            added = false,
+            name = name,
+            previousName = previousName,
+            rank = 0,
+            properties = 0,
+            notes = "",
+        )
     client.write(UpdateFriendList(listOf(friend)))
 }
 
