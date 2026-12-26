@@ -1,5 +1,5 @@
 [gamevals.enum]
-clan_permission_settings = 65468
+clan_permission_settings = 65436
 clan_ranktitle_settings = 65439
 clan_ranktitle_startbits = 65438
 clan_fixed_titles = 65437
@@ -26,7 +26,7 @@ clan_permission_icons = 2952
 clan_permission_talk = 2954
 
 [gamevals.varp]
-clan_state = 65454
+clan_state = 65431
 
 [gamevals.varbit]
 clan_channel_left = 65396

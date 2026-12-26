@@ -2,11 +2,11 @@
 toplevel_stone_ops=64440
 
 [gamevals.varp]
-friendchat_setup = 65458
-friendchat_changes_pending = 65459
+friendchat_setup = 65430
+friendchat_changes_pending = 65429
 
 [gamevals.varbit]
-friendchat_enter_option = 65399
+friendchat_enter_option = 65393
 friendchat_talk_option = 65398
 friendchat_kick_option = 65397
 
