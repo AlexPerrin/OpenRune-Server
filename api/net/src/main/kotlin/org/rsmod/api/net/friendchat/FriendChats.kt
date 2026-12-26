@@ -241,19 +241,22 @@ constructor(
         socialChanged(owner)
     }
 
-    public fun socialChanged(owner: Player) {
+    public fun socialChanged(owner: Player, notify: Boolean = true) {
         if (owner.attr[FRIEND_CHAT_NAME] != null) {
-            changed(owner)
+            changed(owner, notify)
         }
     }
 
-    public fun changed(owner: Player) {
+    public fun changed(owner: Player, notify: Boolean = true) {
         channels[nameKey(owner.chatName)]?.let { loadSocial(owner.characterId, it) }
         if (owner.vars[CHANGES_PENDING_VARP] == 1) {
             return
         }
         VarPlayerIntMapSetter.set(owner, CHANGES_PENDING_VARP, 1)
         owner.softTimer(FRIEND_CHAT_CHANGES_TIMER, CHANGES_DELAY_CYCLES)
+        if (!notify) {
+            return
+        }
         owner.mes(
             "Changes will take effect on your friends channel in the next 60 seconds.",
             ChatType.FriendNotification,
