@@ -6,6 +6,7 @@ import dev.openrune.types.ItemServerType
 import org.rsmod.api.player.events.interact.ObjContentEvents
 import org.rsmod.api.player.events.interact.ObjEvents
 import org.rsmod.api.player.events.interact.ObjTEvents
+import org.rsmod.api.player.events.interact.ObjTakenEvent
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -68,3 +69,8 @@ public fun ScriptContext.onApObjT(
     component: String,
     action: suspend ProtectedAccess.(ObjTEvents.Ap) -> Unit,
 ): Unit = onProtectedEvent(component.asRSCM(RSCMType.COMPONENT), action)
+
+public fun ScriptContext.onObjTaken(
+    type: String,
+    action: suspend ProtectedAccess.(ObjTakenEvent) -> Unit,
+): Unit = onProtectedEvent(type.asRSCM(RSCMType.OBJ), action)
