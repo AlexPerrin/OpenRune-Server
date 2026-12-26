@@ -369,8 +369,12 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         val title = name.replace("<br>", " ").replace(Regex("<[^>]*>"), "")
         val chosen = rankPopup(target, title, current, min, rank, allowNobody) ?: return
         val valid = chosen in clanRanks() && chosen in min..rank || allowNobody && chosen == NOBODY
-        val live = clan() ?: return
         if (!valid || chosen == current) {
+            return
+        }
+        delay(1)
+        val live = clan() ?: return
+        if (live.permissionRank(permission) != current || live.rankOf(player) < rank) {
             return
         }
         when (setting) {

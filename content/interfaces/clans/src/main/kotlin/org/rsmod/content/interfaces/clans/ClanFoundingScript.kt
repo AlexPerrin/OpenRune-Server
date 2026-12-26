@@ -28,6 +28,7 @@ import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpPlayerT
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.events.EventBus
@@ -82,7 +83,13 @@ class ClanFoundingScript @Inject constructor(private val clans: Clans, private v
     private val inHub = HashSet<Player>()
 
     override fun ScriptContext.startup() {
-        onOpNpc1("npc.clan_clerk") { startDialogue(it.npc) { clerk() } }
+        onOpNpc1("npc.clan_clerk") {
+            startDialogue(it.npc) {
+                chatNpc(happy, "Good day.")
+                converse(topMenu())
+            }
+        }
+        onOpNpc3("npc.clan_clerk") { startDialogue(it.npc) { give()?.let { converse(it) } } }
         onIfOpen("interface.clans_creation_sidepanel") {
             for (button in listOf("name", "cancel", "confirm")) {
                 player.ifSetEvents("component.clans_creation_sidepanel:$button", -1..-1, IfEvent.Op1)
@@ -127,9 +134,8 @@ class ClanFoundingScript @Inject constructor(private val clans: Clans, private v
         }
     }
 
-    private suspend fun Dialogue.clerk() {
-        chatNpc(happy, "Good day.")
-        var topic = topMenu()
+    private suspend fun Dialogue.converse(start: Topic) {
+        var topic = start
         while (true) {
             topic =
                 when (topic) {

@@ -300,7 +300,7 @@ constructor(
             return
         }
         if (clan.rankOf(player) < clan.talkRank()) {
-            player.mes("You do not have a high enough rank to talk in this channel.", ChatType.ClanMessage)
+            player.mes("You do not have the required rank to talk in the clan's channel.", ChatType.ClanMessage)
             return
         }
         val message =
