@@ -22,6 +22,7 @@ object InstanceSettingsTable {
     const val ENTER_COORD = 12
     const val ENTER_OBJECT = 13
     const val EXIT_OBJECT = 14
+    const val FEE_FROM_BANK = 15
 
     fun instanceSettings() = dbTable("dbtable.instance_settings", serverOnly = true) {
         column("key", KEY, VarType.STRING)
@@ -39,6 +40,7 @@ object InstanceSettingsTable {
         column("enter_coord", ENTER_COORD, VarType.COORDGRID)
         column("enter_object", ENTER_OBJECT, VarType.LOC)
         column("exit_object", EXIT_OBJECT, VarType.LOC)
+        column("fee_from_bank", FEE_FROM_BANK, VarType.BOOLEAN)
 
         row("dbrow.instance_scurrius") {
             column(KEY, "scurrius")
@@ -274,6 +276,25 @@ object InstanceSettingsTable {
             columnRSCM(EXIT_OBJECT, "loc.dom_entrance_exit")
         }
 
+        row("dbrow.instance_kraken") {
+            column(KEY, "kraken")
+            columnCoord(EXIT_COORD, CoordGrid(2280, 10016, 0))
+            columnCoord(ENTER_COORD, CoordGrid(2280, 10022, 0))
+            column(FEE, 25_000)
+            column(FEE_FROM_BANK, true)
+            column(MAX_PLAYERS, 1)
+            column(TIME_LIMIT_MINUTES, 0)
+            column(GRACE_MINUTES, 10)
+            columnRSCM(BOSS_NPC, "npc.slayer_kraken_boss", "npc.slayer_kraken_boss_whirlpool")
+            column(BOSS_NAME, "Kraken")
+            column(RECOMMENDED_COMBAT, 85, 110)
+            column(TEAM_SIZE, 1)
+            column(LOOT_MULTIPLIER, "x1.0")
+            column(DESCRIPTION, "The kraken that lurks in the depths of the cove.")
+            columnRSCM(ENTER_OBJECT, "loc.slayer_cave_kraken_boss_entrance")
+            columnRSCM(EXIT_OBJECT, "loc.slayer_cave_kraken_boss_exit")
+        }
+
         row("dbrow.instance_leviathan") {
             column(KEY, "leviathan")
             columnCoord(EXIT_COORD, CoordGrid(2064, 6436, 0))
@@ -312,6 +333,89 @@ object InstanceSettingsTable {
             column(DESCRIPTION, "A powerful frost nagua dwelling beneath the ruins of Cam Torum.")
             columnRSCM(ENTER_OBJECT, "loc.vmq3_ruins_door_multi")
             columnRSCM(EXIT_OBJECT, "loc.amoxliatl_exit")
+        }
+
+        row("dbrow.instance_araxxor") {
+            column(KEY, "araxxor")
+            columnCoord(EXIT_COORD, CoordGrid(3658, 9815, 0))
+            columnCoord(ENTER_COORD, CoordGrid(3647, 9816, 0))
+            column(FEE, 0)
+            column(MAX_PLAYERS, 1)
+            column(TIME_LIMIT_MINUTES, 0)
+            column(GRACE_MINUTES, 10)
+            columnRSCM(BOSS_NPC, "npc.araxxor")
+            column(BOSS_NAME, "Araxxor")
+            column(RECOMMENDED_COMBAT, 100, 126)
+            column(TEAM_SIZE, 1)
+            column(LOOT_MULTIPLIER, "x1.0")
+            column(DESCRIPTION, "The venomous matriarch of the Araxyte caves.")
+            columnRSCM(ENTER_OBJECT, "loc.araxxor_boss_tunnel_multi")
+            columnRSCM(EXIT_OBJECT, "loc.araxxor_cave_outer_tunnel_op_4")
+        }
+
+        row("dbrow.instance_mad_angel") {
+            column(KEY, "mad_angel")
+            columnCoord(EXIT_COORD, CoordGrid(2539, 2215, 0))
+            columnCoord(ENTER_COORD, CoordGrid(2537, 2215, 0))
+            column(FEE, 0)
+            column(MAX_PLAYERS, 1)
+            column(TIME_LIMIT_MINUTES, 0)
+            column(GRACE_MINUTES, 10)
+            columnRSCM(BOSS_NPC, "npc.mad_angel", "npc.mad_angel_initial")
+            column(BOSS_NAME, "Mad Angel")
+            column(RECOMMENDED_COMBAT, 90, 99)
+            column(TEAM_SIZE, 1)
+            column(LOOT_MULTIPLIER, "x1.0")
+            column(
+                DESCRIPTION,
+                "A shattered angel bound to the Wyrmscraig cathedral, roused from its pew.",
+            )
+            columnRSCM(ENTER_OBJECT, "loc.wyrmscraig_cathedral_pew_broken_climb")
+            columnRSCM(EXIT_OBJECT, "loc.wyrmscraig_cathedral_pew_broken_exit")
+        }
+
+        row("dbrow.instance_nex") {
+            column(KEY, "nex")
+            columnCoord(EXIT_COORD, CoordGrid(2909, 5203, 0))
+            columnCoord(ENTER_COORD, CoordGrid(2910, 5203, 0))
+            column(FEE, 0)
+            column(MAX_PLAYERS, 60)
+            column(TIME_LIMIT_MINUTES, 0)
+            column(GRACE_MINUTES, 10)
+            columnRSCM(BOSS_NPC, "npc.nex_spawning", "npc.nex")
+            column(BOSS_NAME, "Nex")
+            column(RECOMMENDED_COMBAT, 90, 126)
+            column(TEAM_SIZE, 60)
+            column(LOOT_MULTIPLIER, "x1.0")
+            column(DESCRIPTION, "The fifth general of Zaros, imprisoned beneath the God Wars Dungeon.")
+            columnRSCM(ENTER_OBJECT, "loc.nex_fight_barrier")
+        }
+
+        row("dbrow.instance_vorkath") {
+            column(KEY, "vorkath")
+            columnCoord(EXIT_COORD, CoordGrid(2272, 4052, 0))
+            columnCoord(ENTER_COORD, CoordGrid(2272, 4052, 0))
+            column(FEE, 0)
+            column(MAX_PLAYERS, 1)
+            column(TIME_LIMIT_MINUTES, 0)
+            column(GRACE_MINUTES, 10)
+            columnRSCM(BOSS_NPC, "npc.vorkath")
+            column(BOSS_NAME, "Vorkath")
+            column(RECOMMENDED_COMBAT, 110, 126)
+            column(TEAM_SIZE, 1)
+            column(LOOT_MULTIPLIER, "x1.0")
+            column(
+                DESCRIPTION,
+                "A reanimated dragon guarding Ungael. Bring antifire and a way to cure poison.",
+            )
+            columnRSCM(ENTER_OBJECT, "loc.ungael_crater_entrance")
+            columnRSCM(
+                EXIT_OBJECT,
+                "loc.ungael_crater_entrance_instance",
+                "loc.ungael_crater_entrance_instance_leave",
+                "loc.ungael_crater_exit_op_instance",
+                "loc.ungael_crater_exit_op",
+            )
         }
     }
 }

@@ -1,20 +1,6 @@
-
 [gamevals.queue]
 crafting_make = 57
 crafting_cape_teleport = 60
-
-[gamevals.synth]
-crafting_pottery_wheel_craft = 2588
-glassblowing = 2724
-
-sand_bucket = 2584
-attach_orb = 2585
-chisel = 2586
-loom_weave = 2587
-smash_gem = 2589
-spinning = 2590
-stiching = 2591
-stringing = 2593
 
 [gamevals.content]
 sandpit = 54
@@ -115,6 +101,10 @@ crafting_mixed_hide_cape=64060
 crafting_mixed_hide_boots=64059
 crafting_mixed_hide_legs=64058
 crafting_mixed_hide_top=64057
+crafting_gem_pouch=63047
+crafting_gem_satchel=63048
+crafting_gem_tote=63049
+crafting_gem_sack=63050
 crafting_hard_leather_shield=64056
 crafting_snakeskin_shield=64055
 crafting_green_dhide_shield=64054
@@ -243,7 +233,6 @@ crafting_slayer_helm=63932
 crafting_noxious_halberd=63931
 crafting_toxic_staff_of_the_dead=63930
 crafting_trident_of_the_swamp=63929
-crafting_bone_staff=63928
 crafting_accursed_sceptre=63927
 crafting_strung_rabbit_foot=63926
 crafting_birdhouse_normal=63925
@@ -278,3 +267,5 @@ crafting_slayer_helm_goggles=63897
 crafting_amulet_of_rancour=63896
 crafting_confliction_gauntlets=63895
 crafting_necklace_of_rupture=63894
+crafting_celastrus_battlestaff=63839
+crafting_etch_araxyte_fang=63617

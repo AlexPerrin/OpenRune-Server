@@ -4,6 +4,9 @@ import jakarta.inject.Inject
 import org.rsmod.api.config.Constants
 import org.rsmod.api.player.events.interact.HeldUDefaultEvents
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.skilling.SkillingAwardResult
+import org.rsmod.api.player.skilling.awardSkillingProduct
+import org.rsmod.api.player.stat.skillCycles
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onPlayerQueueWithArgs
@@ -14,7 +17,12 @@ import org.rsmod.content.skills.openSkillMulti
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-class FinishedPotionsEvents @Inject constructor(private val random: GameRandom) : PluginScript() {
+class FinishedPotionsEvents
+@Inject
+constructor(
+    private val random: GameRandom,
+    private val hooks: Set<@JvmSuppressWildcards HerbloreHook>,
+) : PluginScript() {
 
     override fun ScriptContext.startup() {
         HerbloreDefinitions.itemToPotions.keys.filter { it !in heldUExclude }.forEach { item ->
@@ -97,7 +105,14 @@ class FinishedPotionsEvents @Inject constructor(private val random: GameRandom) 
             return
         }
 
-        weakQueue("queue.herblore_finished", potion.brewTicks.getOrNull(0) ?: 1, FinishedPotionTask(potion, amount, 0))
+        // Weak queues count the tick that starts the brew.
+        queueFinishedPotion(FinishedPotionTask(potion, amount, 0), potion.brewTicks.getOrNull(0) ?: 2)
+    }
+
+    private fun ProtectedAccess.queueFinishedPotion(task: FinishedPotionTask, delay: Int) {
+        anim("seq.human_herbing_vial")
+        soundSynth("synth.grind")
+        weakQueue("queue.herblore_finished", delay, task)
     }
 
     private suspend fun ProtectedAccess.processFinishedTick(task: FinishedPotionTask) {
@@ -112,44 +127,65 @@ class FinishedPotionsEvents @Inject constructor(private val random: GameRandom) 
             return
         }
 
-        val brewResult = AmuletOfChemistry.rollBrewOutput(player, random, potion)
+        val bonus = hooks.firstNotNullOfOrNull { it.brewBonus(player, potion) }
+        val brewResult =
+            if (bonus != null) {
+                AmuletOfChemistry.BrewResult(bonus.output, extraDoseApplied = false, crumbled = false)
+            } else {
+                AmuletOfChemistry.rollBrewOutput(player, random, potion)
+            }
         val savedSecondaries = HerbloreGoggles.rollSavedSecondaryCounts(player, random, potion)
-        if (!potion.brew(player, brewResult.output, savedSecondaries)) {
-            mes("You don't have enough inventory space to make this potion.")
-            resetAnim()
-            return
+        val product =
+            potion.brewProduct(player, brewResult.output, savedSecondaries, brewResult.extraDoseApplied)
+        when (awardSkillingProduct(product)) {
+            SkillingAwardResult.Success -> Unit
+            SkillingAwardResult.InventoryFull -> {
+                mes("You don't have enough inventory space to make this potion.")
+                resetAnim()
+                return
+            }
+            SkillingAwardResult.Cancelled -> {
+                if (!product.cancelled) mes(Constants.dm_default)
+                resetAnim()
+                return
+            }
         }
         AmuletOfChemistry.applyBrewOutput(player, brewResult)
-        anim("seq.human_herbing_vial")
-
-        if (potion.xp > 0) {
-            statAdvance("stat.herblore", potion.xp / 10.0)
-        }
 
         val itemForMessage = if (potion.secondaries.size > 1) {
             potion.unfPot
         } else {
             potion.secondaries.firstOrNull() ?: potion.unfPot
         }
-        mes("You mix the ${itemForMessage.name.lowercase()} into your potion.")
+        spam("You mix the ${itemForMessage.name.lowercase()} into your potion.")
+
+        bonus?.let { mes(it.message) }
 
         if (brewResult.extraDoseApplied) {
-            mes("Your amulet of chemistry helps you create an extra dose.")
+            showChemistryProc(brewResult)
         }
 
-        if (brewResult.crumbled) {
-            mes("Your amulet of chemistry crumbles to dust.")
-            if (player.shouldStopBrewingOnChemistryCrumble()) {
-                resetAnim()
-                return
-            }
+        if (brewResult.crumbled && player.shouldStopBrewingOnChemistryCrumble()) {
+            resetAnim()
+            return
         }
 
         val created = task.created + 1
-        if (created < task.amount) {
-            weakQueue("queue.herblore_finished", potion.brewTicks.getOrNull(1) ?: 4, FinishedPotionTask(potion, task.amount, created))
-        } else {
-            resetAnim()
+        if (created < task.amount && potion.hasRequiredMaterials(inv)) {
+            val delay = player.skillCycles("stat.herblore", potion.brewTicks.getOrNull(1) ?: 4)
+            queueFinishedPotion(task.copy(created = created), delay)
+        }
+    }
+
+    private fun ProtectedAccess.showChemistryProc(result: AmuletOfChemistry.BrewResult) {
+        val doses = checkNotNull(AmuletOfChemistry.parseDose(result.output))
+        // UNVERIFIED: Proc wording for outputs below four doses (wiki description).
+        val message = "Your amulet of chemistry helps you create a $doses-dose potion."
+        val charges = player.chemistryChargeCount()
+        when {
+            result.crumbled -> mes("$message <col=ff0000>It then crumbles to dust.</col>")
+            charges == 1 -> mes("$message <col=ff0000>It has one charge left.</col>")
+            else -> spam("$message It has $charges charges left.")
         }
     }
 

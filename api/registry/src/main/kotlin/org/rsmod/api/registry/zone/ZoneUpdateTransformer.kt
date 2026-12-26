@@ -2,16 +2,16 @@ package org.rsmod.api.registry.zone
 
 import net.rsprot.protocol.ServerProtCategory
 import net.rsprot.protocol.game.outgoing.util.OpFlags
-import net.rsprot.protocol.game.outgoing.zone.payload.LocAddChangeV2
 import net.rsprot.protocol.game.outgoing.zone.payload.LocAnim
 import net.rsprot.protocol.game.outgoing.zone.payload.LocDel
 import net.rsprot.protocol.game.outgoing.zone.payload.MapAnim
-import net.rsprot.protocol.game.outgoing.zone.payload.MapProjAnimV2
-import net.rsprot.protocol.game.outgoing.zone.payload.ObjAdd
-import net.rsprot.protocol.game.outgoing.zone.payload.ObjCount
-import net.rsprot.protocol.game.outgoing.zone.payload.ObjDel
-import net.rsprot.protocol.game.outgoing.zone.payload.SoundArea
+import net.rsprot.protocol.game.outgoing.zone.payload.MapProjAnimV5
+import net.rsprot.protocol.game.outgoing.zone.payload.ObjAddV3
+import net.rsprot.protocol.game.outgoing.zone.payload.ObjCountV2
+import net.rsprot.protocol.game.outgoing.zone.payload.ObjDelV3
+import net.rsprot.protocol.game.outgoing.zone.payload.SoundAreaV2
 import net.rsprot.protocol.message.ZoneProt
+import org.rsmod.api.player.output.locAddChangePacket
 import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.obj.Obj
@@ -22,33 +22,11 @@ import org.rsmod.map.zone.ZoneGrid
 public object ZoneUpdateTransformer {
     public fun collectEnclosedProtList(updates: ZoneUpdateList): List<ZoneProt> = updates.protList
 
-    public fun toPersistentLocChange(loc: LocInfo): ZoneProt {
-        val zoneGrid = ZoneGrid.from(loc.coords)
-        return if (loc.id == LocRegistry.DELETED_LOC_ID) {
-            LocDel(zoneGrid.x, zoneGrid.z, loc.shapeId, loc.angleId)
-        } else {
-            LocAddChangeV2(
-                loc.id,
-                zoneGrid.x,
-                zoneGrid.z,
-                loc.shapeId,
-                loc.angleId,
-                OpFlags.ALL_SHOWN,
-            )
-        }
-    }
+    public fun toPersistentLocChange(loc: LocInfo): ZoneProt =
+        if (loc.id == LocRegistry.DELETED_LOC_ID) toLocDelProt(loc) else toLocAddChangeProt(loc)
 
-    public fun toLocAddChangeProt(loc: LocInfo): ZoneProt {
-        val zoneGrid = ZoneGrid.from(loc.coords)
-        return LocAddChangeV2(
-            loc.id,
-            zoneGrid.x,
-            zoneGrid.z,
-            loc.shapeId,
-            loc.angleId,
-            OpFlags.ALL_SHOWN,
-        )
-    }
+    public fun toLocAddChangeProt(loc: LocInfo): ZoneProt =
+        locAddChangePacket(loc.coords, loc.id, loc.shapeId, loc.angleId)
 
     public fun toLocDelProt(loc: LocInfo): ZoneProt {
         val zoneGrid = ZoneGrid.from(loc.coords)
@@ -77,18 +55,18 @@ public object ZoneUpdateTransformer {
 
     public fun toPublicObjDelProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        return ObjDel(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
+        return ObjDelV3(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
     }
 
     public fun toPrivateObjDelProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjDel(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
+        val prot = ObjDelV3(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
         return ObjDelPrivate(obj.copy(), prot)
     }
 
     public fun toObjCountProt(obj: Obj, oldCount: Int, newCount: Int): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjCount(obj.type, oldCount, newCount, zoneGrid.x, zoneGrid.z)
+        val prot = ObjCountV2(obj.type, oldCount, newCount, zoneGrid.x, zoneGrid.z)
         return ObjCountPrivate(obj.copy(), prot)
     }
 
@@ -97,9 +75,9 @@ public object ZoneUpdateTransformer {
         return ObjReveal(obj.copy(), prot)
     }
 
-    private fun Obj.toObjAdd(cycle: Int): ObjAdd {
+    private fun Obj.toObjAdd(cycle: Int): ObjAddV3 {
         val zoneGrid = ZoneGrid.from(coords)
-        return ObjAdd(
+        return ObjAddV3(
             id = type,
             quantity = count,
             xInZone = zoneGrid.x,
@@ -128,7 +106,7 @@ public object ZoneUpdateTransformer {
         size: Int,
     ): ZoneProt {
         val zoneGrid = ZoneGrid.from(source)
-        return SoundArea(synth, delay, loops, radius, size, zoneGrid.x, zoneGrid.z)
+        return SoundAreaV2(synth, delay, loops, radius, size, zoneGrid.x, zoneGrid.z)
     }
 
     public fun toMapAnimProt(spotanim: Int, coord: CoordGrid, height: Int, delay: Int): ZoneProt {
@@ -137,7 +115,7 @@ public object ZoneUpdateTransformer {
     }
 
     public fun toMapProjAnimProt(projAnim: ProjAnim): ZoneProt {
-        return MapProjAnimV2(
+        return MapProjAnimV5(
             id = projAnim.spotanim,
             startHeight = projAnim.startHeight,
             endHeight = projAnim.endHeight,

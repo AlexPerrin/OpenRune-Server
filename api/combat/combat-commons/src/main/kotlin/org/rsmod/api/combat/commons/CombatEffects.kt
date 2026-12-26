@@ -1,6 +1,8 @@
 package org.rsmod.api.combat.commons
 
+import org.rsmod.api.mechanics.toxins.impl.NpcPoison
 import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
+import org.rsmod.api.mechanics.toxins.impl.PlayerVenom
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.statSub
@@ -13,16 +15,39 @@ public object CombatEffects {
         PlayerPoison.tryPoison(target, initialDamage = damage)
     }
 
+    public fun poison(target: Npc, damage: Int) {
+        NpcPoison.tryPoison(target, PlayerPoison.severityForInitialDamage(damage))
+    }
+
+    public fun venom(target: Player): Boolean = PlayerVenom.tryVenom(target)
+
     private const val FREEZE_IMMUNITY_TICKS = 5
 
-    public fun freeze(target: Player, ticks: Int): Boolean {
-        if (target.isFrozen) return false
-        if (target.freezeImmune) return false
+    /**
+     * With [force] the freeze always takes, replacing one already running and ignoring the immunity
+     * left by an earlier one. [notify] sends the standard message.
+     */
+    public fun freeze(
+        target: Player,
+        ticks: Int,
+        force: Boolean = false,
+        notify: Boolean = true,
+    ): Boolean {
+        if (!force && (target.isFrozen || target.freezeImmune)) return false
         target.frozen = true
         target.routeDestination.clear()
         target.timer("timer.combat_freeze", ticks)
-        target.mes("You have been frozen!", ChatType.Spam)
+        if (notify) target.mes("You have been frozen!", ChatType.Spam)
         return true
+    }
+
+    public fun stun(target: Player, ticks: Int) {
+        val lockTicks = maxOf(ticks, frozenTicks(target))
+        target.frozen = true
+        target.routeDestination.clear()
+        target.clearInteraction()
+        target.actionDelay = target.currentMapClock + ticks
+        target.timer("timer.combat_freeze", lockTicks)
     }
 
     public fun unfreeze(target: Player) {
@@ -36,8 +61,18 @@ public object CombatEffects {
         target.freezeImmune = false
     }
 
+    public fun frozenTicks(target: Player): Int =
+        if (target.isFrozen) {
+            target.timerMap.remainingCycles("timer.combat_freeze", target.currentMapClock)
+        } else {
+            0
+        }
+
     public fun isFrozen(target: Npc): Boolean =
         target.vars["varn.freeze_end_clock"] > target.currentMapClock
+
+    public fun frozenTicks(target: Npc): Int =
+        maxOf(0, target.vars["varn.freeze_end_clock"] - target.currentMapClock)
 
     public fun freeze(target: Npc, ticks: Int, ignoreImmunity: Boolean = false): Boolean {
         val clock = target.currentMapClock

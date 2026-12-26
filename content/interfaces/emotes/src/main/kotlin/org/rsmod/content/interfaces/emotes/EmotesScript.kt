@@ -3,7 +3,6 @@ package org.rsmod.content.interfaces.emotes
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.rscm.RSCM
-import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcMode
 import dev.openrune.types.SequenceServerType
@@ -17,6 +16,7 @@ import org.rsmod.api.enums.NamedEnums.emote_names
 import org.rsmod.api.enums.SkillCapeEnums.skill_cape_anims
 import org.rsmod.api.enums.SkillCapeEnums.skill_cape_spots
 import org.rsmod.api.player.back
+import org.rsmod.api.player.events.PlayerEmoteEvent
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
 import org.rsmod.api.player.ui.ifClose
@@ -44,6 +44,7 @@ private constructor(
     private val skillCapeEmotes: SkillCapeEmoteResolver,
 ) : PluginScript() {
     private lateinit var emoteSlotRange: IntRange
+    private val performing = HashMap<Player, Int>()
 
     override fun ScriptContext.startup() {
         loadEmotesEnum()
@@ -68,7 +69,20 @@ private constructor(
     private fun Player.selectEmote(emoteSlot: Int, op: IfButtonOp) {
         val emote = emote_names.getValue(emoteSlot)
         ifClose(eventBus)
-        protectedAccess.launch(this) { selectEmote(emote, op) }
+        protectedAccess.launch(this) { selectTrackedEmote(emoteSlot, emote, op) }
+    }
+
+    private suspend fun ProtectedAccess.selectTrackedEmote(
+        slot: Int,
+        emote: String,
+        op: IfButtonOp,
+    ) {
+        performing[player] = slot
+        try {
+            selectEmote(emote, op)
+        } finally {
+            performing.remove(player)
+        }
     }
 
     private suspend fun ProtectedAccess.selectEmote(emote: String, op: IfButtonOp) {
@@ -321,7 +335,7 @@ private constructor(
 
     private fun ProtectedAccess.simpleAnim(internal: String, spot: String? = null) {
 
-        val seq = ServerCacheManager.getAnim(internal.asRSCM(RSCMType.SEQ)) ?: error("Invalid sequence: $internal")
+        val seq = ServerCacheManager.getAnim(internal) ?: error("Invalid sequence: $internal")
         if (seq.requiresWalkTrigger() && !trySetWalkTrigger("walktrigger.emote_cancelanim")) {
             return
         }
@@ -426,7 +440,7 @@ private constructor(
         }
         playAnim(internal, spotanim)
 
-        val seq = ServerCacheManager.getAnim(internal.asRSCM(RSCMType.SEQ)) ?: error("Invalid sequence: $internal")
+        val seq = ServerCacheManager.getAnim(internal) ?: error("Invalid sequence: $internal")
 
         delay(seq)
         rebuildAppearance()
@@ -454,6 +468,7 @@ private constructor(
         faceEntitySquare(npc)
         npcRepo.add(npc, duration = 30)
         npc.anim("seq.diary_emote_spotanim")
+        publishEmoteEvent("seq.diary_emote_playeranim")
         delay(31)
         rebuildAppearance()
     }
@@ -472,7 +487,7 @@ private constructor(
             mes("You can't perform that emote now.")
             return
         }
-        midiJingle("synth.emote_air_guitar")
+        midiJingle("jingle.air_guitar_jingle")
         playAnim("seq.emote_air_guitar", "spotanim.air_guitar_spotanim")
     }
 
@@ -569,8 +584,11 @@ private constructor(
     }
 
     private fun ProtectedAccess.publishEmoteEvent(seq: String) {
-        val event = PlayEmote(player, ServerCacheManager.getAnim(seq.asRSCM(RSCMType.SEQ))!!)
-        eventBus.publish(event)
+        val slot = performing[player] ?: return
+        eventBus.publishIfHeard {
+            val type = ServerCacheManager.getAnim(seq) ?: error("Invalid sequence: $seq")
+            PlayerEmoteEvent(player, emote_names.getValue(slot), slot, type)
+        }
     }
 
     private fun Player.onTabOpen() {

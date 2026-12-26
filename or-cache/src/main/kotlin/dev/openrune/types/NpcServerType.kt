@@ -71,13 +71,22 @@ data class NpcServerType(
     var attackRange: Int = 1,
     var huntRange: Int = 5,
     var huntMode: Int? = null,
+    var attackOverride: Int? = null,
+    var strengthOverride: Int? = null,
+    var defenceOverride: Int? = null,
+    var hitpointsOverride: Int? = null,
+    var rangedOverride: Int? = null,
+    var magicOverride: Int? = null,
     var giveChase: Boolean = true,
-    @param:TomlField(["params"],serializer = ParamSerializer::class)
+    @param:TomlField(["params"], serializer = ParamSerializer::class)
     var paramsRaw: MutableMap<Int, Any>? = null,
 ) : Definition {
 
-    val internalName: String
+    val gameval: String
         get() = RSCM.getReverseMapping(RSCMType.NPC, id)
+
+    val internalName: String
+        get() = gameval
 
     var paramMap: ParamMap? = null
 

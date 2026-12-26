@@ -34,7 +34,7 @@ constructor(private val npcRepo: NpcRepository, private val random: GameRandom) 
         },
         ItemRewardDisplay(MILK_SAMPLE_2, zoom = 400),
         questVarbit = "varbit.cowquest",
-        completeJingle = "jingle.high_seas",
+        completeJingle = "jingle.quest_complete_1",
     ) {
 
     private var Player.gillieInformation by boolVarBit("varbit.cowquest_gillie_information")
@@ -80,6 +80,10 @@ constructor(private val npcRepo: NpcRepository, private val random: GameRandom) 
             0 -> cassiusStart()
             in STAGE_STARTED..STAGE_RESEARCH -> {
                 chatPlayer(quiz, "What was it you needed me to do again?")
+                if (stage < STAGE_RESEARCH) {
+                    // UNVERIFIED: Stage change timing during an interrupted introduction (wiki description).
+                    quest.setQuestStage(access, STAGE_RESEARCH)
+                }
                 chatNpc(
                     neutral,
                     "I need you to speak to Gillie and Seth Groats. We need to learn everything " +
@@ -733,7 +737,7 @@ constructor(private val npcRepo: NpcRepository, private val random: GameRandom) 
         }
         quest.setQuestStage(this, STAGE_FIRST_SAMPLE_DRUNK)
         anim("seq.human_eat")
-        soundSynth("synth.bucket_pour")
+        soundSynth("synth.liquid")
         startDialogue {
             // Live shows the first line with no continue, coughs and takes the hit three ticks
             // later without closing it, then shows the second line two ticks after that.

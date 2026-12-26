@@ -7,7 +7,6 @@ dependencies {
     implementation(projects.api.combat.combatManager)
     implementation(projects.api.generated)
     implementation(projects.api.player)
-    implementation(projects.api.pluginCommons)
     implementation(projects.api.script)
     implementation(projects.api.spells)
     implementation(projects.api.spellsRunes)
@@ -16,4 +15,5 @@ dependencies {
     integrationImplementation(projects.api.spells)
     integrationImplementation(projects.api.utils.utilsTime)
     integrationImplementation(projects.api.combat.combatCommons)
+    integrationImplementation(projects.api.spellsRunes)
 }

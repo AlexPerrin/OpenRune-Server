@@ -10,6 +10,7 @@ import com.squareup.kotlinpoet.LIST
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STAR
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
@@ -167,7 +168,7 @@ private fun mergeColumnMetadata(
 private val TableColumn.slots: List<VarType>
     get() = varTypes?.toSortedMap()?.values?.toList().orEmpty()
 
-private fun dominantDbRowTable(
+private fun soleDbRowTable(
     sourceTableId: Int,
     columnId: Int,
     slotTypes: List<VarType>,
@@ -190,8 +191,7 @@ private fun dominantDbRowTable(
                 }
             }
     }
-    val top = counts.values.maxOrNull() ?: return null
-    return counts.filterValues { it == top }.keys.singleOrNull()?.let { tableIdToName[it] }
+    return counts.keys.singleOrNull()?.let { tableIdToName[it] }
 }
 
 // endregion
@@ -272,7 +272,7 @@ fun startGeneration(
                     optional = m.optional,
                     maxValues = maxLen.getValue(c.name),
                     dbRowTargetTable =
-                        dominantDbRowTable(table.id, c.id, slotList, rows, tableIdToName),
+                        soleDbRowTable(table.id, c.id, slotList, rows, tableIdToName),
                     columnId = c.id,
                 )
             }
@@ -600,6 +600,25 @@ private class RowPropertyCodegen(
                 else -> first == VarType.DBROW && col.dbRowTargetTable != null
             }
         addProp(prop, ty, init, lazyInit)
+        if (!coordScalar && hasGameval(first)) {
+            emitGamevalProp(prop, multi, col.optional)
+        }
+    }
+
+    private fun emitGamevalProp(prop: String, multi: Boolean, optional: Boolean) {
+        val name = if (multi) "${prop}Gamevals" else "${prop}Gameval"
+        if (row.propertySpecs.any { it.name == name }) return
+        when {
+            multi ->
+                addProp(
+                    name,
+                    LIST.parameterizedBy(STRING),
+                    CodeBlock.of("$prop.map { it.gameval }"),
+                )
+            optional ->
+                addProp(name, STRING.copy(nullable = true), CodeBlock.of("$prop?.gameval"))
+            else -> addProp(name, STRING, CodeBlock.of("$prop.gameval"))
+        }
     }
 
     private fun coordInit(col: TableColumn): CodeBlock =
