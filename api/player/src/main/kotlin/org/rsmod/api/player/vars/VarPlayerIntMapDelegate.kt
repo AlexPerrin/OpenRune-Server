@@ -2,8 +2,6 @@ package org.rsmod.api.player.vars
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.VarBitType
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.varp.VarpServerType
 import dev.openrune.types.varp.baseVar
 import dev.openrune.types.varp.bits
@@ -27,10 +25,10 @@ public class VarPlayerIntMapDelegate(
 
     public operator fun set(internal: String, value: Int) {
         if (internal.startsWith("varp.")) {
-            val varp = ServerCacheManager.getVarp(internal.asRSCM(RSCMType.VARP)) ?: return
+            val varp = ServerCacheManager.getVarp(internal) ?: return
             set(varp, value)
         } else {
-            val varbit = ServerCacheManager.getVarbit(internal.asRSCM(RSCMType.VARBIT)) ?: return
+            val varbit = ServerCacheManager.getVarbit(internal) ?: return
             set(varbit, value)
         }
     }
@@ -54,6 +52,10 @@ public class VarPlayerIntMapDelegate(
             VarpSync.writeVarp(client, varp, value)
         } else if (transmit.onDiff && previous != value) {
             VarpSync.writeVarp(client, varp, value)
+        }
+
+        if (previous != value) {
+            PlayerVarWatch.changed(player, varp.id, previous, value)
         }
     }
 

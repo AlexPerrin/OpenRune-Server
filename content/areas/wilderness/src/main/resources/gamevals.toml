@@ -1,3 +1,2 @@
-[gamevals.synth]
-wilderness_ditch_jump = 2462
-tight_gap_squeeze = 2451
+[gamevals.varp]
+wilderness_skull_source = 64494

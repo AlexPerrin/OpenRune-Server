@@ -259,10 +259,6 @@ npc = "npc.imp"
 coords = "0_50_54_61_58"
 
 [[spawn]]
-npc = "npc.juliet"
-coords = "1_49_53_23_34"
-
-[[spawn]]
 npc = "npc.juliet_multi_visible"
 coords = "1_49_53_22_33"
 
@@ -432,7 +428,7 @@ coords = "0_50_53_35_9"
 
 [[spawn]]
 npc = "npc.tramppg"
-coords = "0_50_52_8_63"
+coords = "0_50_52_6_63"
 
 [[spawn]]
 npc = "npc.unicorn"
@@ -554,12 +550,6 @@ coords = "0_51_54_38_36"
 npc = "npc.con_contract_client_2"
 coords = "0_50_53_42_60"
 
-## Varrock Anvils
-
-[[spawn]]
-npc = "npc.aide_tutor_smithing_master"
-coords = "0_49_53_51_31"
-
 ## Varrock Blue Moon Inn Kitchen
 
 [[spawn]]
@@ -568,7 +558,7 @@ coords = "0_50_53_33_2"
 
 [[spawn]]
 npc = "npc.fai_varrock_bluemoon_chef"
-coords = "0_50_53_30_9"
+coords = "0_50_53_31_6"
 
 ## Varrock Building Ruins
 
@@ -874,10 +864,6 @@ coords = "0_50_53_61_10"
 
 [[spawn]]
 npc = "npc.weaponsmaster"
-coords = "1_50_52_46_56"
-
-[[spawn]]
-npc = "npc.weaponsmaster_vis"
 coords = "1_50_52_46_56"
 
 ## Varrock Jolly Boar Inn

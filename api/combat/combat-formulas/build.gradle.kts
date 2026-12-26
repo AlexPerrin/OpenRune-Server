@@ -1,5 +1,6 @@
 plugins {
     id("base-conventions")
+    id("game-cache-test-conventions")
     id("integration-test-suite")
 }
 
@@ -8,7 +9,6 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.guice)
     implementation(projects.api.combatAccuracy)
     implementation(projects.api.combatMaxhit)
     implementation(projects.api.combat.combatCommons)
@@ -24,4 +24,5 @@ dependencies {
     implementation(projects.engine.plugin)
     integrationImplementation(projects.api.combat.combatCommons)
     integrationImplementation(projects.api.combat.combatWeapon)
+    testImplementation(projects.engine.annotations)
 }

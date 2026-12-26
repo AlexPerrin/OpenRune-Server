@@ -1,8 +1,6 @@
 package org.rsmod.content.minigames.gauntlet
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlin.math.abs
@@ -11,6 +9,7 @@ import kotlin.random.Random
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.bosses.runtime.startEncounter
 import org.rsmod.api.instances.InstanceManager
+import org.rsmod.api.npc.hit.FULL_STYLE_PROTECTION
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.table.GauntletRoomSlotsRow
@@ -56,7 +55,7 @@ constructor(
         }
         for (monster in contents.monsters) {
             val type = "npc.crystal_${monster.kind.locName}$suffix"
-            val size = requireNotNull(ServerCacheManager.getNpc(type.asRSCM(RSCMType.NPC))).size
+            val size = requireNotNull(ServerCacheManager.getNpc(type)).size
             val coords = placeable(region, room, monster.tile, size, taken) ?: continue
             val npc = Npc(type, coords)
             if (monster.kind in MonsterKind.DEMI) npc.apRangeOverride = DEMI_AP_RANGE
@@ -67,13 +66,14 @@ constructor(
 
     fun spawnHunllef(region: Region, run: GauntletRun, player: Player) {
         val type = if (run.mode.corrupted) "npc.crystal_hunllef_melee_hm" else "npc.crystal_hunllef_melee"
-        val size = requireNotNull(ServerCacheManager.getNpc(type.asRSCM(RSCMType.NPC))).size
+        val size = requireNotNull(ServerCacheManager.getNpc(type)).size
         val npc = Npc(type, coordsOf(region, run.layout.bossRoom, HUNLLEF_TILE, size))
         npcRepo.add(npc, NPC_LIFETIME)
         manager.sessionForPlayer(player)?.let { manager.attachNpc(it.id, npc) }
         npc.apRangeOverride = HUNLLEF_AP_RANGE
         bossDeps.startEncounter(npc, hunllefSpecs.of(run.mode.corrupted))
         npc.setHeadIcon(HunllefSpecs.HEAD_ICON_SLOT, HunllefSpecs.HEAD_ICON_GRAPHIC, 0)
+        npc.vars["varn.protect_melee"] = FULL_STYLE_PROTECTION
         npc.anim("seq.hunllef_spawn", delay = HUNLLEF_SPAWN_DELAY)
         run.hunllef = npc
     }

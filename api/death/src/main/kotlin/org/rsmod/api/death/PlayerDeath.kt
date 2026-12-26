@@ -8,14 +8,15 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.area.checker.isInWildernessBasic
+import org.rsmod.api.mechanics.burn.Burn
 import org.rsmod.api.mechanics.toxins.Toxin.cureAllToxins
 import org.rsmod.api.player.death.DEATH_CAUSE_ATTR
 import org.rsmod.api.player.death.DeathCause
-import org.rsmod.api.player.deathResetTimers
-import org.rsmod.api.player.disablePrayers
 import org.rsmod.api.player.hasProtectItemPrayer
 import org.rsmod.api.player.hook.TeleportType
+import org.rsmod.api.player.midiJingle
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.resetPrayersAndTimersOnDeath
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.game.MapClock
@@ -32,8 +33,10 @@ constructor(
     private val preDropHooks: Set<PlayerDeathPreDropHook>,
     private val cleanupHooks: Set<PlayerDeathCleanupHook>,
     private val storageHooks: Set<PlayerDeathStorageHook>,
-    private val respawnHooks: Set<PlayerRespawnHook>,
+    private val respawnPoint: PlayerRespawnPoint,
+    private val deathOverrideHooks: Set<PlayerDeathOverrideHook>,
     private val areaChecker: AreaChecker,
+    private val burn: Burn,
 ) {
     private var Player.specialAttackType by intVarp("varp.sa_attack")
     private var Player.inInstance by boolVarBit("varbit.player_in_instance")
@@ -41,12 +44,15 @@ constructor(
     private var Player.insideWilderness by boolVarBit("varbit.inside_wilderness")
 
     public suspend fun death(access: ProtectedAccess) {
+        for (hook in deathOverrideHooks) {
+            if (with(hook) { access.override() }) return
+        }
         access.deathSequence()
     }
 
     private suspend fun ProtectedAccess.deathSequence() {
-        val hooked = respawnHooks.firstNotNullOfOrNull { it.respawnCoords(player) }
-        val respawn = hooked ?: CoordGrid(0, 50, 50, 21, 18)
+        val hooked = respawnPoint.hooked(player)
+        val respawn = hooked ?: PlayerRespawnPoint.DEFAULT
         val randomRespawn =
             if (hooked != null) null else mapFindSquareLineOfWalk(respawn, minRadius = 0, maxRadius = 2)
 
@@ -62,8 +68,8 @@ constructor(
         handleDeathDrops(player, deathCoords)
 
         mes("Oh dear, you are dead!")
-        midiSong("midi.stop_music")
-        midiJingle("jingle.air_guitar_jingle")
+        midiSong("midi.silence")
+        player.midiJingle("jingle.death2", lengthMillis = 4_718)
         telejump(randomRespawn ?: respawn, TeleportType.Exempt)
         resetAnim()
         resetPlayerState()
@@ -130,9 +136,9 @@ constructor(
     }
 
     private fun ProtectedAccess.resetPlayerState() {
-        player.disablePrayers()
+        player.resetPrayersAndTimersOnDeath()
         player.cureAllToxins()
-        player.deathResetTimers()
+        burn.clear(player)
 
         player.specialAttackType = 0
         player.skullIcon = null

@@ -1,6 +1,7 @@
 package org.rsmod.api.mechanics.toxins
 
 import jakarta.inject.Inject
+import org.rsmod.api.mechanics.toxins.impl.PlayerBleed
 import org.rsmod.api.mechanics.toxins.impl.PlayerDisease
 import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
 import org.rsmod.api.mechanics.toxins.impl.PlayerVenom
@@ -18,6 +19,8 @@ constructor(
     private val worldClock: MapClock,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
+        Toxin.checkPoisonBuff()
+
         onPlayerLogin {
             val clock =
                 worldClock.cycle
@@ -68,9 +71,13 @@ constructor(
                 player = player,
                 clock = clock,
             )
+            if (PlayerPoison.isPoisoned(player) && !PlayerVenom.isEnvenomed(player)) {
+                Toxin.restartPoisonBuff(player, clock)
+            }
         }
 
         onPlayerLogout {
+            PlayerDisease.snapshotImmunityOnLogout(player, worldClock.cycle)
             ToxinImmunity.onLogout(player)
         }
 
@@ -86,6 +93,14 @@ constructor(
             "timer.player_venom",
         ) {
             PlayerVenom.onVenomTimerTick(
+                player,
+            )
+        }
+
+        onPlayerTimer(
+            "timer.player_bleed",
+        ) {
+            PlayerBleed.onBleedTimerTick(
                 player,
             )
         }

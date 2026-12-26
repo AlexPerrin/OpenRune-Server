@@ -9,8 +9,6 @@ import com.google.inject.multibindings.Multibinder
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.VarBitType
 import dev.openrune.definition.type.widget.ComponentType
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.NpcServerType
 import dev.openrune.types.ObjectServerType
@@ -58,8 +56,11 @@ import org.rsmod.api.player.hit.modifier.PlayerHitModifier
 import org.rsmod.api.player.hit.modifier.StandardPlayerHitModifier
 import org.rsmod.api.player.hit.processor.DamageOnlyPlayerHitProcessor
 import org.rsmod.api.player.hit.processor.InstantPlayerHitProcessor
+import org.rsmod.api.player.hook.HeldEquipValidateHook
 import org.rsmod.api.player.hook.PlayerGroundItemDropHook
 import org.rsmod.api.player.hook.PlayerInvUpdateHook
+import org.rsmod.api.player.hook.PlayerLocOpHook
+import org.rsmod.api.player.hook.PlayerNpcOpHook
 import org.rsmod.api.player.hook.PlayerObjTakeValidateHook
 import org.rsmod.api.player.hook.PlayerPostTickHook
 import org.rsmod.api.player.hook.PlayerTeleportValidateHook
@@ -781,12 +782,12 @@ constructor(
     }
 
     private fun testItem(rscm: String): ItemServerType =
-        requireNotNull(ServerCacheManager.getItem(rscm.asRSCM(RSCMType.OBJ))) {
+        requireNotNull(ServerCacheManager.getItem(rscm)) {
             "Unknown item: $rscm"
         }
 
     private fun testLoc(rscm: String): ObjectServerType =
-        requireNotNull(ServerCacheManager.getObject(rscm.asRSCM(RSCMType.LOC))) {
+        requireNotNull(ServerCacheManager.getObject(rscm)) {
             "Unknown loc: $rscm"
         }
 
@@ -914,7 +915,10 @@ constructor(
             Multibinder.newSetBinder(binder(), PlayerPostTickHook::class.java)
             Multibinder.newSetBinder(binder(), PlayerGroundItemDropHook::class.java)
             Multibinder.newSetBinder(binder(), PlayerObjTakeValidateHook::class.java)
+            Multibinder.newSetBinder(binder(), PlayerNpcOpHook::class.java)
+            Multibinder.newSetBinder(binder(), PlayerLocOpHook::class.java)
             Multibinder.newSetBinder(binder(), PlayerTeleportValidateHook::class.java)
+            Multibinder.newSetBinder(binder(), HeldEquipValidateHook::class.java)
             bind(NpcHitModifier::class.java).to(StandardNpcHitModifier::class.java)
             bind(PlayerHitModifier::class.java).to(StandardPlayerHitModifier::class.java)
             bind(NpcHitProcessor::class.java).to(StandardNpcHitProcessor::class.java)

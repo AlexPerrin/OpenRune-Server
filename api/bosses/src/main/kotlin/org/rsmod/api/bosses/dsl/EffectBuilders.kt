@@ -1,8 +1,10 @@
 package org.rsmod.api.bosses.dsl
 
+import dev.openrune.types.HitmarkTypeGroup
 import dev.openrune.types.NpcMode
 import org.rsmod.api.bosses.spec.*
 import org.rsmod.api.combat.commons.types.MeleeAttackType as EngineMeleeAttackType
+import org.rsmod.api.config.refs.done.hitmark_groups
 import org.rsmod.api.player.output.CamShakeAxis
 import org.rsmod.api.random.GameRandom
 import org.rsmod.game.entity.Npc
@@ -20,8 +22,13 @@ fun resetAnim(): Effect = Effect.ResetAnim
 fun forceNext(ability: AbilityRef): Effect = Effect.ForceNext(ability.name)
 
 /** Plays [spot] on the caster (the boss npc itself), not on the target. */
-fun spotanim(spot: String, height: Int = 0, delay: Int = 0, slot: Int = 0): Effect =
-    Effect.Spotanim(spot, height, delay, slot)
+fun spotanim(
+    spot: String,
+    height: Int = 0,
+    delay: Int = 0,
+    slot: Int = 0,
+    target: TargetExpr? = null,
+): Effect = Effect.Spotanim(spot, height, delay, slot, target)
 fun say(text: String): Effect = Effect.Say(text)
 fun sound(synth: String, radius: Int = 10, at: TargetExpr.Single? = null, delay: Int = 0): Effect =
     Effect.Sound(synth, radius, at, delay)
@@ -110,6 +117,9 @@ fun projectile(
     onImpact: Effect? = null,
     from: TargetExpr.Single? = null,
     impactRounding: ImpactRounding = ImpactRounding.Down,
+    landing: LandingFx? = null,
+    onImpactWithHit: Boolean = false,
+    launchSound: Effect.Sound? = null,
 ): Effect =
     Effect.Projectile(
         spotanim,
@@ -123,7 +133,13 @@ fun projectile(
         onImpact,
         from,
         impactRounding,
+        landing,
+        onImpactWithHit,
+        launchSound,
     )
+
+fun landingFx(spotanim: String, height: Int = 0, synth: String? = null): LandingFx =
+    LandingFx(spotanim, height, synth)
 
 fun tileAoE(
     tiles: (Npc, Player) -> Collection<CoordGrid>,
@@ -144,6 +160,27 @@ fun debris(
     center: TargetExpr.Single = TargetExpr.Self,
 ): Effect =
     Effect.Debris(telegraph, damage, type, impact, windup, targetRadius, scatterRadius, count, center)
+
+fun bleed(
+    duration: Int,
+    movingDamage: DamageExpr,
+    applyDamage: DamageExpr? = null,
+    stillDamage: DamageExpr? = null,
+    stillInterval: Int = 0,
+    hitmark: HitmarkTypeGroup = hitmark_groups.regular_damage,
+    onApply: Effect? = null,
+    onMovingHit: Effect? = null,
+): Effect =
+    Effect.Bleed(
+        duration,
+        movingDamage,
+        applyDamage,
+        stillDamage,
+        stillInterval,
+        hitmark,
+        onApply,
+        onMovingHit,
+    )
 
 fun summon(
     npc: String,
@@ -180,6 +217,17 @@ fun addVarn(varn: String, delta: Int, max: Int? = null): Effect {
     return Effect.SetVarn(varn, if (max != null) sum atMost max else sum)
 }
 
+/** The current target's [varbit], for use in a [VarExpr]. */
+fun playerVar(varbit: String): VarExpr = VarExpr.PlayerVar(varbit)
+
+fun setPlayerVar(varbit: String, value: Int): Effect = Effect.SetPlayerVar(varbit, VarExpr.Const(value))
+
+fun setPlayerVar(varbit: String, value: VarExpr): Effect = Effect.SetPlayerVar(varbit, value)
+
+/** Adds [delta] to the target's [varbit], clamped to [min]..[max]. */
+fun addPlayerVar(varbit: String, delta: Int, min: Int = 0, max: Int = Int.MAX_VALUE): Effect =
+    Effect.SetPlayerVar(varbit, ((playerVar(varbit) + delta) atMost max) atLeast min)
+
 fun switch(varn: String, vararg cases: Pair<Int, Effect>, otherwise: Effect = Effect.NoOp): Effect =
     Effect.Switch(varn, cases.toMap(), otherwise)
 
@@ -203,6 +251,10 @@ fun clearHeadIcon(slot: Int): Effect = Effect.ClearHeadIcon(slot)
 fun lockMovement(): Effect = Effect.LockMovement(true)
 
 fun unlockMovement(): Effect = Effect.LockMovement(false)
+
+fun invulnerable(): Effect = Effect.Invulnerable(true)
+
+fun vulnerable(): Effect = Effect.Invulnerable(false)
 
 fun healSelf(amount: Int): Effect = Effect.HealSelf(amount)
 
@@ -246,19 +298,42 @@ fun randomOf(name: String): TargetExpr.Single = TargetExpr.RandomOfBound(name)
 
 fun tilesEmpty(name: String): Condition = Condition.TilesEmpty(name)
 
+fun chance(chance: Int, outOf: Int): Condition = Condition.Chance(chance, outOf)
+
 fun hitStyle(type: HitType): Condition = Condition.HitStyle(type)
 
 fun hitDemonbane(): Condition = Condition.HitDemonbane
 
 fun hitDamageAtLeast(damage: Int): Condition = Condition.HitDamageAtLeast(damage)
 
+fun hitWithObj(obj: String): Condition = Condition.HitWithObj(obj)
+
 fun after(ticks: Int, effect: Effect, requireAlive: Boolean = true): Effect =
     Effect.After(ticks, effect, requireAlive)
 
-fun spawnLoc(loc: String, at: TargetExpr.Single, angle: Int = 0, blockPlayersOnly: Boolean = false): Effect =
-    Effect.SpawnLoc(loc, at, angle, blockPlayersOnly)
+fun spawnLoc(
+    loc: String,
+    at: TargetExpr.Single,
+    angle: Int = 0,
+    blockPlayersOnly: Boolean = false,
+    onStand: Effect? = null,
+): Effect = Effect.SpawnLoc(loc, at, angle, blockPlayersOnly, onStand)
+
+fun removeLoc(at: TargetExpr.Single): Effect = Effect.RemoveLoc(at)
+
+fun locAnim(at: TargetExpr.Single, anim: String): Effect = Effect.LocAnim(at, anim)
 
 fun knockback(anim: String, within: Area): Effect = Effect.Knockback(anim, within)
+
+fun hitNpcs(
+    on: List<TargetExpr.Single>,
+    damage: DamageExpr,
+    type: HitType = HitType.Typeless,
+    delay: Int = 1,
+    selfDamage: DamageExpr? = null,
+    includeSelf: Boolean = true,
+    npcTypes: List<String>? = null,
+): Effect = Effect.HitNpcs(on, damage, type, delay, selfDamage, includeSelf, npcTypes)
 
 fun playersIn(area: Area): TargetExpr.Multi = TargetExpr.PlayersIn(area)
 
@@ -297,9 +372,18 @@ fun poison(damage: Int, chance: Int = 1, outOf: Int = 1): Effect = Effect.Poison
 
 fun poison(damage: Int, odds: Odds): Effect = Effect.Poison(damage, odds.chance, odds.outOf)
 
+fun venom(chance: Int = 1, outOf: Int = 1): Effect = Effect.Venom(chance, outOf)
+
+fun venom(odds: Odds): Effect = Effect.Venom(odds.chance, odds.outOf)
+
 fun freeze(ticks: Int, chance: Int = 1, outOf: Int = 1): Effect = Effect.Freeze(ticks, chance, outOf)
 
 fun freeze(ticks: Int, odds: Odds): Effect = Effect.Freeze(ticks, odds.chance, odds.outOf)
+
+fun freeze(ticks: Int, force: Boolean, notify: Boolean = true): Effect =
+    Effect.Freeze(ticks, force = force, notify = notify)
+
+fun unfreeze(): Effect = Effect.Unfreeze
 
 fun disablePrayers(overheadsOnly: Boolean = false): Effect = Effect.DisablePrayers(overheadsOnly)
 fun statDrain(block: StatDrainBuilder.() -> Unit): Effect = StatDrainBuilder().apply(block).build()
@@ -384,6 +468,8 @@ fun rotation(block: RotationBuilder.() -> Unit): Selector.Rotation = RotationBui
 class RotationBuilder internal constructor() {
     private val sequence = mutableListOf<String>()
 
+    var randomStart: Boolean = false
+
     @BossDsl
     inner class ThenPending(private val abilityName: String) {
         operator fun unaryPlus() {
@@ -395,7 +481,7 @@ class RotationBuilder internal constructor() {
 
     fun then(ability: String): ThenPending = ThenPending(ability)
 
-    internal fun build(): Selector.Rotation = Selector.Rotation(sequence)
+    internal fun build(): Selector.Rotation = Selector.Rotation(sequence, randomStart)
 }
 
 // Re-exports for clean spec authoring
@@ -429,5 +515,9 @@ val Ranged: HitType = HitType.Ranged
 val Magic: HitType = HitType.Magic
 val Dragonfire: HitType = HitType.Dragonfire
 val DragonfireMetal: HitType = HitType.DragonfireMetal
+val DragonfireElvarg: HitType = HitType.DragonfireElvarg
+val DragonfireVorkath: HitType = HitType.DragonfireVorkath
 val WyvernIce: HitType = HitType.WyvernIce
 val Typeless: HitType = HitType.Typeless
+val MagicalRanged: AccuracyKind = AccuracyKind.MagicalRanged
+val MagicAccuracy: AccuracyKind = AccuracyKind.Magic

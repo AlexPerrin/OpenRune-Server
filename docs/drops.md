@@ -29,7 +29,7 @@ Most wiki-dumped monster tables are **simple** — flat weighted main entries, s
 
 **Loading:** `DropTableRegistry` reads all `drops/tables/**/*.toml` from the classpath **before** scanning `@RegisterDropTable`. If the same NPC is registered in both TOML and Kotlin, startup fails with a conflict error.
 
-**Example** (main + tertiary clue with scroll-box transform and combat-achievement rate baked into the denominator):
+**Example** (main + tertiary clue roll with the combat-achievement rate baked into the denominator):
 
 ```toml
 id = "Zoja Drops"
@@ -55,9 +55,7 @@ nothing = true
 [[tertiary]]
 numerator = 1
 denominator = 121
-obj = "obj.trail_clue_easy_simple001"
-count = 1
-clue_scroll_box = true
+clue = "easy"
 ```
 
 | TOML | Meaning |
@@ -70,10 +68,10 @@ clue_scroll_box = true
 | `shared = "gem"` | `SharedDropTables.gem` (and other known shared names) |
 | `nothing = true` | Empty main-table roll |
 | `brimstone_key_roll = true` | Tertiary `{Brimstone rarity}` roll |
-| `should_drop_looting_bag = true` | Wilderness looting bag check |
+| `should_drop_looting_bag = true` | Wilderness check; neither an open nor a closed looting bag may be owned in inventory, bank or worn equipment |
 | `should_drop_brimstone_key = true` | Konar task brimstone key check |
 | `quest` / `quest_mode` | Quest gate (`during`, `completed`, `not_completed`) |
-| `clue_scroll_box = true` | Clue scroll → scroll box after X Marks the Spot (`clueScrollTransformObj`) |
+| `clue = "hard"` | Clue roll of a tier, in place of `obj` (`beginner` … `master`); see [Clue rolls](#clue-rolls) |
 
 | TOML omits empty defaults (`areas = []`, false booleans, etc.). String values use double quotes. Unresolved wiki drop rates and manual notes are appended as `#` comment lines at the bottom of the file.
 
@@ -133,7 +131,7 @@ Read each line **left to right** — rate/weight first, then item, then count, t
 ```kotlin
 7 weight "obj.chaosrune" count 60..120          // range, no modifier
 8 weight "obj.adamant_javelin_head" count 40..50 condition { player -> ... }
-1 weight "obj.trail_clue_hard_map001" count 1 transformObj { player -> null }
+1 weight "obj.dragon_slice" count 1 transformObj { player -> null }
 6 weight SharedDropTables.gem                     // nested shared table
 29 weight nothing()                               // empty roll (pool filler)
 ```
@@ -155,10 +153,7 @@ Kotlin needs the `weight` keyword between the rate and the item string:
 
 ```kotlin
 1 outOf 5000 weight "obj.dragon_slice" count 1
-1 outOf 128 weight "obj.trail_medium_emote_exp1" count 1 transformObj { player ->
-    // Drops Need Manual (item): Clue scrolls become scroll boxes after X Marks the Spot.
-    null
-}
+1 outOf 128 chance clue(ClueTier.Medium)
 ```
 
 Pre-roll uses the same item syntax but the builder is `rsPlayerPrerollTable` (internally uses `rolls` instead of `chance`).
@@ -235,17 +230,29 @@ The DSL wraps `dropRollable(...)` for you when `killCondition` is set — you do
 
 ### `transformObj { player -> ... }`
 
-Return the **obj key string** to drop, or `null` to use the default item. Common for clue scrolls that should become scroll boxes after a quest.
+Return the **obj key string** to drop, or `null` to use the default item.
 
-In **TOML**, set `clue_scroll_box = true` on the entry instead of writing `transformObj` by hand.
+### Clue rolls
 
-In **Kotlin**, use `player.clueScrollTransformObj("obj.trail_clue_easy_simple001")` (see `ClueScrollDropChecks.kt`).
+A table never names a clue scroll obj. It names a tier, and the treasure trails module decides what
+the player gets: a random clue of that tier, a scroll box once X Marks the Spot is done, or nothing
+(with the "sneaking suspicion" message) when the player is at their limit for the tier.
+
+In **TOML**, use `clue = "<tier>"` in place of `obj` and `count`.
+
+In **Kotlin**, use `clue(ClueTier.<Tier>)`, with an optional condition:
 
 ```kotlin
-1 outOf 121 weight "obj.trail_clue_easy_simple001" count 1 transformObj { player ->
-    player.clueScrollTransformObj("obj.trail_clue_easy_simple001")
-}
+1 outOf 121 chance clue(ClueTier.Easy)
+1 outOf 60 chance clue(ClueTier.Hard) { player -> player.wearingRingOfWealth() }
+1 outOf 75 separate clue(ClueTier.Elite)
 ```
+
+Clue rolls in a tertiary table pick up `DropRateBoosts.clueScrollBoostPercent` automatically. It is
+the Mortimer clue modifier plus `varp.clue_drop_rate_percent` (permanent, per player): a value of
+`P` multiplies the clue rate by `1 + P / 100`, so 100 doubles it and 2000 is 21x.
+The clue and casket a monster gives up as the target of a kill step come from the trails module,
+not from its drop table.
 
 ### Manual conditions (`// Drops Need Manual`)
 
@@ -333,6 +340,10 @@ Reference them by weight in a main table:
 
 Herb rolls with multiple sizes (1× / 2× / 3× herb) are inlined by the wiki dumper as nested `rsWeightedTable` blocks.
 
+The gem table's mega-rare slot requires Legends' Quest completion under the configured quest-requirements policy. Otherwise it gives the same location-dependent talisman as the table's ordinary talisman slot. Both slots use the player's position: chaos inside x 1920–3903, z 9474–11263 (inclusive), nature everywhere else, including underground areas outside that region. Direct rare-table access to the mega-rare table is not quest-gated.
+
+The talisman region is packed into the server cache. Rebuild it with `./gradlew buildCache` after changing map-area data or its encoding. Map-area zone counts use a short to support all 256 zones across four planes.
+
 ---
 
 ## When to use `DropRollItem(...)` / `dropRollable(...)`
@@ -409,7 +420,7 @@ After dumping:
 | Main weights do not sum to `total` | Adjust weights or `nothing()` padding; check wiki pool size |
 | `condition` after obj-first separate | Use `N outOf M separate "obj" count X condition { }` |
 | `1 outOf 5000 "obj" count 1` will not parse | Add `weight`: `1 outOf 5000 weight "obj" count 1` |
-| Clue should be a scroll box | TOML: `clue_scroll_box = true`. Kotlin: `clueScrollTransformObj(...)` |
+| Dropping a clue | TOML: `clue = "hard"`. Kotlin: `clue(ClueTier.Hard)`. Never a clue obj |
 | Brimstone key on guaranteed | Use `killCondition`, not plain `condition` |
 
 ---

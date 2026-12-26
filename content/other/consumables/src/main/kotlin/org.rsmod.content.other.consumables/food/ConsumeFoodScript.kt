@@ -4,6 +4,9 @@ import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.area.checker.isInWilderness
+import org.rsmod.api.player.events.PlayerConsumeEvents
+import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
+import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.baseHitpointsLvl
 import org.rsmod.api.player.stat.hitpoints
@@ -12,6 +15,8 @@ import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.table.FoodRow
+import org.rsmod.content.other.consumables.ActivityConsumable
+import org.rsmod.content.other.consumables.ConsumableActivityAccess
 import org.rsmod.content.other.consumables.ConsumableDelayState
 import org.rsmod.content.other.consumables.ConsumableType
 import org.rsmod.content.other.consumables.restoreRunEnergy
@@ -25,6 +30,7 @@ constructor(
     private val areaChecker: AreaChecker,
     private val effects: FoodEffectService,
     private val specialEffects: FoodSpecialEffectService,
+    private val activityAccess: ConsumableActivityAccess,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         val registrations =
@@ -192,6 +198,21 @@ constructor(
             return
         }
 
+        val refusal =
+            activityAccess.refusal(
+                player = player,
+                consumable =
+                    ActivityConsumable(
+                        type = consumableType,
+                        restoresHitpoints = true,
+                    ),
+            )
+
+        if (refusal != null) {
+            mes(refusal)
+            return
+        }
+
         val stage =
             food.items.indexOfFirst { item ->
                 item.id == type.id
@@ -238,7 +259,22 @@ constructor(
                         !isInPvpCombat(),
             )
 
+        val prepare =
+            PlayerConsumeEvents.Prepare(
+                player = player,
+                item = type,
+                potion = false,
+                heal = outcome.healAmount,
+            )
+
+        publish(prepare)
+
+        if (inventory[slot]?.id != type.id) {
+            return
+        }
+
         if (
+            prepare.consumed &&
             !replaceConsumedStage(
                 food = food,
                 stage = stage,
@@ -257,7 +293,7 @@ constructor(
         soundSynth(EAT_FOOD_SOUND)
 
         heal(
-            amount = outcome.healAmount,
+            amount = prepare.heal,
             maximumHitpoints =
                 outcome.maximumHitpoints,
         )
@@ -287,6 +323,13 @@ constructor(
         applySecondaryEffect(
             food = food,
             outcome = outcome,
+        )
+
+        publish(
+            SkillingActionCompleteEvent(
+                player,
+                SkillingActionContext.Consumed(type, potion = false),
+            ),
         )
     }
 
@@ -540,7 +583,7 @@ constructor(
     )
 
     private companion object {
-        const val EAT_FOOD_SOUND: Int = 2393
+        const val EAT_FOOD_SOUND: String = "synth.eat"
         const val DEFAULT_EAT_DELAY: Int = 3
         const val DEFAULT_COMBAT_DELAY: Int = 3
         const val SWEETS_RUN_ENERGY_PERCENT: Int = 10

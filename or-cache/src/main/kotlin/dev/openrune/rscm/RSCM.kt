@@ -2,8 +2,10 @@ package dev.openrune.rscm
 
 import dev.openrune.definition.constants.ConstantProvider
 import dev.openrune.rscm.RSCMType.Companion.RSCM_PREFIXES
+import java.util.concurrent.ConcurrentHashMap
 
 enum class RSCMType(val prefix: String) {
+    AMBIENTSOUNDS("ambientsounds"),
     AREA("area"),
     BAS("bas"),
     CATEGORY("category"),
@@ -20,6 +22,7 @@ enum class RSCMType(val prefix: String) {
     FONT("font"),
     HEADBAR("headbar"),
     HITMARK("hitmark"),
+    HUNT("hunt"),
     INTERFACE("interface"),
     INV("inv"),
     JINGLE("jingle"),
@@ -35,6 +38,7 @@ enum class RSCMType(val prefix: String) {
     SEQ("seq"),
     SPOTANIM("spotanim"),
     STAT("stat"),
+    STRUCT("struct"),
     SYNTH("synth"),
     TIMER("timer"),
     VARBIT("varbit"),
@@ -47,9 +51,7 @@ enum class RSCMType(val prefix: String) {
     companion object {
         val RSCM_PREFIXES = entries.map { it.prefix }.toSet()
     }
-
 }
-
 
 object RSCM {
 
@@ -60,6 +62,10 @@ object RSCM {
 
     // Cache for resolved mappings
     private val cache = HashMap<String, Int>(1024)
+
+    // `ConstantProvider.getReverseMapping` is a linear scan of the whole table, so id -> symbol is
+    // memoised on the packed (table, id) pair the same way the symbol -> id direction is.
+    private val reverseCache = ConcurrentHashMap<Long, String>(1024)
 
     fun getRSCM(entity: Array<String>): List<Int> = entity.map { getRSCM(it) }
 
@@ -86,7 +92,8 @@ object RSCM {
 
     fun getReverseMapping(table: RSCMType, value: Int): String {
         if (value == -1) return "-1"
-        return ConstantProvider.getReverseMapping(table.prefix, value)
+        val key = (table.ordinal.toLong() shl 32) or (value.toLong() and 0xFFFFFFFFL)
+        return reverseCache.getOrPut(key) { ConstantProvider.getReverseMapping(table.prefix, value) }
     }
 
     fun getRSCM(entity: String): Int {
