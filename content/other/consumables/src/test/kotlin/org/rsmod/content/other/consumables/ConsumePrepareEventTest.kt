@@ -284,9 +284,9 @@ class ConsumePrepareEventTest {
         assertTrue(PlayerPoison.isPoisoned(vanished.player))
 
         val none = Fixture(poisoned = true)
-        none.player.inv[5] = InvObj(SPADE)
+        none.player.inv[5] = InvObj("obj.araxyte_venom_sack")
         none.clickOrb()
-        assertEquals(InvObj(SPADE), none.player.inv[5])
+        assertEquals(InvObj("obj.araxyte_venom_sack"), none.player.inv[5])
         assertEquals(1, none.player.inv.occupiedSpace())
         assertTrue(PlayerPoison.isPoisoned(none.player))
     }

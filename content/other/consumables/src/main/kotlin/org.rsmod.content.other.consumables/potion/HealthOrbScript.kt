@@ -1,8 +1,6 @@
 package org.rsmod.content.other.consumables.potion
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.mechanics.toxins.impl.PlayerDisease
 import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
@@ -65,7 +63,7 @@ class HealthOrbScript @Inject constructor(private val interactions: HeldInteract
 
     private fun Player.consumeOp(slot: Int): HeldOp? {
         val options = ServerCacheManager.getItem(inv[slot]?.id ?: return null)?.interfaceOptions
-        return HeldOp[(options ?: return null).indexOfFirst { it == "Drink" || it == "Eat" } + 1]
+        return HeldOp[(options ?: return null).indexOf("Drink") + 1]
     }
 
     private fun poisonRemedies(): Map<Int, Remedy> {
@@ -75,10 +73,9 @@ class HealthOrbScript @Inject constructor(private val interactions: HeldInteract
                 .map { checkNotNull(it.effect.poisonCure()).rank() }
                 .distinct()
                 .sortedWith(compareBy({ it.first }, { it.second }))
-        val potions = cures.map {
-            it to ranked.indexOf(checkNotNull(it.effect.poisonCure()).rank()) + 1
-        }
-        return potions.toRemedies() + (VENOM_SACK.asRSCM(RSCMType.OBJ) to Remedy(0, 1))
+        return cures
+            .map { it to ranked.indexOf(checkNotNull(it.effect.poisonCure()).rank()) }
+            .toRemedies()
     }
 
     private fun diseaseRemedies(): Map<Int, Remedy> =
@@ -108,7 +105,6 @@ class HealthOrbScript @Inject constructor(private val interactions: HeldInteract
 
     private companion object {
         const val NO_REMEDY_QUEUE = "queue.health_orb_no_remedy"
-        const val VENOM_SACK = "obj.araxyte_venom_sack"
 
         val HEALTH_ORBS =
             listOf(
