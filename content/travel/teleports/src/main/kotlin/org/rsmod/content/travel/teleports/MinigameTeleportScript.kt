@@ -2,7 +2,6 @@ package org.rsmod.content.travel.teleports
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
-import dev.openrune.types.aconverted.interf.IfSubType
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.player.hook.PlayerTeleportValidator
@@ -10,13 +9,16 @@ import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.clearMapFlag
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.script.onIfModalButton
+import org.rsmod.api.script.onIfOpen
 import org.rsmod.api.script.onIfOverlayButton
-import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.table.MinigameTeleportRow
 import org.rsmod.api.utils.time.epochMinute
+import org.rsmod.events.EventBus
+import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -35,6 +37,7 @@ class MinigameTeleportScript
 constructor(
     private val teleportValidator: PlayerTeleportValidator,
     private val areaChecker: AreaChecker,
+    private val eventBus: EventBus,
 ) : PluginScript() {
     private val landings: Map<Int, TeleportDestination> by lazy {
         val byName = TeleportNetworks.of(NETWORK).associateBy { it.name }
@@ -44,10 +47,8 @@ constructor(
     }
 
     override fun ScriptContext.startup() {
-        onPlayerLogin {
-            for (tab in TAB_PANELS.indices) {
-                player.ifSetEvents("component.side_channels:tab_$tab", -1..-1, IfEvent.Op1)
-            }
+        onIfOpen("interface.side_channels") {
+            TAB_PANELS.getOrNull(player.vars[SELECTED_TAB])?.let { player.openPanel(it) }
         }
         for ((tab, panel) in TAB_PANELS.withIndex()) {
             onIfOverlayButton("component.side_channels:tab_$tab") { openTab(tab, panel) }
@@ -82,7 +83,11 @@ constructor(
 
     private fun ProtectedAccess.openTab(tab: Int, panel: String) {
         vars[SELECTED_TAB] = tab
-        ifOpenSub(panel, CONTENTS, IfSubType.Overlay)
+        player.openPanel(panel)
+    }
+
+    private fun Player.openPanel(panel: String) {
+        ifOpenOverlay(panel, CONTENTS, eventBus)
         if (panel == GROUPING) {
             ifSetEvents(TELEPORT_BUTTON, 0..MAX_GAME_ID, IfEvent.Op1)
             ifSetEvents("component.grouping:dropdown_contents", 0..MAX_GAME_ID, IfEvent.Op1)

@@ -10,46 +10,23 @@ import org.rsmod.api.net.friendchat.FRIEND_CHAT_TALK_OPTION
 import org.rsmod.api.net.friendchat.FriendChats
 import org.rsmod.api.net.friendchat.friendChatKickOption
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
-import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.script.onPlayerSoftTimer
-import org.rsmod.events.EventBus
-import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.player.SessionStateEvent
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 private const val CHANNEL_NAME_MAX_LENGTH = 12
 
-private val CHANNEL_TABS =
-    listOf(
-        "interface.chatchannel_current",
-        "interface.clans_sidepanel",
-        "interface.clans_guest_sidepanel",
-        "interface.grouping",
-    )
-
 class ChatChannelScript
 @Inject
-constructor(private val friendChats: FriendChats, private val eventBus: EventBus) : PluginScript() {
-    private var Player.channelTab by intVarBit("varbit.side_channels_tab_selected")
-
+constructor(private val friendChats: FriendChats) : PluginScript() {
     override fun ScriptContext.startup() {
-        onIfOpen("interface.side_channels") {
-            player.openChannelTab(player.channelTab)
-        }
-        for (tab in CHANNEL_TABS.indices) {
-            onIfOverlayButton("component.side_channels:tab_$tab") {
-                player.channelTab = tab
-                player.openChannelTab(tab)
-            }
-        }
         onEvent<SessionStateEvent.Login> { friendChats.login(player) }
         onEvent<SessionStateEvent.Logout> { friendChats.logout(player) }
         onEvent<SessionStateEvent.Delete> { friendChats.disconnected(player) }
@@ -71,11 +48,6 @@ constructor(private val friendChats: FriendChats, private val eventBus: EventBus
         onIfModalButton("component.chatchannel_setup:opt_kick") {
             setRank(FRIEND_CHAT_KICK_OPTION, it.op.slot)
         }
-    }
-
-    private fun Player.openChannelTab(tab: Int) {
-        val interf = CHANNEL_TABS.getOrNull(tab) ?: return
-        ifOpenOverlay(interf, "component.side_channels:contents", eventBus)
     }
 
     private fun ProtectedAccess.openSetup() {
