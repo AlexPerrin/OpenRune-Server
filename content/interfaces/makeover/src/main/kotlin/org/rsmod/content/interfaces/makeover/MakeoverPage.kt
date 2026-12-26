@@ -120,7 +120,7 @@ internal class MakeoverCatalogue(
     }
 
     val colourCount: Int by lazy { coloursEnum?.let { enumValues(it).size } ?: 0 }
-
-    private fun enumValues(enum: String): Map<Int, Any> =
-        checkNotNull(ServerCacheManager.getEnum(enum)) { "Missing enum: $enum" }.values
 }
+
+internal fun enumValues(enum: String): Map<Int, Any> =
+    checkNotNull(ServerCacheManager.getEnum(enum)) { "Missing enum: $enum" }.values

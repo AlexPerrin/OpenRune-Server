@@ -25,7 +25,7 @@ object Makeover {
     internal const val SKIN_COLOUR_SLOT = 4
     internal val MENU_SUBS = 10..24
 
-    internal val SKIN_COLOUR_ORDER = listOf(7, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13)
+    internal val skinColours: Map<Int, Any> by lazy { enumValues("enum.makeover_skin_colours") }
 
     private const val OPENING_STYLE_FACTOR = 4
     private val BUTTON_SUBS = 0..10
@@ -95,11 +95,7 @@ object Makeover {
         ifOpenMainModal("interface.makeover_mage")
         ifSetText("component.makeover_mage:confirm", "Confirm")
         ifSetText("component.makeover_mage:apply", "Apply")
-        ifSetEvents(
-            "component.makeover_mage:colour",
-            SKIN_COLOUR_ORDER.indices,
-            IfEvent.Op1,
-        )
+        ifSetEvents("component.makeover_mage:colour", 0 until skinColours.size, IfEvent.Op1)
         ifSetEvents("component.makeover_mage:burger_menu_frame", MENU_SUBS, IfEvent.Op1)
     }
 }

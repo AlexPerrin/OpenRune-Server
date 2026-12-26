@@ -35,8 +35,8 @@ class MakeoverScript @Inject constructor(private val worldRepo: WorldRepository)
             vars[Makeover.VAR_BODY_TYPE] = Appearance.BODY_TYPE_B
         }
         onIfModalButton("component.makeover_mage:colour") { button ->
-            Makeover.SKIN_COLOUR_ORDER.getOrNull(button.comsub)?.let {
-                vars[Makeover.VAR_SKIN_COLOUR] = it
+            Makeover.skinColours[button.comsub]?.let {
+                vars[Makeover.VAR_SKIN_COLOUR] = (it as Number).toInt()
             }
         }
         onIfModalButton("component.makeover_mage:he_him") {
