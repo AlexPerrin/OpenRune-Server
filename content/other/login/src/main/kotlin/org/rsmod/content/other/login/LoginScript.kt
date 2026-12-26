@@ -31,6 +31,7 @@ import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.ui.ifResync
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
+import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.player.vars.resyncAllVars
 import org.rsmod.api.realm.Realm
 import org.rsmod.api.script.onEvent
@@ -56,6 +57,8 @@ constructor(
 
     private var Player.chatboxUnlocked: Boolean by boolVarBit("varbit.has_displayname_transmitter")
     private val Player.newAccount: Boolean by boolVarBit("varbit.new_player_account")
+    private var Player.tutorial: Int by intVarp("varp.tutorial")
+    private var Player.tutorial2: Int by intVarp("varp.tutorial_2")
 
     override fun ScriptContext.startup() {
         onEvent<SessionStateEvent.EngineLogin>(0L) { player.engineLogin() }
@@ -143,6 +146,8 @@ constructor(
 
     private fun Player.sendVars() {
         chatboxUnlocked = displayName.isNotBlank()
+        tutorial = TUTORIAL_COMPLETE
+        tutorial2 = TUTORIAL_COMPLETE
         resyncAllVars()
     }
 
@@ -204,6 +209,7 @@ constructor(
 
     private companion object {
         const val DID_YOU_KNOW_LIMIT = 200
+        const val TUTORIAL_COMPLETE = 1000
         const val TUTORIAL_DEFAULT_SETTINGS = "clientscript.[clientscript,tutorial_default_settings]"
     }
 }
