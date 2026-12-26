@@ -116,6 +116,9 @@ constructor(
 
     public fun login(player: Player) {
         sessions += player
+        for (varbit in listOf(AFFINITY_VARBIT, GUEST_AFFINITY_VARBIT, HOME_WORLD_VARBIT)) {
+            VarPlayerIntMapSetter.set(player, varbit, 0)
+        }
         player.client.write(VarClanDisable)
         logins[player] = ClanLogin()
         player.softTimer("timer.clan_login", 1)
@@ -237,13 +240,10 @@ constructor(
         founding -= player
         memberInvites.remove(player)
         memberInvites.values.removeIf { it == player }
-        for (varbit in listOf(AFFINITY_VARBIT, GUEST_AFFINITY_VARBIT, HOME_WORLD_VARBIT)) {
-            VarPlayerIntMapSetter.set(player, varbit, 0)
-        }
         val pending = logins.remove(player)?.clan
         val clan = clanOf.remove(player)
         if (clan != null) {
-            leaveChannel(player, clan, explicit = false)
+            removeFromChannel(player, clan)
             clan.online -= player
         }
         (clan ?: pending)?.let { unloadIfUnused(it) }
@@ -284,17 +284,23 @@ constructor(
     }
 
     private fun leaveChannel(player: Player, clan: Clan, explicit: Boolean) {
-        val slot = clan.channel.indexOf(player)
-        if (slot == -1) {
+        if (player !in clan.channel) {
             return
         }
-        clan.channel.removeAt(slot)
         if (explicit) {
             VarPlayerIntMapSetter.set(player, CHANNEL_LEFT_VARBIT, 1)
             player.mes("You have left the channel.", ChatType.ClanMessage)
         }
         player.client.write(ClanChannelFull(CLAN_TYPE, ClanChannelFull.LeaveUpdate))
-        channelDelta(clan, listOf(ClanChannelDelta.DeleteUserEvent(slot)))
+        removeFromChannel(player, clan)
+    }
+
+    private fun removeFromChannel(player: Player, clan: Clan) {
+        val slot = clan.channel.indexOf(player)
+        if (slot != -1) {
+            clan.channel.removeAt(slot)
+            channelDelta(clan, listOf(ClanChannelDelta.DeleteUserEvent(slot)))
+        }
     }
 
     public fun message(player: Player, text: String) {
