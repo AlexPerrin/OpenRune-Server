@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     implementation(projects.api.scriptAdvanced)
+    implementation(projects.engine.utilsBits)
 }

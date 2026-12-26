@@ -4,10 +4,13 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.enums.enum
+import dev.openrune.types.varp.baseVar
+import dev.openrune.types.varp.bits
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.game.entity.Player
+import org.rsmod.utils.bits.withBits
 
 internal const val ACTIVE_LOADOUT = 0
 
@@ -15,6 +18,10 @@ private const val EMPTY_SLOT = 0
 private const val ACTION_TILE_HIGHLIGHTS = 3
 private const val ACTION_WALK = 4
 private const val ACTION_INTERACTIONS = 5
+
+private const val TILE_HIGHLIGHT_ENABLED = "varbit.settings_mobile_tile_highlight_enabled"
+private const val WALK_DISABLED = "varbit.settings_minimenu_filter_walk"
+private const val INTERACTIONS_DISABLED = "varbit.settings_minimenu_filter_entity"
 
 private const val REMOVED_SCRIPT = "clientscript.[clientscript,script7426]"
 
@@ -52,10 +59,10 @@ private val LOADOUTS =
 
 internal val LOADOUT_INDICES = LOADOUTS.indices
 
-private var Player.tileHighlightEnabled by boolVarBit("varbit.settings_mobile_tile_highlight_enabled")
+private var Player.tileHighlightEnabled by boolVarBit(TILE_HIGHLIGHT_ENABLED)
 private var Player.tileHighlightsHidden by boolVarBit("varbit.settings_mobile_tile_highlights_hidden")
-private var Player.walkDisabled by boolVarBit("varbit.settings_minimenu_filter_walk")
-private var Player.interactionsDisabled by boolVarBit("varbit.settings_minimenu_filter_entity")
+private var Player.walkDisabled by boolVarBit(WALK_DISABLED)
+private var Player.interactionsDisabled by boolVarBit(INTERACTIONS_DISABLED)
 
 internal fun hotkeyActions(): List<Int> {
     val param = "param.osm_hotkey_action".asRSCM(RSCMType.PARAM)
@@ -122,8 +129,13 @@ private fun Player.endSideEffects(action: Int) {
     if (action == ACTION_INTERACTIONS && !interactionsDisabled) return
     runClientScript(REMOVED_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), action)
     when (action) {
-        ACTION_TILE_HIGHLIGHTS -> tileHighlightEnabled = false
-        ACTION_WALK -> if (!tileHighlightEnabled) walkDisabled = false
-        ACTION_INTERACTIONS -> if (!tileHighlightEnabled) interactionsDisabled = false
+        ACTION_TILE_HIGHLIGHTS -> storeOffUnsent(TILE_HIGHLIGHT_ENABLED)
+        ACTION_WALK -> if (!tileHighlightEnabled) storeOffUnsent(WALK_DISABLED)
+        ACTION_INTERACTIONS -> if (!tileHighlightEnabled) storeOffUnsent(INTERACTIONS_DISABLED)
     }
+}
+
+private fun Player.storeOffUnsent(internal: String) {
+    val varbit = checkNotNull(ServerCacheManager.getVarbit(internal))
+    vars.backing[varbit.baseVar.id] = vars[varbit.baseVar].withBits(varbit.bits, 0)
 }
