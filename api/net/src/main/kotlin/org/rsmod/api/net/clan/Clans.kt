@@ -237,6 +237,9 @@ constructor(
         founding -= player
         memberInvites.remove(player)
         memberInvites.values.removeIf { it == player }
+        for (varbit in listOf(AFFINITY_VARBIT, GUEST_AFFINITY_VARBIT, HOME_WORLD_VARBIT)) {
+            VarPlayerIntMapSetter.set(player, varbit, 0)
+        }
         val pending = logins.remove(player)?.clan
         val clan = clanOf.remove(player)
         if (clan != null) {

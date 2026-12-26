@@ -273,7 +273,11 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         val clan = clan() ?: return
         val target = clan.members.getOrNull(slot) ?: return
         val rank = clan.rankOf(player)
-        if (rank < clan.permission(EXPEL_MEMBERS) || target.rank >= rank) {
+        if (rank < clan.permission(EXPEL_MEMBERS)) {
+            mes("You do not have permission to expel members from this clan.")
+            return
+        }
+        if (target.rank >= rank) {
             mes("You can only expel members whose ranks are lower than yours.")
             return
         }
