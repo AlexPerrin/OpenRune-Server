@@ -40,6 +40,7 @@ import org.rsmod.api.player.vars.enumVarBit
 import org.rsmod.api.player.vars.enumVarp
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
+import org.rsmod.api.player.vars.resyncVar
 import org.rsmod.api.script.advanced.onWearposChange
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfOpen
@@ -484,17 +485,18 @@ constructor(
                 // were enabled. For example, re-selecting the "Activate" option on a dragonfire
                 // shield. They cannot be disabled via the special attack orb or the attack tab
                 // special bar.
+                resyncVar("varp.sa_attack")
             }
         }
     }
 
     private fun Player.enableSpecialAttack() {
-        val righthand = righthand ?: return
+        val righthand = righthand ?: return resyncVar("varp.sa_attack")
         when (specialReg[righthand]) {
             is SpecialAttack.Combat -> activateCombatSpecial()
             is SpecialAttack.Instant -> attemptInstantSpecial()
             null -> {
-                resetSpecialType()
+                resyncVar("varp.sa_attack")
                 mes("This weapon does not have a special attack.")
             }
         }
@@ -505,7 +507,7 @@ constructor(
     }
 
     private fun Player.attemptInstantSpecial() {
-        resetSpecialType()
+        resyncVar("varp.sa_attack")
 
         if ("queue.sa_instant_spec" in queueList) {
             return

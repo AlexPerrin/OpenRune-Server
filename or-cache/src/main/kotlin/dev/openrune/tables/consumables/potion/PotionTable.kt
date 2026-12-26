@@ -17,6 +17,7 @@ public object PotionTable {
     private const val COMBAT_DELAY = 10
     private const val MINIGAME_ONLY = 11
     private const val RAID_ONLY = 12
+    private const val DRINK_MESSAGE = 13
 
     public fun table() =
         dbTable(
@@ -60,6 +61,11 @@ public object PotionTable {
                 RAID_ONLY,
                 VarType.STRING,
             )
+            column(
+                "drink_message",
+                DRINK_MESSAGE,
+                VarType.STRING,
+            )
 
             PotionData.entries.forEach { potion ->
                 row(potion.row) {
@@ -93,6 +99,10 @@ public object PotionTable {
                     column(
                         RAID_ONLY,
                         potion.raidOnly,
+                    )
+                    column(
+                        DRINK_MESSAGE,
+                        potion.drinkMessage,
                     )
                 }
             }

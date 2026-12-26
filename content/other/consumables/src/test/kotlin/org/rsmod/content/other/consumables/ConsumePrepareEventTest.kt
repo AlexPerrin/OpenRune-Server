@@ -1,6 +1,8 @@
 package org.rsmod.content.other.consumables
 
 import dev.openrune.ServerCacheManager
+import dev.openrune.types.aconverted.interf.IfButtonOp
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import java.nio.file.Files
@@ -21,12 +23,16 @@ import org.rsmod.annotations.InternalApi
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.inv.storage.PlayerItemStorage
 import org.rsmod.api.invtx.InvTransactionsScript
+import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
 import org.rsmod.api.player.dialogue.align.TextAlignment
 import org.rsmod.api.player.events.PlayerConsumeEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
+import org.rsmod.api.player.interact.HeldInteractions
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessContextFactory
 import org.rsmod.api.player.stat.hitpoints
+import org.rsmod.api.player.ui.IfOverlayButton
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onPlayerConsumePrepare
 import org.rsmod.content.other.consumables.food.ConsumeFoodScript
 import org.rsmod.content.other.consumables.food.FoodEffectService
@@ -34,6 +40,7 @@ import org.rsmod.content.other.consumables.food.FoodSpecialEffectService
 import org.rsmod.content.other.consumables.food.kebab.KebabEffect
 import org.rsmod.content.other.consumables.food.stew.SpicyStewEffect
 import org.rsmod.content.other.consumables.potion.ConsumePotionScript
+import org.rsmod.content.other.consumables.potion.HealthOrbScript
 import org.rsmod.content.other.consumables.potion.PotionEffectService
 import org.rsmod.content.other.consumables.potion.PotionSpecialEffectService
 import org.rsmod.coroutine.GameCoroutine
@@ -42,6 +49,7 @@ import org.rsmod.game.MapClock
 import org.rsmod.game.cheat.CheatCommandMap
 import org.rsmod.game.client.Client
 import org.rsmod.game.entity.Player
+import org.rsmod.game.interact.HeldOp
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.InvVirtualStorageHolder
 import org.rsmod.game.inv.Inventory
@@ -229,7 +237,61 @@ class ConsumePrepareEventTest {
         }
     }
 
-    private class Fixture {
+    @Test
+    fun `the health orb drinks one dose of the strongest cure with the fewest doses`() {
+        val f = Fixture(poisoned = true)
+        f.player.inv[0] = InvObj("obj.1doseantipoison")
+        f.player.inv[1] = InvObj("obj.antidote++4")
+        f.player.inv[2] = InvObj("obj.antidote++2")
+        f.player.inv[3] = InvObj("obj.antidote++2")
+
+        f.clickOrb()
+
+        assertEquals(InvObj("obj.1doseantipoison"), f.player.inv[0])
+        assertEquals(InvObj("obj.antidote++4"), f.player.inv[1])
+        assertEquals(InvObj("obj.antidote++1"), f.player.inv[2])
+        assertEquals(InvObj("obj.antidote++2"), f.player.inv[3])
+        assertEquals(4, f.player.inv.occupiedSpace())
+        assertEquals(false, PlayerPoison.isPoisoned(f.player))
+    }
+
+    @Test
+    fun `the health orb turns the last dose into a vial in a full inventory, once per delay`() {
+        val f = Fixture(poisoned = true)
+        for (slot in f.player.inv.indices) {
+            f.player.inv[slot] = InvObj(SPADE)
+        }
+        f.player.inv[4] = InvObj("obj.1doseantipoison")
+        f.player.inv[9] = InvObj("obj.1doseantipoison")
+
+        f.clickOrb()
+        f.poison()
+        f.clickOrb()
+
+        assertEquals(InvObj("obj.vial_empty"), f.player.inv[4])
+        assertEquals(InvObj("obj.1doseantipoison"), f.player.inv[9])
+        assertEquals(26, f.player.inv.count { it?.id == InvObj(SPADE).id })
+        assertEquals(28, f.player.inv.occupiedSpace())
+    }
+
+    @Test
+    fun `the health orb neither cures nor adds an item when the potion vanishes or none is held`() {
+        val vanished = Fixture(poisoned = true)
+        vanished.player.inv[5] = InvObj("obj.2doseantipoison")
+        vanished.onPrepare { player.inv[5] = null }
+        vanished.clickOrb()
+        assertEquals(0, vanished.player.inv.occupiedSpace())
+        assertTrue(PlayerPoison.isPoisoned(vanished.player))
+
+        val none = Fixture(poisoned = true)
+        none.player.inv[5] = InvObj("obj.araxyte_venom_sack")
+        none.clickOrb()
+        assertEquals(InvObj("obj.araxyte_venom_sack"), none.player.inv[5])
+        assertEquals(1, none.player.inv.occupiedSpace())
+        assertTrue(PlayerPoison.isPoisoned(none.player))
+    }
+
+    private class Fixture(poisoned: Boolean = false) {
         val player =
             Player().apply {
                 client = SilentClient()
@@ -274,6 +336,32 @@ class ConsumePrepareEventTest {
             ) {
                 script.startup()
             }
+            val interactions =
+                mockk<HeldInteractions> {
+                    coEvery { interact(any(), any(), any(), HeldOp.Op1) } coAnswers
+                        {
+                            publishHeld(firstArg(), thirdArg())
+                        }
+                }
+            with(HealthOrbScript(interactions)) { script.startup() }
+            if (poisoned) {
+                poison()
+            }
+        }
+
+        fun poison() {
+            VarPlayerIntMapSetter.set(player, "varp.poison_severity", 20)
+        }
+
+        fun clickOrb() {
+            val orb = ServerCacheManager.fromComponent("component.orbs:healthbutton")
+            run { assertTrue(events.publish(this, IfOverlayButton(orb, -1, null, IfButtonOp.Op1))) }
+        }
+
+        private suspend fun publishHeld(access: ProtectedAccess, slot: Int) {
+            val obj = checkNotNull(player.inv[slot])
+            val type = checkNotNull(ServerCacheManager.getItem(obj.id))
+            events.publish(access, HeldObjEvents.Op1(slot, obj, type, player.inv))
         }
 
         fun onPrepare(action: PlayerConsumeEvents.Prepare.() -> Unit) {

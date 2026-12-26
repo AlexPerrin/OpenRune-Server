@@ -275,11 +275,11 @@ constructor(
 
         player.resetFaceEntity()
 
-        mes(
-            "You drink some of your ${potion.name.lowercase()}.",
+        spam(
+            potion.drinkMessage,
         )
 
-        mes(
+        spam(
             remainingDoseMessage(
                 potion = potion,
                 consumedIndex = if (prepare.consumed) doseIndex else doseIndex - 1,
