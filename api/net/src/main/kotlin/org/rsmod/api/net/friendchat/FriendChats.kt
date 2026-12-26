@@ -10,8 +10,8 @@ import dev.or2.central.account.Rights
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import net.rsprot.protocol.game.outgoing.GameServerProtCategory
+import net.rsprot.protocol.game.outgoing.friendchat.FriendChatChannelFullJoinUpdate.FriendChatEntry
 import net.rsprot.protocol.game.outgoing.friendchat.MessageFriendChannel
-import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelFull.FriendChatEntry
 import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelFullV2
 import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelSingleUser
 import net.rsprot.protocol.game.outgoing.misc.player.MessageGame
