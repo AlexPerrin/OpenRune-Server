@@ -30,7 +30,7 @@ class FarmingGuildServicesScript @Inject constructor(private val shops: Shops) :
     }
 
     private suspend fun Dialogue.allanna() {
-        chatNpc(neutral, "Greetings and welcome to my farming equipment shop. Would you like to buy some equipment?")
+        chatNpc(happy, "Greetings and welcome to my farming equipment shop. Would you like to buy some equipment?")
         if (choice2("Yes, please.", true, "No, thank you.", false)) {
             access.openEquipmentShop()
         } else {
