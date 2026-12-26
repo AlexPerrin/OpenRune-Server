@@ -1,0 +1,129 @@
+package org.rsmod.content.interfaces.gameframe
+
+import dev.openrune.ServerCacheManager
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
+import dev.openrune.types.enums.enum
+import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.player.vars.boolVarBit
+import org.rsmod.game.entity.Player
+
+internal const val ACTIVE_LOADOUT = 0
+
+private const val EMPTY_SLOT = 0
+private const val ACTION_TILE_HIGHLIGHTS = 3
+private const val ACTION_WALK = 4
+private const val ACTION_INTERACTIONS = 5
+
+private const val REMOVED_SCRIPT = "clientscript.[clientscript,script7426]"
+
+private val LOADOUTS =
+    listOf(
+        listOf(
+            "varbit.osm_hotkey_0",
+            "varbit.osm_hotkey_1",
+            "varbit.osm_hotkey_2",
+            "varbit.osm_hotkey_3",
+            "varbit.osm_hotkey_4",
+        ),
+        listOf(
+            "varbit.osm_hotkey_loadout1_0",
+            "varbit.osm_hotkey_loadout1_1",
+            "varbit.osm_hotkey_loadout1_2",
+            "varbit.osm_hotkey_loadout1_3",
+            "varbit.osm_hotkey_loadout1_4",
+        ),
+        listOf(
+            "varbit.osm_hotkey_loadout2_0",
+            "varbit.osm_hotkey_loadout2_1",
+            "varbit.osm_hotkey_loadout2_2",
+            "varbit.osm_hotkey_loadout2_3",
+            "varbit.osm_hotkey_loadout2_4",
+        ),
+        listOf(
+            "varbit.osm_hotkey_loadout3_0",
+            "varbit.osm_hotkey_loadout3_1",
+            "varbit.osm_hotkey_loadout3_2",
+            "varbit.osm_hotkey_loadout3_3",
+            "varbit.osm_hotkey_loadout3_4",
+        ),
+    )
+
+internal val LOADOUT_INDICES = LOADOUTS.indices
+
+private var Player.tileHighlightEnabled by boolVarBit("varbit.settings_mobile_tile_highlight_enabled")
+private var Player.tileHighlightsHidden by boolVarBit("varbit.settings_mobile_tile_highlights_hidden")
+private var Player.walkDisabled by boolVarBit("varbit.settings_minimenu_filter_walk")
+private var Player.interactionsDisabled by boolVarBit("varbit.settings_minimenu_filter_entity")
+
+internal fun hotkeyActions(): List<Int> {
+    val param = "param.osm_hotkey_action".asRSCM(RSCMType.PARAM)
+    return enum<Int, Int>("osm_hotkey_actions").backing.toSortedMap().values.map { structId ->
+        ServerCacheManager.getStruct(checkNotNull(structId))?.params?.get(param) as Int
+    }
+}
+
+internal fun Player.setHotkey(loadout: Int, slot: Int, action: Int) = changeHotkeys {
+    VarPlayerIntMapSetter.set(this, LOADOUTS[loadout][slot], action)
+}
+
+internal fun Player.clearHotkey(loadout: Int, slot: Int) = setHotkey(loadout, slot, EMPTY_SLOT)
+
+internal fun Player.clearLoadout(loadout: Int) = changeHotkeys {
+    for (slot in LOADOUTS[loadout]) {
+        VarPlayerIntMapSetter.set(this, slot, EMPTY_SLOT)
+    }
+}
+
+internal fun Player.activateLoadout(loadout: Int) = changeHotkeys {
+    LOADOUTS[ACTIVE_LOADOUT].zip(LOADOUTS[loadout]) { active, slot ->
+        VarPlayerIntMapSetter.set(this, active, vars[slot])
+    }
+}
+
+internal fun Player.pressHotkey(slot: Int, showHide: Boolean) {
+    when (vars[LOADOUTS[ACTIVE_LOADOUT][slot]]) {
+        ACTION_TILE_HIGHLIGHTS -> if (showHide) toggleTileHighlightsHidden() else toggleTileHighlight()
+        ACTION_WALK -> {
+            if (walkDisabled) tileHighlightEnabled = false
+            walkDisabled = !walkDisabled
+        }
+        ACTION_INTERACTIONS -> {
+            if (interactionsDisabled) tileHighlightEnabled = false
+            interactionsDisabled = !interactionsDisabled
+        }
+    }
+}
+
+private fun Player.toggleTileHighlight() {
+    tileHighlightEnabled = !tileHighlightEnabled
+    if (tileHighlightEnabled) tileHighlightsHidden = false
+}
+
+private fun Player.toggleTileHighlightsHidden() {
+    tileHighlightsHidden = !tileHighlightsHidden
+    if (tileHighlightsHidden) tileHighlightEnabled = false
+}
+
+private fun Player.changeHotkeys(change: () -> Unit) {
+    val before = activeActions()
+    change()
+    for (action in (before - activeActions()).sorted()) {
+        endSideEffects(action)
+    }
+}
+
+private fun Player.activeActions(): Set<Int> =
+    LOADOUTS[ACTIVE_LOADOUT].map { vars[it] }.filter { it != EMPTY_SLOT }.toSet()
+
+private fun Player.endSideEffects(action: Int) {
+    if (action == ACTION_WALK && !walkDisabled) return
+    if (action == ACTION_INTERACTIONS && !interactionsDisabled) return
+    runClientScript(REMOVED_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), action)
+    when (action) {
+        ACTION_TILE_HIGHLIGHTS -> tileHighlightEnabled = false
+        ACTION_WALK -> if (!tileHighlightEnabled) walkDisabled = false
+        ACTION_INTERACTIONS -> if (!tileHighlightEnabled) interactionsDisabled = false
+    }
+}
