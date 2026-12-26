@@ -276,7 +276,7 @@ constructor(
         player.resetFaceEntity()
 
         mes(
-            "You drink some of your ${potion.name.lowercase()}.",
+            potion.drinkMessage(),
         )
 
         mes(
@@ -296,6 +296,21 @@ constructor(
 
     private fun ProtectedAccess.canDrinkBlighted(): Boolean =
         coords.isInWilderness(areaChecker) || areaChecker.inArea(FEROX_ENCLAVE, coords)
+
+    private fun PotionRow.drinkMessage(): String =
+        when {
+            effect.kind == PotionEffectService.KIND_POISON_CURE ->
+                "You drink some of your antipoison potion."
+
+            name == "Anti-venom+" ->
+                "You drink some of your super antivenom+ potion"
+
+            name == "Sanfew serum" ->
+                "You drink some of your Sanfew Serum."
+
+            else ->
+                "You drink some of your ${name.lowercase()}."
+        }
 
     private fun remainingDoseMessage(
         potion: PotionRow,

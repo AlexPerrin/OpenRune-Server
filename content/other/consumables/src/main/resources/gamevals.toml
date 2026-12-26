@@ -491,3 +491,6 @@ paddlefish=63680
 effect_gauntlet_energy=63681
 effect_egniol=63682
 egniol_potion=63683
+
+[gamevals.queue]
+health_orb_no_remedy = 65511
