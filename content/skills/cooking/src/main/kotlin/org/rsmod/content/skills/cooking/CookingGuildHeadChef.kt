@@ -1,6 +1,5 @@
 package org.rsmod.content.skills.cooking
 
-import dev.openrune.types.NpcServerType
 import jakarta.inject.Inject
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -13,7 +12,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 class CookingGuildHeadChef @Inject constructor() : PluginScript() {
 
     override fun ScriptContext.startup() {
-        onOpNpc1(NpcServerType(id = HEAD_CHEF_NPC_ID)) { startDialogue(it.npc) }
+        onOpNpc1("npc.head_chef") { startDialogue(it.npc) }
     }
 
     private suspend fun ProtectedAccess.startDialogue(npc: Npc) {
@@ -43,7 +42,7 @@ class CookingGuildHeadChef @Inject constructor() : PluginScript() {
             )
         ) {
             1 -> {
-                chatPlayer(happy, "Nice cape you're wearing!")
+                chatPlayer(happy, "Nice cape, you're wearing!")
                 chatNpc(
                     happy,
                     "Thank you! It's my most prized possession, it's a Skillcape of Cooking; it shows that I've " +
@@ -51,7 +50,7 @@ class CookingGuildHeadChef @Inject constructor() : PluginScript() {
                 )
                 chatNpc(
                     happy,
-                    "If you ever achieve level 99 Cooking you'll get to wear one too and doing so means you'll never " +
+                    "If you ever achieve level 99 cooking you'll get to wear one too and doing so means you'll never " +
                         "burn any food!",
                 )
             }
@@ -175,7 +174,6 @@ class CookingGuildHeadChef @Inject constructor() : PluginScript() {
     }
 
     private companion object {
-        private const val HEAD_CHEF_NPC_ID = 2658
         private const val COOKING_CAPE_PRICE = 99_000
     }
 }
