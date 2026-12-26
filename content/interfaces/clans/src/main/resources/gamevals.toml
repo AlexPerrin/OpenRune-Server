@@ -1,5 +1,8 @@
 [gamevals.enum]
 clan_permission_settings = 65468
+clan_ranktitle_settings = 65439
+clan_ranktitle_startbits = 65438
+clan_fixed_titles = 65437
 clan_interest_names = 3792
 clan_ranks = 3795
 clan_ranks_locked = 3796
@@ -12,6 +15,16 @@ clan_permission_name = 1251
 clan_permission_minrank = 1253
 clan_permission_allownobody = 1292
 
+[gamevals.struct]
+clan_permission_access = 2943
+clan_permission_edit_profile = 2947
+clan_permission_assign_ranks = 2948
+clan_permission_edit_titles = 2949
+clan_permission_expel = 2950
+clan_permission_recruitment = 2951
+clan_permission_icons = 2952
+clan_permission_talk = 2954
+
 [gamevals.varp]
 clan_state = 65454
 
@@ -22,6 +35,7 @@ clan_founded_runeday = 65395
 [gamevals.timer]
 clan_channel_hint = 65524
 clan_info_refresh = 65523
+clan_login = 65522
 
 [gamevals.area]
 clan_hub = 32755

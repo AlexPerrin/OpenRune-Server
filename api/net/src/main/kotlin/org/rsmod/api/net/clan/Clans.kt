@@ -31,6 +31,11 @@ private const val HOME_WORLD_SETTING = 6
 private const val OWNER_ACTIVE_DAY_SETTING = 8
 private const val OWNER_INACTIVE_DAYS = 90
 private const val RESIGN_MILLIS = 7L * 24 * 60 * 60 * 1000
+private const val RENAME_COOLDOWN_MINUTES = 7 * 24 * 60
+private const val LOGIN_SETTINGS_CYCLE = 5
+private const val LOGIN_AFFINITY_CYCLE = 6
+private const val LOGIN_LAST_SEEN_CYCLE = 7
+private const val LOGIN_CHANNEL_CYCLE = 9
 private const val AFFINITY_VARBIT = "varbit.clan_affinitystatus"
 private const val GUEST_AFFINITY_VARBIT = "varbit.clan_guest_affinitystatus"
 private const val HOME_WORLD_VARBIT = "varbit.clan_transmit_homeworld"
@@ -47,6 +52,10 @@ public data class ClanAccessChanged(val player: Player) : UnboundEvent
 
 public fun runeDay(): Int = ChronoUnit.DAYS.between(RUNEDAY_EPOCH, LocalDate.now()).toInt()
 
+private fun currentMinute(): Int = (System.currentTimeMillis() / 60_000).toInt()
+
+private class ClanLogin(var clan: Clan? = null, var loaded: Boolean = false, var cycle: Int = 0)
+
 @Singleton
 public class Clans
 @Inject
@@ -59,6 +68,7 @@ constructor(
     private val loaded = HashMap<Int, Clan>()
     private val clanOf = HashMap<Player, Clan>()
     private val sessions = HashSet<Player>()
+    private val logins = HashMap<Player, ClanLogin>()
     private val founderInvites = HashMap<Player, Player>()
     private val founding = HashSet<Player>()
     private val memberInvites = HashMap<Player, Player>()
@@ -107,35 +117,82 @@ constructor(
     public fun login(player: Player) {
         sessions += player
         player.client.write(VarClanDisable)
-        VarPlayerIntMapSetter.set(player, GUEST_AFFINITY_VARBIT, NO_CLAN)
+        logins[player] = ClanLogin()
+        player.softTimer("timer.clan_login", 1)
         val characterId = player.characterId
+        val online = loaded.keys.toSet()
         db.request(
             request = { connection ->
+                ClanStore.deleteResigned(connection, System.currentTimeMillis(), online)
                 val clanId = ClanStore.clanIdOf(connection, characterId)
                 val clan = clanId?.let { ClanStore.load(connection, it) }
                 GameDbResult.Ok(clan)
             },
             response = { result ->
-                val clan = if (result.isOk()) result.value else null
-                if (clan == null || player !in sessions) {
-                    if (result.isOk()) {
-                        VarPlayerIntMapSetter.set(player, AFFINITY_VARBIT, NO_CLAN)
-                        VarPlayerIntMapSetter.set(player, HOME_WORLD_VARBIT, 0)
-                    }
+                val login = logins[player] ?: return@request
+                if (!result.isOk()) {
+                    logger.error { "Could not load the clan of $player: $result" }
+                    logins -= player
                     return@request
                 }
-                attach(player, loaded[clan.id] ?: clan.also { loaded[it.id] = it })
+                login.clan = result.value?.let { loaded.getOrPut(it.id) { it } }
+                login.loaded = true
             },
         )
     }
 
+    public fun loginCycle(player: Player) {
+        val login = logins[player]
+        if (login == null) {
+            player.clearSoftTimer("timer.clan_login")
+            return
+        }
+        if (!login.loaded && login.cycle == LOGIN_SETTINGS_CYCLE - 1) {
+            return
+        }
+        when (++login.cycle) {
+            LOGIN_SETTINGS_CYCLE -> {
+                login.clan?.takeIf { clanOf[player] == null }?.let { enter(player, it) }
+            }
+            LOGIN_AFFINITY_CYCLE -> {
+                VarPlayerIntMapSetter.set(player, GUEST_AFFINITY_VARBIT, NO_CLAN)
+                sendAffinity(player)
+            }
+            LOGIN_LAST_SEEN_CYCLE -> clanOf[player]?.let { updateLastSeen(player, it) }
+            LOGIN_CHANNEL_CYCLE -> {
+                logins -= player
+                player.clearSoftTimer("timer.clan_login")
+                clanOf[player]?.let { rejoinChannel(player, it) }
+            }
+        }
+    }
+
     private fun attach(player: Player, clan: Clan) {
-        val member = clan.memberOf(player) ?: return
+        enter(player, clan)
+        sendAffinity(player)
+        updateLastSeen(player, clan)
+        rejoinChannel(player, clan)
+    }
+
+    private fun enter(player: Player, clan: Clan) {
+        if (clan.memberOf(player) == null) {
+            return
+        }
         clan.online += player
         clanOf[player] = clan
         sendSettingsFull(player, clan)
-        VarPlayerIntMapSetter.set(player, AFFINITY_VARBIT, LOADED)
-        VarPlayerIntMapSetter.set(player, HOME_WORLD_VARBIT, clan.intSettings[HOME_WORLD_SETTING] ?: 0)
+        eventBus.publish(ClanAccessChanged(player))
+    }
+
+    private fun sendAffinity(player: Player) {
+        val clan = clanOf[player]
+        VarPlayerIntMapSetter.set(player, AFFINITY_VARBIT, if (clan == null) NO_CLAN else LOADED)
+        VarPlayerIntMapSetter.set(player, HOME_WORLD_VARBIT, clan?.intSettings?.get(HOME_WORLD_SETTING) ?: 0)
+    }
+
+    private fun updateLastSeen(player: Player, clan: Clan) {
+        applyResignation(clan)
+        val member = clan.memberOf(player) ?: return
         val today = runeDay()
         val seen = player.vars[DISABLE_LAST_SEEN_VARBIT] == 0
         if (member.name != player.displayName || seen) {
@@ -165,11 +222,12 @@ constructor(
             clan.intSettings[Clan.OWNER_ACTIVE_DAY_KEY] = today
             saveSetting(clan, Clan.OWNER_ACTIVE_DAY_KEY)
         }
-        applyResignation(clan)
+    }
+
+    private fun rejoinChannel(player: Player, clan: Clan) {
         if (player.vars[CHANNEL_LEFT_VARBIT] == 0) {
             joinChannel(player, clan)
         }
-        eventBus.publish(ClanAccessChanged(player))
     }
 
     public fun logout(player: Player) {
@@ -179,10 +237,17 @@ constructor(
         founding -= player
         memberInvites.remove(player)
         memberInvites.values.removeIf { it == player }
-        val clan = clanOf.remove(player) ?: return
-        leaveChannel(player, clan, explicit = false)
-        clan.online -= player
-        if (clan.online.isEmpty()) {
+        val pending = logins.remove(player)?.clan
+        val clan = clanOf.remove(player)
+        if (clan != null) {
+            leaveChannel(player, clan, explicit = false)
+            clan.online -= player
+        }
+        (clan ?: pending)?.let { unloadIfUnused(it) }
+    }
+
+    private fun unloadIfUnused(clan: Clan) {
+        if (clan.online.isEmpty() && logins.values.none { it.clan === clan }) {
             loaded.remove(clan.id)
         }
     }
@@ -353,8 +418,11 @@ constructor(
     }
 
     public fun resign(clan: Clan) {
-        clan.resignAt = System.currentTimeMillis() + RESIGN_MILLIS
-        saveClan(clan)
+        setResignation(clan, System.currentTimeMillis() + RESIGN_MILLIS)
+    }
+
+    public fun cancelResignation(clan: Clan) {
+        setResignation(clan, 0)
     }
 
     public fun replacementOwner(clan: Clan): ClanMember? =
@@ -372,8 +440,7 @@ constructor(
             return
         }
         val next = replacementOwner(clan) ?: return
-        clan.resignAt = 0
-        saveClan(clan)
+        setResignation(clan, 0)
         clan.intSettings[Clan.OWNER_ACTIVE_DAY_KEY] = runeDay()
         saveSetting(clan, Clan.OWNER_ACTIVE_DAY_KEY)
         setRank(clan, clan.members.indexOf(owner), ClanRank.DEPUTY_OWNER)
@@ -386,9 +453,11 @@ constructor(
         founders: List<Player>,
         onCreated: (Clan?) -> Unit,
     ) {
-        val createdMinute = (System.currentTimeMillis() / 60_000).toInt()
+        val createdMinute = currentMinute()
+        val online = loaded.keys.toSet()
         db.request(
             request = { connection ->
+                ClanStore.deleteResigned(connection, System.currentTimeMillis(), online)
                 val id = ClanStore.create(connection, name, createdMinute)
                 GameDbResult.Ok(id?.let { Clan(it, name, createdMinute, 0) })
             },
@@ -410,8 +479,12 @@ constructor(
     }
 
     public fun nameTaken(name: String, onResult: (Boolean) -> Unit) {
+        val online = loaded.keys.toSet()
         db.request(
-            request = { connection -> GameDbResult.Ok(ClanStore.nameTaken(connection, name)) },
+            request = { connection ->
+                ClanStore.deleteResigned(connection, System.currentTimeMillis(), online)
+                GameDbResult.Ok(ClanStore.nameTaken(connection, name))
+            },
             response = { onResult(!it.isOk() || it.value) },
         )
     }
@@ -424,13 +497,40 @@ constructor(
         )
     }
 
-    public fun rename(clan: Clan, name: String) {
-        clan.name = name
-        saveClan(clan)
-        settingsDelta(clan, listOf(ClanSettingsDelta.SetClanNameUpdate(name)))
-        channelDelta(
-            clan,
-            listOf(ClanChannelDelta.UpdateBaseSettingsEvent(name, clan.talkRank(), clan.kickRank())),
+    public fun canRename(clan: Clan): Boolean {
+        val renamed = clan.intSettings[Clan.RENAMED_MINUTE_KEY] ?: return true
+        return currentMinute() - renamed >= RENAME_COOLDOWN_MINUTES
+    }
+
+    public fun rename(clan: Clan, name: String, onResult: (Boolean) -> Unit) {
+        val clanId = clan.id
+        val online = loaded.keys.toSet()
+        db.request(
+            request = { connection ->
+                ClanStore.deleteResigned(connection, System.currentTimeMillis(), online)
+                GameDbResult.Ok(ClanStore.rename(connection, clanId, name))
+            },
+            response = { result ->
+                val renamed = result.isOk() && result.value
+                if (renamed) {
+                    clan.name = name
+                    clan.intSettings[Clan.RENAMED_MINUTE_KEY] = currentMinute()
+                    saveSetting(clan, Clan.RENAMED_MINUTE_KEY)
+                    settingsDelta(clan, listOf(ClanSettingsDelta.SetClanNameUpdate(name)))
+                    channelDelta(
+                        clan,
+                        listOf(ClanChannelDelta.UpdateBaseSettingsEvent(name, clan.talkRank(), clan.kickRank())),
+                    )
+                }
+                onResult(renamed)
+            },
+        )
+    }
+
+    public fun worlds(onResult: (Set<Int>) -> Unit) {
+        db.request(
+            request = { connection -> GameDbResult.Ok(ClanStore.worlds(connection)) },
+            response = { onResult(if (it.isOk()) it.value else emptySet()) },
         )
     }
 
@@ -524,9 +624,13 @@ constructor(
         )
     }
 
-    private fun saveClan(clan: Clan) {
+    private fun setResignation(clan: Clan, resignAt: Long) {
+        clan.resignAt = resignAt
+        val clanId = clan.id
         db.request(
-            request = { connection -> GameDbResult.Ok(ClanStore.saveClan(connection, clan)) },
+            request = { connection ->
+                GameDbResult.Ok(ClanStore.saveResignation(connection, clanId, resignAt))
+            },
             response = { logError(it) },
         )
     }

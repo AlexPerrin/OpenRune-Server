@@ -31,12 +31,12 @@ import org.rsmod.game.entity.player.SessionStateEvent
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-private const val PERMISSION_ACCESS = 2943
-private const val EDIT_PUBLIC_PROFILE = 2947
-private const val ASSIGN_RANKS = 2948
-private const val EDIT_RANK_TITLES = 2949
-private const val EXPEL_MEMBERS = 2950
-private const val ICONS = 2952
+private const val PERMISSION_ACCESS = "struct.clan_permission_access"
+private const val EDIT_PUBLIC_PROFILE = "struct.clan_permission_edit_profile"
+private const val ASSIGN_RANKS = "struct.clan_permission_assign_ranks"
+private const val EDIT_RANK_TITLES = "struct.clan_permission_edit_titles"
+private const val EXPEL_MEMBERS = "struct.clan_permission_expel"
+private const val ICONS = "struct.clan_permission_icons"
 private const val NOBODY = 128
 private const val HOME_WORLD_SETTING = 6
 private const val INTERESTS_SETTING = 10
@@ -61,6 +61,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         onEvent<SessionStateEvent.Login> { clans.login(player) }
         onEvent<SessionStateEvent.Logout> { clans.logout(player) }
         onEvent<SessionStateEvent.Delete> { clans.logout(player) }
+        onPlayerSoftTimer("timer.clan_login") { clans.loginCycle(player) }
         onPlayerSoftTimer("timer.clan_channel_hint") { clans.channelHint(player) }
         onPlayerSoftTimer("timer.clan_info_refresh") { player.refreshInfo() }
 
@@ -83,7 +84,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         onIfModalButton("component.clans_info:name") { rename() }
         onIfModalButton("component.clans_info:homeworld") { setHomeWorld() }
         onIfModalButton("component.clans_info:interests") { editInterests() }
-        onIfModalButton("component.clans_info:talkrank") { editPermission(TALK_IN_CHAT) }
+        onIfModalButton("component.clans_info:talkrank") { editPermission(TALK_IN_CHAT.struct()) }
         onIfModalButton("component.clans_info:allowunaffined") { toggleGuestsListen() }
         onIfModalButton("component.clans_info:outfit") { editOutfit() }
         onIfOverlayButton("component.clans_interests:list") { player.toggleInterest(it.comsub) }
@@ -179,12 +180,15 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         if (owner) {
             val ownership =
                 if (clan.resignAt > 0) {
-                    "Ownership:|You have ${HIGHLIGHT}resigned$END. ${HIGHLIGHT}" +
-                        "${clans.replacementOwner(clan)?.name.orEmpty()}$END will become the owner."
+                    val next = clans.replacementOwner(clan)
+                    val outcome =
+                        if (next == null) "The clan will be deleted."
+                        else "$HIGHLIGHT${next.name}$END will become the owner."
+                    "Ownership:|You have ${HIGHLIGHT}resigned$END. $outcome|Cancel resignation"
                 } else {
                     "Ownership:|${HIGHLIGHT}Click here$END to <col=ff0000>resign</col> as clan owner.|Resignation"
                 }
-            editable(ownership, "abdication", clan.resignAt == 0L)
+            editable(ownership, "abdication", true)
         }
         editable("Interests:|" + interestsText(clan.intSettings[INTERESTS_SETTING] ?: 0), "interests", profile)
         editable("Talk in chat:|$HIGHLIGHT${clan.rankName(clan.talkRank())}$END", "talkrank", access)
@@ -256,8 +260,12 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
             return
         }
         val current = clan() ?: return
-        if (current.members.getOrNull(slot) === target) {
-            clans.setRank(current, slot, chosen)
+        if (current.members.getOrNull(slot) !== target) {
+            return
+        }
+        delay(1)
+        if (clan() === current && target.rank < current.rankOf(player)) {
+            clans.setRank(current, current.members.indexOf(target), chosen)
         }
     }
 
@@ -319,7 +327,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
 
     private fun permissionAt(slot: Int): Int? {
         if (slot == 0) {
-            return PERMISSION_ACCESS
+            return PERMISSION_ACCESS.struct()
         }
         var index = 1
         for (category in cacheEnum("enum.clan_permission_categories").values) {
@@ -342,7 +350,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         val clan = clan() ?: return
         val setting = PERMISSION_SETTINGS[permission] ?: return
         val rank = clan.rankOf(player)
-        if (rank < clan.permission(PERMISSION_ACCESS)) {
+        if (rank < clan.permission(PERMISSION_ACCESS) || !rank.canEdit(clan.permissionRank(permission))) {
             mes("You do not have permission to change this setting.")
             return
         }
@@ -392,19 +400,22 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
             mes("Thank you for your report.")
             return
         }
-        val name = stringDialog("Enter a new name for your clan:").trim()
-        if (!validClanName(name) || name == clan.name) {
-            if (name.isNotEmpty() && name != clan.name) mes("That name is not allowed.")
+        if (!clans.canRename(clan)) {
+            mes("You can only change the name of your clan once every 7 days.")
             return
         }
-        clans.nameTaken(name) { taken ->
-            val live = clans.clanOf(player) ?: return@nameTaken
-            if (taken) {
+        val name = stringDialog("Enter a new name for your clan:").trim()
+        val live = clan() ?: return
+        if (!validClanName(name) || name == live.name || live.rankOf(player) != ClanRank.OWNER) {
+            if (name.isNotEmpty() && name != live.name) mes("That name is not allowed.")
+            return
+        }
+        clans.rename(live, name) { renamed ->
+            if (!renamed) {
                 player.mes("That clan name is already taken.")
-                return@nameTaken
+            } else if (player.ui.containsModal("interface.clans_info")) {
+                player.drawInfo(live)
             }
-            clans.rename(live, name)
-            player.drawInfo(live)
         }
     }
 
@@ -413,10 +424,17 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         if (clan.rankOf(player) < clan.permission(EDIT_PUBLIC_PROFILE)) {
             return
         }
-        val world = countDialog("Enter the clan's home world:")
+        var worlds: Set<Int>? = null
+        clans.worlds { worlds = it }
+        var world = countDialog("Enter the clan's home world:")
+        while (worlds == null) {
+            delay(1)
+        }
+        while (world !in worlds.orEmpty()) {
+            world = countDialog("Please enter a valid world:")
+        }
         val live = clan() ?: return
-        if (world !in 1..MAX_WORLD) {
-            mes("Please enter a valid world.")
+        if (live.rankOf(player) < live.permission(EDIT_PUBLIC_PROFILE)) {
             return
         }
         clans.setIntSetting(live, HOME_WORLD_SETTING, world)
@@ -467,27 +485,26 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
 
     private suspend fun ProtectedAccess.resign() {
         val clan = clan() ?: return
-        if (clan.rankOf(player) != ClanRank.OWNER || clan.resignAt > 0) {
+        if (clan.rankOf(player) != ClanRank.OWNER) {
             return
         }
+        val resigned = clan.resignAt > 0
         val next = clans.replacementOwner(clan)
-        if (next == null) {
-            mes("You are the only member of the clan. Leave the clan to delete it.")
+        val text =
+            when {
+                resigned -> "Are you sure you want to cancel your resignation?"
+                next == null ->
+                    "You are the last member of the clan. Do you wish to delete the clan? It will be deleted in 7 days."
+                else -> "In 7 days ${next.name} will become the owner of the clan. Are you sure?"
+            }
+        val confirm = if (resigned) "Confirm" else if (next == null) "Delete" else "Resign"
+        val confirmed = confirmOverlay("component.clans_info:popup", "Resignation", text, "Cancel", confirm)
+        val live = clan() ?: return
+        if (!confirmed || live.rankOf(player) != ClanRank.OWNER || live.resignAt > 0 != resigned) {
             return
         }
-        val confirmed =
-            confirmOverlay(
-                "component.clans_info:popup",
-                "Resignation",
-                "In 7 days ${next.name} will become the owner of the clan. Are you sure?",
-                "Cancel",
-                "Resign",
-            )
-        val live = clan() ?: return
-        if (confirmed) {
-            clans.resign(live)
-            player.drawInfo(live)
-        }
+        if (resigned) clans.cancelResignation(live) else clans.resign(live)
+        player.drawInfo(live)
     }
 
     private suspend fun ProtectedAccess.leaveClan() {
@@ -517,14 +534,14 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
     private fun ProtectedAccess.openRankTitles() {
         val clan = clan() ?: return
         ifOpenMainModal("interface.clans_ranktitles", -1, -2)
-        for ((rank, _) in RANK_TITLE_FIELDS) {
+        for (rank in titledRanks()) {
             player.setVar(editingVarbit(rank), clan.titleOf(rank))
         }
         val permitted = clan.rankOf(player) >= clan.permission(EDIT_RANK_TITLES)
         player.setVar("varbit.clan_editing_permitted", if (permitted) 1 else 0)
         if (permitted) {
             val tiers = clanRanks().size
-            ifSetEvents("component.clans_ranktitles:titles_list", 0 until TITLE_COUNT, IfEvent.Depth1, IfEvent.DragTarget)
+            ifSetEvents("component.clans_ranktitles:titles_list", 0 until titleCount(), IfEvent.Depth1, IfEvent.DragTarget)
             ifSetEvents(
                 "component.clans_ranktitles:tiers_list",
                 0 until tiers,
@@ -538,7 +555,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
     }
 
     private fun ProtectedAccess.editingTitle(rank: Int): Int =
-        RANK_TITLE_FIELDS[rank]?.let { player.vars[editingVarbit(rank)] } ?: 0
+        if (rank in titledRanks()) player.vars[editingVarbit(rank)] else 0
 
     private fun ProtectedAccess.setTierTitle(tier: Int, title: Int, from: Int) {
         clan() ?: return
@@ -547,12 +564,12 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         }
         val ranks = clanRanks()
         val target = ranks.getOrNull(tier) ?: return
-        if (lockedRank(target) || target !in RANK_TITLE_FIELDS || title !in 0..TITLE_COUNT) {
+        if (lockedRank(target) || target !in titledRanks() || title !in 0..titleCount()) {
             return
         }
         val displaced = editingTitle(target)
         for ((index, rank) in ranks.withIndex()) {
-            if (rank !in RANK_TITLE_FIELDS) {
+            if (rank !in titledRanks()) {
                 continue
             }
             when {
@@ -568,7 +585,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         if (clan.rankOf(player) < clan.permission(EDIT_RANK_TITLES)) {
             return
         }
-        val titles = RANK_TITLE_FIELDS.keys.associateWith { editingTitle(it) }
+        val titles = titledRanks().associateWith { editingTitle(it) }
         for ((setting, value) in clan.withTitle(titles)) {
             if ((clan.intSettings[setting] ?: 0) != value) {
                 clans.setIntSetting(clan, setting, value)
@@ -577,7 +594,9 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         openInfo()
     }
 
-    private fun Clan.permission(permission: Int): Int = permissionRank(permission)
+    private fun Clan.permission(permission: String): Int = permissionRank(permission.struct())
+
+    private fun Int.canEdit(current: Int): Boolean = this == ClanRank.OWNER || this >= current
 
     private fun Player.totalLevel(): Int =
         ServerCacheManager.getStats().values.sumOf {
@@ -590,14 +609,12 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
     private fun String.script(): Int = asRSCM(RSCMType.CLIENTSCRIPT)
 
     private companion object {
-        const val TALK_IN_CHAT = 2954
+        const val TALK_IN_CHAT = "struct.clan_permission_talk"
         const val GUESTS_LISTEN_KEY = -3
         const val WIPE_OP = 10
         const val MAX_MEMBERS = 500
         const val PERMISSION_SLOTS = 50
         const val INTEREST_BITS = 16
-        const val TITLE_COUNT = 265
-        const val MAX_WORLD = 2047
 
         fun editingVarbit(rank: Int): String = "varbit.clan_editing_ranktitle_%03d".format(rank)
     }
@@ -609,6 +626,8 @@ private const val KICK_RANK_KEY = -2
 private val PERMISSION_SETTINGS: Map<Int, Int> by lazy {
     cacheEnum("enum.clan_permission_settings").mapValues { it.value as Int }
 }
+
+internal fun String.struct(): Int = asRSCM(RSCMType.STRUCT)
 
 internal fun Clan.permissionRank(permission: Int): Int {
     val setting = PERMISSION_SETTINGS[permission] ?: return ClanRank.OWNER

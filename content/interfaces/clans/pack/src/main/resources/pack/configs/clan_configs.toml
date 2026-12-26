@@ -64,3 +64,81 @@ valueType = "INT"
 6242 = 107
 6243 = 108
 6244 = 109
+
+[[enum]]
+isServerOnly = true
+id = "enum.clan_ranktitle_settings"
+keyType = "INT"
+valueType = "INT"
+
+[enum.values]
+0 = 1
+10 = 1
+20 = 1
+30 = 2
+40 = 2
+50 = 2
+60 = 3
+70 = 3
+80 = 3
+90 = 4
+105 = 4
+110 = 4
+115 = 5
+120 = 5
+95 = 5
+96 = 102
+97 = 102
+98 = 102
+99 = 103
+101 = 103
+102 = 103
+103 = 104
+104 = 104
+124 = 104
+
+[[enum]]
+isServerOnly = true
+id = "enum.clan_ranktitle_startbits"
+keyType = "INT"
+valueType = "INT"
+
+[enum.values]
+0 = 0
+10 = 10
+20 = 20
+30 = 0
+40 = 10
+50 = 20
+60 = 0
+70 = 10
+80 = 20
+90 = 0
+105 = 10
+110 = 20
+115 = 0
+120 = 10
+95 = 20
+96 = 0
+97 = 10
+98 = 20
+99 = 0
+101 = 10
+102 = 20
+103 = 0
+104 = 10
+124 = 20
+
+[[enum]]
+isServerOnly = true
+id = "enum.clan_fixed_titles"
+keyType = "INT"
+valueType = "INT"
+
+[enum.values]
+-1 = -1
+100 = -2
+125 = -3
+126 = -4
+127 = -5
+128 = -6

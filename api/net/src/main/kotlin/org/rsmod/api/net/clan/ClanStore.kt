@@ -1,5 +1,6 @@
 package org.rsmod.api.net.clan
 
+import dev.or2.sql.OpenRuneSql
 import java.sql.Statement
 import org.rsmod.api.db.DatabaseConnection
 
@@ -147,16 +148,43 @@ internal object ClanStore {
         }
     }
 
-    fun saveClan(connection: DatabaseConnection, clan: Clan) {
-        connection
-            .prepareStatement("UPDATE clans SET name = ?, name_key = ?, resign_at = ? WHERE id = ?")
-            .use {
-                it.setString(1, clan.name)
-                it.setString(2, nameKey(clan.name))
-                it.setLong(3, clan.resignAt)
-                it.setInt(4, clan.id)
-                it.executeUpdate()
+    fun deleteResigned(connection: DatabaseConnection, now: Long, online: Set<Int>) {
+        val sql =
+            "SELECT id FROM clans WHERE resign_at BETWEEN 1 AND ? AND " +
+                "(SELECT COUNT(*) FROM clan_members WHERE clan_id = clans.id) = 1"
+        val due =
+            connection.prepareStatement(sql).use {
+                it.setLong(1, now)
+                it.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.getInt(1)) } }
             }
+        due.filter { it !in online }.forEach { deleteClan(connection, it) }
+    }
+
+    fun rename(connection: DatabaseConnection, clanId: Int, name: String): Boolean {
+        val sql =
+            "UPDATE clans SET name = ?, name_key = ? WHERE id = ? AND " +
+                "NOT EXISTS (SELECT 1 FROM clans WHERE name_key = ? AND id <> ?)"
+        return connection.prepareStatement(sql).use {
+            it.setString(1, name)
+            it.setString(2, nameKey(name))
+            it.setInt(3, clanId)
+            it.setString(4, nameKey(name))
+            it.setInt(5, clanId)
+            it.executeUpdate() == 1
+        }
+    }
+
+    fun worlds(connection: DatabaseConnection): Set<Int> =
+        connection.prepareStatement(OpenRuneSql.text("central/world/find_all_for_list.sql")).use {
+            it.executeQuery().use { rs -> buildSet { while (rs.next()) add(rs.getInt("world_id")) } }
+        }
+
+    fun saveResignation(connection: DatabaseConnection, clanId: Int, resignAt: Long) {
+        connection.prepareStatement("UPDATE clans SET resign_at = ? WHERE id = ?").use {
+            it.setLong(1, resignAt)
+            it.setInt(2, clanId)
+            it.executeUpdate()
+        }
     }
 
     fun saveSetting(connection: DatabaseConnection, clanId: Int, setting: Int, int: Int, string: String?) {

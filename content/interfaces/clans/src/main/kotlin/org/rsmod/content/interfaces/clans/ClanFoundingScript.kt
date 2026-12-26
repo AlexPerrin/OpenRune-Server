@@ -43,7 +43,7 @@ private const val FOUNDER_PLAYTIME = 25 * 60 * 100
 private const val CLAN_TAB = 1
 private const val RECRUIT_OP = 5
 private const val RECRUIT = "Recruit"
-private const val RECRUITMENT = 2951
+private const val RECRUITMENT = "struct.clan_permission_recruitment"
 private const val MAX_MEMBERS = 500
 private const val LIST_PLAYERS = "clientscript.[clientscript,clan_create_side_list_players]"
 private const val UPDATE_BUTTON_TEXT = "clientscript.[clientscript,script4447]"
@@ -415,7 +415,7 @@ class ClanFoundingScript @Inject constructor(private val clans: Clans, private v
     private fun canRecruit(player: Player): Boolean {
         val clan = clans.clanOf(player) ?: return false
         return ClanItem.Vexillum.objs.any { player.righthand.isType(it) } &&
-            clan.rankOf(player) >= clan.permissionRank(RECRUITMENT)
+            clan.rankOf(player) >= clan.permissionRank(RECRUITMENT.struct())
     }
 
     private fun refreshRecruitOp(player: Player) {
