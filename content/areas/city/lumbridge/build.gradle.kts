@@ -7,6 +7,8 @@ dependencies {
     implementation(projects.api.scriptAdvanced)
     implementation(projects.content.quest)
     implementation(projects.content.travel.mapTransports)
+    integrationImplementation(projects.api.net)
     integrationImplementation(projects.api.shops)
+    integrationImplementation(projects.content.quest)
     integrationImplementation(projects.engine.game)
 }
