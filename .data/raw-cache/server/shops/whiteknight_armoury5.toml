@@ -10,7 +10,7 @@ sellMultiplier = 1000
 buyMultiplier = 1000
 delta = 0
 
-size = 15
+size = 21
 
 protect = false
 runWeight = false
@@ -91,5 +91,35 @@ restockCycles = 100
 [[inventory.stock]]
 obj = "obj.white_longsword"
 count = 20
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_warhammer"
+count = 0
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_battleaxe"
+count = 0
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_scimitar"
+count = 0
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_claws"
+count = 0
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_2h_sword"
+count = 0
+restockCycles = 100
+
+[[inventory.stock]]
+obj = "obj.white_halberd"
+count = 0
 restockCycles = 100
 

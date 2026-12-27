@@ -1,0 +1,4 @@
+[[varp]]
+id = "varp.white_knight_kill_score"
+scope = "Perm"
+transmit = "Never"
