@@ -111,6 +111,7 @@ public object WorldLinkFrameSpecs {
         val displayName: String,
         val previousDisplayName: String?,
         val worldId: Int,
+        val worldName: String,
     )
 
     public data class CentralSocialIgnore(

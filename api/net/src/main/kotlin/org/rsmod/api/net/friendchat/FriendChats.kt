@@ -21,6 +21,7 @@ import org.rsmod.api.db.gateway.model.GameDbResult
 import org.rsmod.api.db.gateway.model.fold
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.WorldLinkFrameSpecs
+import org.rsmod.api.net.central.formatWorldName
 import org.rsmod.api.net.central.nextPrivateMessageCounter
 import org.rsmod.api.net.central.writeCentralSocialSnapshot
 import org.rsmod.api.net.rsprot.RspClient
@@ -65,7 +66,6 @@ private fun friendChatOptionRank(option: Int): Int = option + FriendChatRank.GUE
 public fun VarPlayerIntMap.friendChatKickOption(): Int = this[FRIEND_CHAT_KICK_OPTION].takeIf { it != 0 } ?: ONLY_ME_OPTION
 
 private const val CAPACITY = 500
-private const val WORLD_ID_BASE = 300
 private const val KICK_BAN_CYCLES = 6000
 private const val JOIN_CHAT_LOGIN_SCRIPT = "clientscript.[clientscript,chatchannel_login]"
 private const val CHANGES_DELAY_CYCLES = 101
@@ -522,7 +522,7 @@ constructor(
         )
 
     private fun Channel.entry(member: Player): FriendChatEntry =
-        FriendChatEntry(member.chatName, config.world, rankOf(member), worldName())
+        FriendChatEntry(member.chatName, config.world, rankOf(member), formatWorldName(config.world, config))
 
     private fun Channel.sendFull(member: Player) {
         val entries = members.map { entry(it) }
@@ -536,14 +536,9 @@ constructor(
                 member.chatName,
                 config.world,
                 rankOf(member),
-                worldName(),
+                formatWorldName(config.world, config),
             )
         receiver.client.write(UpdateFriendChatChannelSingleUser(added))
-    }
-
-    private fun worldName(): String {
-        val world = config.world
-        return "Old School ${if (world > WORLD_ID_BASE) world - WORLD_ID_BASE else world}"
     }
 
     private class Social(val friends: Set<String>, val ignores: Set<String>) {
