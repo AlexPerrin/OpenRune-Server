@@ -535,6 +535,10 @@ npc = "npc.fortis_shop_baker"
 coords = "0_26_48_24_38"
 
 [[spawn]]
+npc = "npc.fortis_shop_blacksmith"
+coords = "0_25_49_58_4"
+
+[[spawn]]
 npc = "npc.fortis_shop_farming"
 coords = "0_24_48_58_31"
 
