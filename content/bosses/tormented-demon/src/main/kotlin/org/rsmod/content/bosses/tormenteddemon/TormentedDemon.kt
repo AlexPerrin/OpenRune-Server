@@ -16,6 +16,7 @@ import org.rsmod.api.bosses.spec.ProjectileConfig
 import org.rsmod.api.combat.commons.CombatEffects
 import org.rsmod.api.combat.commons.player.finishNpcHit
 import org.rsmod.api.npc.hit.FULL_STYLE_PROTECTION
+import org.rsmod.api.npc.isAliveInWorld
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.vars.setActiveMoveSpeed
 import org.rsmod.api.player.vars.varMoveSpeed
@@ -49,8 +50,25 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
 
     private fun markFightStarted(npc: Npc) {
         if (npc.vars["varn.td_defenceless_at"] == 0) {
-            npc.vars["varn.td_defenceless_at"] = deps.mapClock.cycle + DEFENCELESS_DELAY_TICKS
+            scheduleDefenceless(npc)
         }
+    }
+
+    private fun scheduleDefenceless(npc: Npc) {
+        val uid = npc.uid
+        val defencelessAt = deps.mapClock.cycle + DEFENCELESS_DELAY_TICKS
+        npc.vars["varn.td_defenceless_at"] = defencelessAt
+        deps.worldQueues.add(DEFENCELESS_DELAY_TICKS) {
+            val current = npc.uid == uid && npc.vars["varn.td_defenceless_at"] == defencelessAt
+            if (current && npc.isAliveInWorld()) becomeDefenceless(npc)
+        }
+    }
+
+    private fun becomeDefenceless(npc: Npc) {
+        npc.vars["varn.td_defenceless"] = DEFENCELESS
+        npc.spotanim("spotanim.luc2_undead_accuracy_debuff", slot = DEFENCELESS_SPOT_SLOT)
+        defencelessModelByType[npc.id]?.let(npc::setBodyModel)
+        updateGuaranteedHit(npc)
     }
 
     override fun ScriptContext.startup() {
@@ -70,28 +88,8 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             }
         }
 
-        deps.extensionRegistry.register("td.defenceless_model") { _, npc, _, _ ->
-            defencelessModelByType[npc.id]?.let(npc::setBodyModel)
-        }
         deps.extensionRegistry.register("td.fire_bomb") { _, npc, target, _ -> fireBomb(npc, target) }
     }
-
-    private val postAttack: Effect =
-        sequence(
-            whenever(
-                varnIs("varn.td_defenceless_at", 0),
-                setVarn("varn.td_defenceless_at", Now + DEFENCELESS_DELAY_TICKS),
-            ),
-            whenever(
-                varnExpired("varn.td_defenceless_at") and varnIs("varn.td_defenceless", 0),
-                sequence(
-                    setVarn("varn.td_defenceless", 1),
-                    setVarn("varn.guaranteed_hit", 1),
-                    spotanim("spotanim.luc2_undead_accuracy_debuff", slot = DEFENCELESS_SPOT_SLOT),
-                    external("td.defenceless_model"),
-                ),
-            ),
-        )
 
     override val spec =
         boss("npc.tormented_demon_1", "npc.tormented_demon_2") {
@@ -107,7 +105,6 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
                         damage(0..MELEE_MAX_HIT).roll()
                         type(Melee)
                     }
-                    include(postAttack)
                 }
 
             val ranged =
@@ -124,7 +121,6 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
                             ),
                         hit = Effect.Hit(damage = Roll(0..RANGED_MAX_HIT), type = Ranged),
                     )
-                    include(postAttack)
                 }
 
             val magic =
@@ -141,7 +137,6 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
                             ),
                         hit = Effect.Hit(damage = Roll(0..MAGIC_MAX_HIT), type = Magic),
                     )
-                    include(postAttack)
                 }
 
             val fireBomb =
@@ -210,9 +205,10 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             }
         }
 
-        npc.vars["varn.td_defenceless"] = 0
-        npc.vars["varn.td_defenceless_at"] = deps.mapClock.cycle + DEFENCELESS_DELAY_TICKS
-        npc.resetBodyModel()
+        if (npc.vars["varn.td_defenceless"] == DEFENCELESS) {
+            npc.vars["varn.td_defenceless"] = DEFENCELESS_ENDING
+        }
+        scheduleDefenceless(npc)
         dropShield(npc)
 
         val encounter = deps.encounter(npc)
@@ -264,7 +260,7 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
     }
 
     private fun updateGuaranteedHit(npc: Npc) {
-        val guaranteed = npc.vars["varn.td_defenceless"] == 1 || npc.vars["varn.td_shield_up"] == 0
+        val guaranteed = npc.vars["varn.td_defenceless"] != 0 || npc.vars["varn.td_shield_up"] == 0
         npc.vars["varn.guaranteed_hit"] = if (guaranteed) 1 else 0
     }
 
@@ -305,6 +301,9 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         if (npc.vars["varn.td_first_hit_taken"] == 0) {
             npc.vars["varn.td_first_hit_taken"] = 1
             dropShield(npc)
+        } else if (npc.vars["varn.td_defenceless"] == DEFENCELESS_ENDING) {
+            npc.vars["varn.td_defenceless"] = 0
+            npc.resetBodyModel()
         } else if (!shieldWasUp) {
             npc.vars["varn.td_shield_up"] = 1
             npc.spotanim("spotanim.luc2_undead_demon_shield_restore_spot", slot = SHIELD_SPOT_SLOT)
@@ -366,6 +365,8 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
 
         private const val PRAYER_STALL_TICKS = 6
         private const val DEFENCELESS_DELAY_TICKS = 30
+        private const val DEFENCELESS = 1
+        private const val DEFENCELESS_ENDING = 2
         private const val DEFENCELESS_MODEL_1 = 55475
         private const val DEFENCELESS_MODEL_2 = 55474
 
