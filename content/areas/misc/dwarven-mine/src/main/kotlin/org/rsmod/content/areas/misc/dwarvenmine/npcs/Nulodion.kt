@@ -17,7 +17,7 @@ import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.shops.Shops
 import org.rsmod.api.table.McannonKitsRow
 import org.rsmod.content.other.multicannon.DwarfMulticannon
-import org.rsmod.content.quest.manager.QuestRequirements
+import org.rsmod.content.other.multicannon.hasFinishedDwarfCannon
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -40,7 +40,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
 
     private suspend fun Dialogue.mainMenu() {
         val choice =
-            if (helpedTheDwarves()) {
+            if (hasFinishedDwarfCannon(player)) {
                 choice4(
                     "I was hoping you might sell me a cannon.",
                     1,
@@ -59,13 +59,32 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
             2 -> lostCannon()
             3 -> {
                 aboutCannon()
-                mainMenu()
+                if (hasFinishedDwarfCannon(player)) otherOptions() else mainMenu()
             }
-            else -> {
-                chatPlayer(neutral, "Well, take care of yourself then.")
-                chatNpc(happy, "Indeed I will adventurer.")
-            }
+            else -> takeCare()
         }
+    }
+
+    private suspend fun Dialogue.otherOptions() {
+        when (
+            choice3(
+                "I was hoping you might sell me a cannon.",
+                1,
+                "I've lost my cannon.",
+                2,
+                "Well, take care of yourself then.",
+                3,
+            )
+        ) {
+            1 -> sellCannon()
+            2 -> lostCannon()
+            else -> takeCare()
+        }
+    }
+
+    private suspend fun Dialogue.takeCare() {
+        chatPlayer(neutral, "Well, take care of yourself then.")
+        chatNpc(happy, "Indeed I will adventurer.")
     }
 
     private suspend fun Dialogue.sellCannon() {
@@ -78,7 +97,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
         chatPlayer(neutral, "How much?")
         chatNpc(
             neutral,
-            "For the full setup, $CANNON_PRICE coins. Or I can sell you the separate parts... " +
+            "For the full setup, 750,000 coins. Or I can sell you the separate parts... " +
                 "but it'll cost extra!",
         )
         chatPlayer(shocked, "That's not cheap!")
@@ -115,9 +134,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
     private suspend fun Dialogue.buyFullSetup() {
         chatPlayer(neutral, "Okay, I'll take a cannon please.")
         val inv = access.inv
-        val payingExactly = inv.count(COINS) == CANNON_PRICE
-        val needed = if (payingExactly) CANNON_SET.size - 1 else CANNON_SET.size
-        if (inv.freeSpace() < needed) {
+        if (inv.freeSpace() < CANNON_SET.size) {
             chatNpc(
                 neutral,
                 "Okay. There are four pieces to carry, plus the mould and instruction book, so " +
@@ -126,7 +143,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
             return
         }
         if (inv.count(COINS) < CANNON_PRICE) {
-            chatNpc(neutral, "Okay, come back when you've got the $CANNON_PRICE coins.")
+            chatNpc(neutral, "Okay, come back when you've got the 750,000 coins.")
             return
         }
         chatNpc(neutral, "Okay then, but keep it quiet... This thing's top secret!")
@@ -134,8 +151,10 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
             access.mes("You don't have enough inventory space.")
             return
         }
-        mesbox(
-            "You give the cannon engineer $CANNON_PRICE coins. He gives you the four parts that " +
+        doubleobjbox(
+            COINS,
+            CANNON_SET[0],
+            "You give the cannon engineer 750,000 coins. He gives you the four parts that " +
                 "make the cannon, plus an ammo mould and an instruction manual.",
         )
         chatNpc(neutral, "There you go, you be careful with that thing.")
@@ -147,19 +166,13 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
         chatPlayer(sad, "I've lost my cannon.")
         val stage = player.cannonStage
         when {
-            stage == 0 ->
-                chatNpc(
-                    neutral,
-                    "Actually, I'm only allowed to replace cannons that were stolen in action. I'm " +
-                        "sorry, but you'll have to buy a new set.",
-                )
-            multicannon.isSetUp(player) -> {
+            stage > 0 && multicannon.isSetUp(player) -> {
                 chatNpc(neutral, "Hmmm. I think you'll find ${STILL_PARKED[stage - 1]}")
                 chatPlayer(confused, "Oh, is it still there? I thought I'd lost it.")
                 chatNpc(laugh, "Ha ha ha, what a muddle-headed numpty you are!")
                 chatPlayer(neutral, "...")
             }
-            access.inv.freeSpace() < stage ->
+            access.inv.freeSpace() < (if (stage == 0) FULL_CANNON else stage) ->
                 chatNpc(
                     neutral,
                     "That's unfortunate! But don't worry, I can sort you out if you free up " +
@@ -167,6 +180,14 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
                 )
             else -> {
                 chatNpc(neutral, "That's unfortunate! But don't worry, I can sort you out...")
+                if (stage == 0) {
+                    chatNpc(
+                        neutral,
+                        "Actually, I'm only allowed to replace cannons that were stolen in action. " +
+                            "I'm sorry, but you'll have to buy a new set.",
+                    )
+                    return
+                }
                 val parts = lostCannonParts(player).take(stage)
                 if (!access.replaceLostCannon(parts)) {
                     return
@@ -197,9 +218,6 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
         )
     }
 
-    private fun Dialogue.helpedTheDwarves(): Boolean =
-        QuestRequirements.hasCompleted(player, DWARF_CANNON)
-
     private fun ProtectedAccess.openShop() {
         shops.open(
             player = player,
@@ -212,7 +230,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
     }
 
     private companion object {
-        private const val DWARF_CANNON = "quest_dwarfcannon"
+        private const val FULL_CANNON = 4
 
         private const val SHOP_TITLE = "Multicannon parts for sale"
         private const val SHOP_INV = "inv.mcannonshop"
