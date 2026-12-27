@@ -2,6 +2,7 @@ package org.rsmod.content.bosses.tormenteddemon
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.NpcMode
 import dev.openrune.types.aconverted.SpotanimType
 import jakarta.inject.Inject
 import org.rsmod.api.bosses.dsl.*
@@ -14,6 +15,7 @@ import org.rsmod.api.bosses.spec.Condition
 import org.rsmod.api.bosses.spec.Effect
 import org.rsmod.api.bosses.spec.ProjectileConfig
 import org.rsmod.api.combat.commons.CombatEffects
+import org.rsmod.api.combat.commons.npc.queueCombatRetaliate
 import org.rsmod.api.combat.commons.player.finishNpcHit
 import org.rsmod.api.npc.hit.FULL_STYLE_PROTECTION
 import org.rsmod.api.npc.isAliveInWorld
@@ -26,6 +28,7 @@ import org.rsmod.api.script.onEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcStateEvents
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.hit.HitBuilder
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.movement.MoveSpeed
@@ -48,10 +51,33 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         )
     }
 
-    private fun markFightStarted(npc: Npc) {
-        if (npc.vars["varn.td_defenceless_at"] == 0) {
-            scheduleDefenceless(npc)
+    private fun Npc.isFighting(): Boolean =
+        mode == NpcMode.OpPlayer2 || mode == NpcMode.ApPlayer2 || mode == NpcMode.PlayerEscape
+
+    private fun startFight(npc: Npc, attacker: Player) {
+        val uid = npc.uid
+        npc.vars["varn.td_defenceless_at"] = 0
+        restoreBody(npc)
+        updateStyleImmunity(npc, null)
+        updateGuaranteedHit(npc)
+        npc.queueCombatRetaliate(attacker)
+        deps.worldQueues.add(1) {
+            if (npc.uid == uid && npc.isAliveInWorld()) openFight(npc)
         }
+    }
+
+    private fun openFight(npc: Npc) {
+        val encounter = deps.encounter(npc)
+        encounter.transitionTo(encounter.currentPhaseName, deps.mapClock.cycle)
+        encounter.nextAttackTick = deps.mapClock.cycle + FIRST_ATTACK_DELAY_TICKS
+        npc.anim("seq.luc2_undead_demon_explosion_fire")
+        scheduleDefenceless(npc)
+        dropShield(npc)
+    }
+
+    private fun restoreBody(npc: Npc) {
+        if (npc.vars["varn.td_defenceless"] and DEFENCELESS != 0) npc.resetBodyModel()
+        npc.vars["varn.td_defenceless"] = 0
     }
 
     private fun scheduleDefenceless(npc: Npc) {
@@ -205,9 +231,6 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             }
         }
 
-        if (npc.vars["varn.td_defenceless"] == DEFENCELESS) {
-            npc.vars["varn.td_defenceless"] = DEFENCELESS_ENDING
-        }
         scheduleDefenceless(npc)
         dropShield(npc)
 
@@ -254,6 +277,7 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
 
     private fun dropShield(npc: Npc) {
         npc.vars["varn.td_shield_up"] = 0
+        npc.vars["varn.td_defenceless"] = npc.vars["varn.td_defenceless"] or SHIELD_DROPPED
         npc.spotanim("spotanim.luc2_undead_demon_explosion_fire_spot", slot = SHIELD_SPOT_SLOT)
         updateStyleImmunity(npc, null)
         updateGuaranteedHit(npc)
@@ -293,24 +317,13 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
 
     private fun onDemonHit(npc: Npc, hit: HitBuilder) {
         if (!hit.isFromPlayer) return
-        markFightStarted(npc)
         val style = hit.type
         val shieldWasUp = npc.vars["varn.td_shield_up"] == 1
         val overheadStyle = overheadStyleOf(npc.vars["varn.td_overhead_style"])
 
-        if (npc.vars["varn.td_first_hit_taken"] == 0) {
-            npc.vars["varn.td_first_hit_taken"] = 1
-            dropShield(npc)
-        } else if (npc.vars["varn.td_defenceless"] == DEFENCELESS_ENDING) {
-            npc.vars["varn.td_defenceless"] = 0
-            npc.resetBodyModel()
-        } else if (!shieldWasUp) {
-            npc.vars["varn.td_shield_up"] = 1
-            npc.spotanim("spotanim.luc2_undead_demon_shield_restore_spot", slot = SHIELD_SPOT_SLOT)
-            armStyleImmunityNextTick(npc, overheadStyle)
-            updateGuaranteedHit(npc)
-        } else {
-            npc.spotanim("spotanim.luc2_undead_demon_shield_spot", slot = SHIELD_SPOT_SLOT)
+        if (npc.vars["varn.td_first_hit_taken"] != deps.mapClock.cycle) {
+            npc.vars["varn.td_first_hit_taken"] = deps.mapClock.cycle
+            onDemonAttacked(npc, hit)
         }
 
         val blockedByOverhead = shieldWasUp && overheadStyle == style
@@ -327,6 +340,25 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             }
             armStyleImmunityNextTick(npc, style)
             deps.encounter(npc).nextAttackTick = deps.mapClock.cycle + PRAYER_STALL_TICKS
+        }
+    }
+
+    private fun onDemonAttacked(npc: Npc, hit: HitBuilder) {
+        val shieldUp = npc.vars["varn.td_shield_up"] == 1
+        if (shieldUp) {
+            npc.spotanim("spotanim.luc2_undead_demon_shield_spot", slot = SHIELD_SPOT_SLOT)
+        }
+
+        val attacker = hit.sourceUid?.let { PlayerUid(it).resolve(deps.playerList) }
+        if (attacker != null && !npc.isFighting()) {
+            startFight(npc, attacker)
+        } else if (npc.vars["varn.td_defenceless"] and SHIELD_DROPPED != 0) {
+            restoreBody(npc)
+        } else if (!shieldUp) {
+            npc.vars["varn.td_shield_up"] = 1
+            npc.spotanim("spotanim.luc2_undead_demon_shield_restore_spot", slot = SHIELD_SPOT_SLOT)
+            armStyleImmunityNextTick(npc, overheadStyleOf(npc.vars["varn.td_overhead_style"]))
+            updateGuaranteedHit(npc)
         }
     }
 
@@ -363,10 +395,11 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         private const val MELEE_RANGE_TILES = 1
         private const val RETREAT_DISTANCE = 3
 
+        private const val FIRST_ATTACK_DELAY_TICKS = 6
         private const val PRAYER_STALL_TICKS = 6
         private const val DEFENCELESS_DELAY_TICKS = 30
         private const val DEFENCELESS = 1
-        private const val DEFENCELESS_ENDING = 2
+        private const val SHIELD_DROPPED = 2
         private const val DEFENCELESS_MODEL_1 = 55475
         private const val DEFENCELESS_MODEL_2 = 55474
 
