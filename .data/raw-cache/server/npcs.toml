@@ -17407,6 +17407,11 @@ inherit = "npc.poh_sawmill_opp"
 wanderRange = 0
 
 [[npc]]
+id = "npc.auburn_teoki_ranul"
+inherit = "npc.auburn_teoki_ranul"
+wanderRange = 2
+
+[[npc]]
 id = "npc.pmoon_boss_winter_storm"
 inherit = "npc.pmoon_boss_winter_storm"
 moveRestrict = "NoClip"

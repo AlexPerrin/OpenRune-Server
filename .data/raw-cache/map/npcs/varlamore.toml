@@ -171,6 +171,10 @@ npc = "npc.auburn_sawmill_operator"
 coords = "0_21_52_51_41"
 
 [[spawn]]
+npc = "npc.auburn_teoki_ranul"
+coords = "0_22_51_28_59"
+
+[[spawn]]
 npc = "npc.butterfly_ruby"
 coords = "0_21_52_20_47"
 
