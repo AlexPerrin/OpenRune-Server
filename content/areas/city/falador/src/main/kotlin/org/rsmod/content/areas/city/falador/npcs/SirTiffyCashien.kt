@@ -16,11 +16,19 @@ class SirTiffyCashien @Inject constructor(private val shops: Shops) : PluginScri
     }
 
     private suspend fun Dialogue.sirTiffy() {
-        if (hasCompletedRecruitmentDrive(player)) {
-            chatNpc(happy, "${greeting()} Jolly good show on the old training grounds thingy, what?")
-            initiateMenu()
-        } else {
-            stroller()
+        when {
+            hasCompletedSlugMenace(player) -> {
+                chatNpc(happy, "Good day Proselyte. Is there anything I can do for you?")
+                templeKnightMenu(isProselyte = true)
+            }
+            hasCompletedRecruitmentDrive(player) -> {
+                chatNpc(
+                    happy,
+                    "${greeting()} Jolly good show on the old training grounds thingy, what?",
+                )
+                templeKnightMenu(isProselyte = false)
+            }
+            else -> stroller()
         }
     }
 
@@ -35,7 +43,7 @@ class SirTiffyCashien @Inject constructor(private val shops: Shops) : PluginScri
         chatPlayer(confused, "Erm... goodbye.")
     }
 
-    private suspend fun Dialogue.initiateMenu() {
+    private suspend fun Dialogue.templeKnightMenu(isProselyte: Boolean) {
         when (
             choice5(
                 "Do you have any jobs for me yet?",
@@ -50,11 +58,16 @@ class SirTiffyCashien @Inject constructor(private val shops: Shops) : PluginScri
                 GOODBYE,
             )
         ) {
+            JOBS ->
+                if (isProselyte) {
+                    noJobsYet()
+                    templeKnightMenu(isProselyte = true)
+                }
             GAZE -> {
                 gazeOfSaradomin()
-                initiateMenu()
+                templeKnightMenu(isProselyte)
             }
-            ARMOUR -> buyArmour()
+            ARMOUR -> buyArmour(isProselyte)
             GOODBYE -> {
                 chatPlayer(happy, "Well, see you around Tiffy.")
                 chatNpc(happy, "Ta-ta for now, old bean!")
@@ -62,16 +75,27 @@ class SirTiffyCashien @Inject constructor(private val shops: Shops) : PluginScri
         }
     }
 
-    private suspend fun Dialogue.buyArmour() {
+    private suspend fun Dialogue.noJobsYet() {
+        chatNpc(sad, "Sorry old bean but we are still in the process of organising.")
+        chatNpc(
+            happy,
+            "I'm sure that we will have something for you soon, so please feel free to check back " +
+                "later. Anything else I can do for you in the meantime?",
+        )
+    }
+
+    private suspend fun Dialogue.buyArmour(isProselyte: Boolean) {
+        val rank = if (isProselyte) "Proselyte" else "Initiate"
         chatPlayer(quiz, "Can I buy some armour?")
         chatNpc(
             happy,
-            "Of course old bean. I can sell you up to Initiate level items only I'm afraid.",
+            "Of course old bean. I can sell you up to $rank level items only I'm afraid.",
         )
         shops.open(
             player = player,
-            title = "Initiate Temple Knight Armoury",
-            shopInv = "inv.templeknight_armoury1",
+            title = "$rank Temple Knight Armoury",
+            shopInv =
+                if (isProselyte) "inv.templeknight_armoury2" else "inv.templeknight_armoury1",
             buyPercentage = 50.0,
             sellPercentage = 100.0,
             changePercentage = 0.0,
@@ -136,8 +160,17 @@ class SirTiffyCashien @Inject constructor(private val shops: Shops) : PluginScri
             RECRUITMENT_DRIVE_COMPLETE,
         )
 
+    private fun hasCompletedSlugMenace(player: Player): Boolean =
+        QuestRequirements.hasReached(
+            player,
+            "quest_slugmenace",
+            "varbit.slug2_main",
+            SLUG_MENACE_COMPLETE,
+        )
+
     private companion object {
         const val RECRUITMENT_DRIVE_COMPLETE = 2
+        const val SLUG_MENACE_COMPLETE = 14
         const val JOBS = 1
         const val GAZE = 2
         const val ARMOUR = 3
