@@ -1779,9 +1779,6 @@ constructor(
             if (!brew(potion)) break
             brewed++
         }
-        if (brewed > 0) {
-            mes("The Apothecary brews you ${potion.article} ${potion.title.lowercase()}.")
-        }
         openPotions()
     }
 
