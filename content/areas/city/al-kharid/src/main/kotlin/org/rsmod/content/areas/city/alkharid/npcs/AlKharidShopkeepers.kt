@@ -67,6 +67,7 @@ class AlKharidShopkeepers @Inject constructor(private val shops: Shops) : Plugin
             access.player.openGemShop(npc)
         } else {
             chatPlayer(neutral, "No thank you.")
+            chatNpc(neutral, "Eh, suit yourself.")
         }
     }
 
