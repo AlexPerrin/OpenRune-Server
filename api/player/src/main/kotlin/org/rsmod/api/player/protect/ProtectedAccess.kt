@@ -2668,10 +2668,10 @@ public class ProtectedAccess(
         for (page in pages) {
             val (pgText, lineCount) = page
             val lineHeight = alignment.chatLineHeight(lineCount)
-            val chatanim = mesanim?.splitGetAnim(lineCount) ?: return
+            val chatanim = mesanim?.splitGetAnim(lineCount)
             chatPlayerPage(
                 text = pgText,
-                chatanim = ServerCacheManager.getAnim(chatanim),
+                chatanim = chatanim?.let { ServerCacheManager.getAnim(it) },
                 lineHeight = lineHeight,
                 title = title,
                 pauseText = constants.cm_pausebutton,
@@ -2806,12 +2806,12 @@ public class ProtectedAccess(
         for (page in pages) {
             val (pgText, lineCount) = page
             val lineHeight = alignment.chatLineHeight(lineCount)
-            val chatanim = mesanim?.splitGetAnim(lineCount) ?: return
+            val chatanim = mesanim?.splitGetAnim(lineCount)
             chatNpcNoTurnPage(
                 title = title,
                 npc = npc,
                 text = pgText,
-                chatanim = ServerCacheManager.getAnim(chatanim),
+                chatanim = chatanim?.let { ServerCacheManager.getAnim(it) },
                 lineHeight = lineHeight,
                 pauseText = constants.cm_pausebutton,
                 eventBus = context.eventBus,
