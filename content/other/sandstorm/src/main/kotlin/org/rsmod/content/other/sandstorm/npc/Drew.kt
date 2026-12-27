@@ -157,10 +157,6 @@ class Drew : PluginScript() {
                 "ground enough sandstone for " +
                 "${player.sandstormBucketsSand.formatAmount} buckets of sand.",
         )
-        chatNpc(quiz, "Would ya like to purchase some buckets of sand?")
-        if (choice2("Yes.", true, "No.", false, title = "Select an Option")) {
-            claimSand()
-        }
     }
 
     private suspend fun Dialogue.nothing() {
