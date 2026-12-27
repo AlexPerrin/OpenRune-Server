@@ -2,7 +2,6 @@ package org.rsmod.content.skills.magic.spell.teleports
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
-import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.aconverted.interf.IfButtonOp
@@ -14,6 +13,8 @@ import org.rsmod.api.combat.manager.MagicRuneManager.Companion.isFailure
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
+import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
+import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.hook.PlayerTeleportValidator
 import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.output.ChatType
@@ -54,7 +55,7 @@ constructor(
     }
 
     private fun SpellTeleport.resolveSpell(): MagicSpell? {
-        val spellObj = ServerCacheManager.getItem(spellObj.asRSCM(RSCMType.OBJ)) ?: return null
+        val spellObj = ServerCacheManager.getItem(spellObj) ?: return null
         return spells.getObjSpell(spellObj)
     }
 
@@ -167,6 +168,10 @@ constructor(
         }
         vars[Busy] = 0
         if (allowed) {
+            task.teleport.resolveSpell()?.let { spell ->
+                val cast = SkillingActionContext.SpellCast(spell.obj)
+                publish(SkillingActionCompleteEvent(player, cast))
+            }
             telejump(landingSquare(CoordGrid(task.destination), task.teleport.landingRadius))
         }
         resetAnim()
@@ -190,7 +195,7 @@ constructor(
     ): Boolean {
         val castSpell =
             if (teleport == SpellTeleport.ApeAtoll) {
-                val banana = ServerCacheManager.getItem(Banana.asRSCM(RSCMType.OBJ)) ?: return false
+                val banana = ServerCacheManager.getItem(Banana) ?: return false
                 val spellWithoutBanana = spell.copy(objReqs = spell.objReqs.withoutBananaReq())
                 if (!runes.canCastSpell(player, spellWithoutBanana)) {
                     return false
@@ -205,7 +210,16 @@ constructor(
             }
 
         if (castSpell.objReqs.isEmpty()) {
-            return runes.canCastSpell(player, castSpell)
+            val allowed = runes.canCastSpell(player, castSpell)
+            if (allowed) {
+                publish(
+                    SkillingActionCompleteEvent(
+                        player,
+                        SkillingActionContext.SpellCast(castSpell.obj),
+                    ),
+                )
+            }
+            return allowed
         }
         return !runes.attemptCast(player, castSpell).isFailure()
     }

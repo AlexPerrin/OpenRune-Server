@@ -24,12 +24,11 @@ application {
 }
 
 dependencies {
+    implementation(libs.jackson.databind)
     implementation(libs.kotlin.inline.logger)
     runtimeOnly(libs.logback.classic)
     implementation(libs.clikt)
-    implementation(libs.guice)
     implementation(libs.kotlin.coroutines.core)
-    implementation(libs.openrs2.cache)
     implementation(projects.api.cache)
     implementation(projects.api.core)
     implementation(projects.api.gameProcess)
@@ -61,8 +60,25 @@ tasks.named<JavaExec>("run") {
     workingDir = rootProject.projectDir
 }
 
+tasks.register<JavaExec>("travelReport") {
+    group = "tools"
+    description =
+        "Boots the server, writes build/reports/travel-coverage/ (travel locs nothing answers) and exits"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set(application.mainClass)
+    jvmArgs = application.applicationDefaultJvmArgs.toList()
+    workingDir = rootProject.projectDir
+    environment("OPENRUNE_TRAVEL_REPORT", "1")
+}
+
 tasks.named<ShadowJar>("shadowJar") {
     archiveFileName.set("server.jar")
     mergeServiceFiles()
     isZip64 = true
+}
+
+// `assemble` otherwise packs four ~200MB distribution archives on every build. Releases copy
+// server.jar straight out of build/libs, and `gradlew run` does not need them.
+for (archive in listOf("distZip", "distTar", "shadowDistZip", "shadowDistTar")) {
+    tasks.named(archive) { enabled = false }
 }

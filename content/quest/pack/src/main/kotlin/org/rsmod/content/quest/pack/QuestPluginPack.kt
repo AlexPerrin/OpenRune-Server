@@ -9,5 +9,9 @@ class QuestPluginPack : PluginPack() {
             DaddysHomeFurnitureTable.daddysHomeFurniture(),
             DaddysHomeCrateTable.daddysHomeCrate(),
             GlarialRestrictionsTable.restrictions(),
+            PerilousMoonsRuinsTables.parts(),
+            PerilousMoonsRuinsTables.spawns(),
+            ApothecaryPotionsTable.potions(),
+            PriestInPerilMonumentsTable.monuments(),
         )
 }

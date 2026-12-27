@@ -1,5 +1,6 @@
 plugins {
     id("base-conventions")
+    id("game-cache-test-conventions")
 }
 
 kotlin {
@@ -9,7 +10,6 @@ kotlin {
 dependencies {
     implementation(libs.kotlin.inline.logger)
     runtimeOnly(libs.logback.classic)
-    implementation(libs.guice)
     implementation(projects.api.areaChecker)
     implementation(projects.api.config)
     implementation(projects.api.hunt)
@@ -24,4 +24,5 @@ dependencies {
     implementation(projects.engine.map)
     implementation(projects.engine.routefinder)
     implementation(projects.engine.utilsBits)
+
 }

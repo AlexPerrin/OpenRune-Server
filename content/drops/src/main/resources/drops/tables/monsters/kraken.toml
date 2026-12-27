@@ -184,6 +184,7 @@ shared = "gem"
 [[main.separate_rolls]]
 numerator = 1
 denominator = 512
+boosted = true
 
 [[main.separate_rolls.entries]]
 weight = 1
@@ -215,6 +216,4 @@ count = 1
 [[tertiary]]
 numerator = 1
 denominator = 475
-obj = "obj.trail_elite_emote_exp1"
-count = 1
-clue_scroll_box = true
+clue = "elite"

@@ -24,6 +24,7 @@ import org.rsmod.api.player.righthand
 import org.rsmod.api.specials.SpecialAttackRegistry
 import org.rsmod.api.specials.SpecialAttackType
 import org.rsmod.api.specials.energy.SpecialAttackEnergy
+import org.rsmod.api.spells.attack.SpellAttackManager
 import org.rsmod.api.spells.attack.SpellAttackRegistry
 import org.rsmod.api.spells.attack.attack
 import org.rsmod.api.weapons.WeaponRegistry
@@ -43,14 +44,17 @@ constructor(
     private val manager: PlayerAttackManager,
     private val ammunition: RangedAmmoManager,
     private val spellsReg: SpellAttackRegistry,
+    private val spellManager: SpellAttackManager,
     private val attackValidateHooks: Set<NpcAttackValidateHook>,
 ) {
     suspend fun attack(access: ProtectedAccess, target: Npc, attack: CombatAttack.PlayerAttack) {
-        when (attack) {
-            is CombatAttack.Melee -> access.attackMelee(target, attack)
-            is CombatAttack.Ranged -> access.attackRanged(target, attack)
-            is CombatAttack.Spell -> access.attackMagicSpell(target, attack)
-            is CombatAttack.Staff -> access.attackMagicStaff(target, attack)
+        manager.recordingAttack(access, target, attack) {
+            when (attack) {
+                is CombatAttack.Melee -> access.attackMelee(target, attack)
+                is CombatAttack.Ranged -> access.attackRanged(target, attack)
+                is CombatAttack.Spell -> access.attackMagicSpell(target, attack)
+                is CombatAttack.Staff -> access.attackMagicStaff(target, attack)
+            }
         }
     }
 
@@ -209,17 +213,17 @@ constructor(
         val projanim = manager.spawnProjectile(player, npc, travelSpotanim, projanimType)
         val (serverDelay, clientDelay) = projanim.durations
 
+        val damage = manager.rollRangedDamage(player, npc, attack, clientDelay = clientDelay, ammo = quiverType.takeUnless { usingThrown })
+        manager.giveCombatXp(player, npc, attack, damage)
+
+        val hitAmmoObj = if (usingThrown) null else quiverType
+        manager.queueRangedHit(player, npc, hitAmmoObj, damage, clientDelay, serverDelay)
+
         if (usingThrown) {
             ammunition.useThrownWeapon(player, righthandType, npc.coords, dropDelay = serverDelay)
         } else if (quiverType != null) {
             ammunition.useQuiverAmmo(player, quiverType, npc.coords, dropDelay = serverDelay)
         }
-
-        val damage = manager.rollRangedDamage(player, npc, attack)
-        manager.giveCombatXp(player, npc, attack, damage)
-
-        val hitAmmoObj = if (usingThrown) null else quiverType
-        manager.queueRangedHit(player, npc, hitAmmoObj, damage, clientDelay, serverDelay)
 
         if (usingThrown && player.righthand == null) {
             mes("That was your last one!")
@@ -245,6 +249,7 @@ constructor(
         val spell = spellsReg[RSCM.getReverseMapping(RSCMType.OBJ, attack.spell.obj.id)]
         if (spell != null) {
             spell.attack(this, npc, attack)
+            spellManager.afterSpell(this, npc, attack)
             return
         }
 
@@ -319,7 +324,7 @@ constructor(
             return false
         }
 
-        val hasAttackOp = npc.visType.hasOp(InteractionOp.Op2.slot)
+        val hasAttackOp = npcVisType(npc).hasOp(InteractionOp.Op2.slot)
         if (!hasAttackOp) {
             mes("You can't attack this npc.")
             return false

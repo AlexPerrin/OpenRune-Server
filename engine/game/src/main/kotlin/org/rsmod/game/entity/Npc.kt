@@ -18,9 +18,11 @@ import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.game.entity.npc.OpVisibility
 import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.entity.util.EntityFaceTarget
+import org.rsmod.game.entity.util.EntityTinting
 import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.hero.HeroPoints
+import org.rsmod.game.hit.Hit
 import org.rsmod.game.hit.Hitmark
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.map.Direction
@@ -48,7 +50,7 @@ public class Npc(
     }
 
     public constructor(type: String, coords: CoordGrid) : this(
-        requireNotNull(ServerCacheManager.getNpc(type.asRSCM(RSCMType.NPC))) {
+        requireNotNull(ServerCacheManager.getNpc(type)) {
             "NPC type '$type' not found in cache"
         },
     ) {
@@ -64,6 +66,22 @@ public class Npc(
     override val heroPoints: HeroPoints = HeroPoints(type.heroCount)
 
     override val damageContributions: DamageContributions = DamageContributions()
+
+    /** The hit that took this npc to zero hitpoints. Null if something other than a hit did. */
+    public var killingHit: Hit? = null
+
+    private var hurtPlayers: MutableSet<Long>? = null
+
+    public fun hurtPlayer(player: Player) {
+        val uuid = player.uuid ?: return
+        val hurt = hurtPlayers ?: HashSet<Long>(4).also { hurtPlayers = it }
+        hurt += uuid
+    }
+
+    public fun hasHurt(player: Player): Boolean {
+        val uuid = player.uuid ?: return false
+        return hurtPlayers?.contains(uuid) == true
+    }
 
     public val vars: VarNpcIntMap = VarNpcIntMap()
     public val strVars: VarNpcStrMap = VarNpcStrMap()
@@ -97,6 +115,13 @@ public class Npc(
      * continually resetting the Npc's route.
      */
     public var movementLocked: Boolean = false
+
+    /**
+     * Whether this Npc keeps interacting (e.g. attacking) with a target standing on top of it
+     * while it routes out to the target's side, instead of holding its interaction until a random
+     * step clears the overlap.
+     */
+    public var interactsWhenUnderTarget: Boolean = false
 
     /**
      * Used for temporarily overwriting a Npc's ap-range, i.e. the distance at which it can
@@ -165,6 +190,12 @@ public class Npc(
      */
     public var combatXpMultiplier: Int = 0
 
+    /**
+     * Map clock at which combat resumes after a player interrupts this NPC in Singles Plus.
+     * The delay belongs to the current spawn and is cleared on respawn.
+     */
+    public var pvpInterruptionUntil: Int = -1
+
     public var patrolWaypointIndex: Int = 0
     public var patrolIdleCycles: Int = -1
     public var patrolPauseCycles: Int = 0
@@ -203,6 +234,7 @@ public class Npc(
         get() = type.name
 
     public var moveRestrict: MoveRestrict = type.moveRestrict
+        get() = walkMoveRestrict ?: field
 
     public val blockWalk: BlockWalk
         get() = type.blockWalk
@@ -237,6 +269,7 @@ public class Npc(
         abortRoute()
         moveSpeed = defaultMoveSpeed
         routeDestination.add(dest)
+        walkMoveRestrict = null
         arrivalAction = null
     }
 
@@ -253,21 +286,28 @@ public class Npc(
      * Walks the npc along a precomputed list of [waypoints] (e.g. the output of a pathfinder), running
      * [onArrival] once the route completes.
      */
-    public fun walk(waypoints: List<CoordGrid>, onArrival: (() -> Unit)? = null) {
+    public fun walk(
+        waypoints: List<CoordGrid>,
+        moveRestrictOverride: MoveRestrict? = null,
+        onArrival: (() -> Unit)? = null,
+    ) {
         abortRoute()
         moveSpeed = defaultMoveSpeed
         routeDestination.addAll(waypoints)
+        walkMoveRestrict = moveRestrictOverride
         arrivalAction = onArrival
     }
 
+    private var walkMoveRestrict: MoveRestrict? = null
     private var arrivalAction: (() -> Unit)? = null
 
     @InternalApi
     public fun processArrivalAction() {
-        val action = arrivalAction ?: return
         if (routeDestination.isNotEmpty()) {
             return
         }
+        walkMoveRestrict = null
+        val action = arrivalAction ?: return
         arrivalAction = null
         action()
     }
@@ -358,6 +398,9 @@ public class Npc(
         showAllOps()
         copyStats(type)
         clearHeroPoints()
+        pvpInterruptionUntil = -1
+        killingHit = null
+        hurtPlayers = null
         queueList.clear()
         vars.backing.clear()
         strVars.backing.clear()
@@ -404,8 +447,13 @@ public class Npc(
     }
 
     override fun spotanim(spot: String, delay: Int, height: Int, slot: Int) {
-        PathingEntityCommon.spotanim(this, spot.asRSCM(RSCMType.SPOTANIM), delay, height, slot)
-        infoProtocol.setSpotanim(spot.asRSCM(RSCMType.SPOTANIM), delay, height, slot)
+        spotanim(spot, delay, height, slot, loop = false)
+    }
+
+    override fun spotanim(spot: String, delay: Int, height: Int, slot: Int, loop: Boolean) {
+        val id = spot.asRSCM(RSCMType.SPOTANIM)
+        PathingEntityCommon.spotanim(this, id, delay, height, slot, loop)
+        infoProtocol.setSpotanim(id, delay, height, slot, loop)
     }
 
     public fun say(text: String) {
@@ -422,6 +470,10 @@ public class Npc(
 
     public fun showHitmark(hitmark: Hitmark) {
         infoProtocol.showHitmark(hitmark)
+    }
+
+    public fun tint(tinting: EntityTinting) {
+        infoProtocol.setTinting(tinting)
     }
 
     public fun showAllOps() {
@@ -464,9 +516,16 @@ public class Npc(
         faceSquare(target, targetWidth, targetLength)
     }
 
-    /** Pins this npc's facing toward the tile one step in [direction]. @see [lockFacing] */
+    /**
+     * Pins this npc's facing toward the tile one step in [direction]. The target square is the
+     * npc's own size, so a multi-tile npc faces the exact cardinal or ordinal angle instead of
+     * skewing towards the corner of a one-tile target.
+     *
+     * @see [lockFacing]
+     */
     public fun lockFacingDirection(direction: Direction) {
-        lockFacing(coords.translate(direction.xOff, direction.zOff))
+        val target = coords.translate(direction.xOff, direction.zOff)
+        lockFacing(target, targetWidth = size, targetLength = size)
     }
 
     public fun clearFacingLock() {
@@ -532,6 +591,15 @@ public class Npc(
 
     public fun setBodyRecolours(recolours: List<Int>) {
         infoProtocol.setBodyRecolours(recolours)
+    }
+
+    /**
+     * Replaces the current body customisation with one colour for the whole model.
+     * Call [resetBodyModel] to restore the cache appearance.
+     */
+    public fun setBodyColour(colour: Int) {
+        require(colour in 0..65534) { "Invalid NPC body colour: $colour" }
+        infoProtocol.setBodyColour(colour)
     }
 
     public fun resetBodyModel() {
@@ -637,6 +705,12 @@ public class Npc(
     public fun isType(type: String): Boolean = this.type.isType(type)
 
     public fun isVisType(type: String): Boolean = this.visType.isType(type)
+
+    public val gameval: String
+        get() = type.gameval
+
+    public val visGameval: String
+        get() = visType.gameval
 
     /**
      * Returns the headbar associated with [headbar] param for the **current** npc [visType].

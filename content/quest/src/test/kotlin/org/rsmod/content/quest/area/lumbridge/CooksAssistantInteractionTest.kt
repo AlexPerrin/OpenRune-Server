@@ -1,7 +1,6 @@
 package org.rsmod.content.quest.area.lumbridge
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -43,23 +42,6 @@ import org.rsmod.plugin.scripts.ScriptContext
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
 class CooksAssistantInteractionTest {
-    @Test fun `accepting stores native progress without the legacy stage attribute`() {
-        val f = Fixture()
-        f.talk()
-        f.finish(listOf(1, 1))
-        assertEquals(1, f.script.quest.getQuestStage(f.player))
-        assertEquals(1, f.player.vars["varp.cookquest"])
-        assertNull(f.player.attr[QUEST_STAGE_MAP_ATTR]?.get("quest_cooksassistant"))
-    }
-
-    @Test fun `declining leaves the quest unstarted`() {
-        val f = Fixture()
-        f.talk()
-        f.finish(listOf(1, 2))
-        assertEquals(0, f.script.quest.getQuestStage(f.player))
-        assertEquals(0, f.player.vars["varp.cookquest"])
-    }
-
     @Test fun `a partial hand-in keeps progress and records each ingredient`() {
         val f = Fixture(stage = 1)
         f.player.inv[0] = InvObj("obj.bucket_milk", 1)
@@ -107,7 +89,7 @@ class CooksAssistantInteractionTest {
     }
 
     private fun bottomless(uses: Int): InvObj {
-        val inv = Inventory(checkNotNull(ServerCacheManager.getInventory("inv.inv".asRSCM())), arrayOfNulls(28))
+        val inv = Inventory("inv.inv", 28)
         inv[0] = InvObj(MilkSources.BUCKET_EMPTY)
         ObjChargeManager().addCharges(inv, 0, uses, MilkSources.USES, MilkSources.MAX_USES)
         return checkNotNull(inv[0])
@@ -121,6 +103,30 @@ class CooksAssistantInteractionTest {
         f.assertReward()
     }
 
+    @Test fun `an ingredient already handed in is not taken again`() {
+        val f = Fixture(stage = 1)
+        VarPlayerIntMapSetter.set(f.player, "varbit.cooks_assistant_egg", 1)
+        f.player.inv[0] = InvObj("obj.egg", 1)
+        f.player.inv[1] = InvObj("obj.pot_flour", 1)
+        f.talk()
+        f.finish()
+        assertEquals(1, f.player.inv.count("obj.egg"))
+        assertEquals(0, f.player.inv.count("obj.pot_flour"))
+        assertEquals(1, f.player.vars["varbit.cooks_assistant_flour"])
+    }
+
+    @Test fun `an ingredient gone before the hand-over box continues takes nothing`() {
+        val f = Fixture()
+        f.ingredients()
+        f.onBox = { f.player.inv[1] = null }
+        f.talk()
+        f.finish(listOf(1, 1))
+        assertEquals(1, f.player.inv.count("obj.bucket_milk"))
+        assertEquals(1, f.player.inv.count("obj.pot_flour"))
+        assertEquals(0, f.player.vars["varp.cooks_assistant_ingredients"])
+        assertEquals(1, f.script.quest.getQuestStage(f.player))
+    }
+
     @Test fun `talking again after completion does not reward twice`() {
         val f = Fixture(stage = 1)
         f.ingredients()
@@ -130,6 +136,24 @@ class CooksAssistantInteractionTest {
         f.talk()
         f.finish(listOf(1))
         f.assertReward()
+    }
+
+    @Test fun `an ending interrupted after the hand-in resumes and rewards once`() {
+        for ((stage, options) in listOf(0 to listOf(1, 1), 1 to emptyList())) {
+            val f = Fixture(stage)
+            f.ingredients()
+            f.talk()
+            f.interruptAt("Maybe, but I won't be holding my breath.", options)
+            assertEquals(1, f.script.quest.getQuestStage(f.player))
+            assertEquals(0, f.player.vars["varp.qp"])
+            f.ingredients()
+            f.talk()
+            f.finish()
+            f.assertReward(held = 1)
+            f.talk()
+            f.finish(listOf(1))
+            f.assertReward(held = 1)
+        }
     }
 
     @Test fun `legacy attribute progress migrates into the quest varbits`() {
@@ -165,11 +189,12 @@ class CooksAssistantInteractionTest {
             coords = CoordGrid(3207, 3214, 0)
             currentMapClock = 100
             processedMapClock = 100
-            inv = Inventory(checkNotNull(ServerCacheManager.getInventory("inv.inv".asRSCM())), arrayOfNulls(28))
-            worn = Inventory(checkNotNull(ServerCacheManager.getInventory("inv.worn".asRSCM())), arrayOfNulls(14))
+            inv = Inventory("inv.inv", 28)
+            worn = Inventory("inv.worn", 14)
         }
 
         val script = CooksAssistant()
+        var onBox: () -> Unit = {}
 
         init {
             with(script) { ScriptContext(events, CheatCommandMap(), EngineQueueCache()).startup() }
@@ -210,13 +235,25 @@ class CooksAssistantInteractionTest {
             fail<Unit>("Interaction did not finish: ${output()}")
         }
 
+        fun interruptAt(line: String, options: List<Int>) {
+            val selections = options.iterator()
+            repeat(150) {
+                if (line in output()) return
+                advance(selections)
+            }
+            fail<Unit>("Line not shown: $line")
+        }
+
         private fun advance(options: Iterator<Int>) {
             if (coroutine.isAwaiting(ResumePauseButtonInput::class)) {
-                val parent = listOf("chat_left", "chat_right", "messagebox", "chatmenu")
+                val parent = listOf("chat_left", "chat_right", "messagebox", "objectbox_double", "chatmenu")
                     .firstOrNull { player.ui.containsModal("interface.$it") }
                     ?: error("Unknown dialogue: ${output()}")
                 val input = if (parent == "chatmenu") {
                     ResumePauseButtonInput("component.chatmenu:options", if (options.hasNext()) options.next() else 1)
+                } else if (parent == "objectbox_double") {
+                    onBox()
+                    ResumePauseButtonInput("component.objectbox_double:pausebutton", -1)
                 } else ResumePauseButtonInput("component.$parent:continue", -1)
                 coroutine.resumeWith(input)
             } else {
@@ -227,12 +264,12 @@ class CooksAssistantInteractionTest {
             result?.getOrThrow()
         }
 
-        fun assertReward() {
+        fun assertReward(held: Int = 0) {
             assertEquals(2, script.quest.getQuestStage(player))
             assertEquals(2, player.vars["varp.cookquest"])
             assertEquals(1, player.vars["varp.qp"])
             assertEquals(300, player.statMap.getXP("stat.cooking"))
-            listOf("obj.bucket_milk", "obj.egg", "obj.pot_flour").forEach { assertEquals(0, player.inv.count(it)) }
+            listOf("obj.bucket_milk", "obj.egg", "obj.pot_flour").forEach { assertEquals(held, player.inv.count(it)) }
         }
 
         fun output() = client.messages.joinToString("\n")

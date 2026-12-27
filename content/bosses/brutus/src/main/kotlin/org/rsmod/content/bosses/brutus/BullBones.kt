@@ -1,8 +1,6 @@
 package org.rsmod.content.bosses.brutus
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.boolVarBit
@@ -17,7 +15,7 @@ class BullBones @Inject constructor(private val objRepo: ObjRepository) : Plugin
     private var Player.skipBuryWarning by boolVarBit("varbit.giant_bone_bury_warning_disable")
 
     override fun ScriptContext.startup() {
-        val bones = checkNotNull(ServerCacheManager.getItem(BONES.asRSCM(RSCMType.OBJ)))
+        val bones = checkNotNull(ServerCacheManager.getItem(BONES))
         onOpObj3(bones) { bury(it.obj) }
     }
 
@@ -51,7 +49,7 @@ class BullBones @Inject constructor(private val objRepo: ObjRepository) : Plugin
 
     private companion object {
         const val BONES = "obj.bull_bones"
-        const val BURY_SYNTH = "synth.bull_bones_bury"
+        const val BURY_SYNTH = "synth.bones_down"
         const val PRAYER_XP = 40.0
         const val YES = 1
         const val YES_ALWAYS = 2

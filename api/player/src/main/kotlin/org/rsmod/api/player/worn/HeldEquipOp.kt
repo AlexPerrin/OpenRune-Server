@@ -11,7 +11,9 @@ import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
 import org.rsmod.api.invtx.swap
 import org.rsmod.api.invtx.transfer
+import org.rsmod.api.player.events.PlayerWornEvents
 import org.rsmod.api.player.events.interact.HeldEquipEvents
+import org.rsmod.api.player.hook.HeldEquipValidateHook
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.utils.format.addArticle
@@ -23,7 +25,12 @@ import org.rsmod.game.type.getInvObj
 import org.rsmod.objtx.TransactionResult
 import org.rsmod.objtx.isErr
 
-public class HeldEquipOp @Inject constructor(private val eventBus: EventBus) {
+public class HeldEquipOp
+@Inject
+constructor(
+    private val eventBus: EventBus,
+    private val hooks: Set<@JvmSuppressWildcards HeldEquipValidateHook>,
+) {
     public fun equip(player: Player, invSlot: Int, inventory: Inventory): HeldEquipResult {
         val obj = inventory[invSlot] ?: return HeldEquipResult.Fail.InvalidObj
         val objType = getInvObj(obj)
@@ -38,11 +45,10 @@ public class HeldEquipOp @Inject constructor(private val eventBus: EventBus) {
             // Cache objs to publish as events after successful transaction.
             val unequipObjs =
                 allWearpos.associateWith { pos ->
-                    into[pos.slot]?.let { id ->
-                        ServerCacheManager.getItems().values.firstOrNull { it.id == id.id }
-                    }
+                    into[pos.slot]?.let { obj -> ServerCacheManager.getItem(obj.id) }
                 }
             val unequipPrimary = into[primaryWearpos.slot] != null
+            var equippedCount = 0
 
             val transaction =
                 player.invTransaction(inventory, into) {
@@ -56,6 +62,7 @@ public class HeldEquipOp @Inject constructor(private val eventBus: EventBus) {
                         transform = true,
                         mergeStacks = true,
                     )
+                    equippedCount = checkNotNull(worn.image[primaryWearpos.slot]).count
                     for (unequip in unequipWearpos) {
                         val wornObj = into[unequip.slot] ?: continue
                         transfer(
@@ -97,14 +104,19 @@ public class HeldEquipOp @Inject constructor(private val eventBus: EventBus) {
                 }
             }
 
+            // A merge keeps the old stack in addition to the quantity transferred by the swap.
+            val mergedPrimary = equippedCount > (equipTransaction as TransactionResult.Ok).completed
             for ((wearpos, type) in unequipObjs) {
                 val unequipType = type ?: continue
+                if (wearpos == primaryWearpos && mergedPrimary) continue
                 val unequip = HeldEquipEvents.Unequip(player, wearpos, unequipType)
                 eventBus.publish(unequip)
+                eventBus.publishIfHeard { PlayerWornEvents.Unequip(player, unequipType, wearpos) }
             }
 
             val equip = HeldEquipEvents.Equip(player, invSlot, primaryWearpos, objType)
             eventBus.publish(equip)
+            eventBus.publishIfHeard { PlayerWornEvents.Equip(player, objType, primaryWearpos) }
 
             player.rebuildAppearance()
         }
@@ -113,8 +125,12 @@ public class HeldEquipOp @Inject constructor(private val eventBus: EventBus) {
     }
 
     private fun equip(player: Player, type: ItemServerType): HeldEquipResult {
+        for (hook in hooks) {
+            val refusal = hook.validate(player, type) ?: continue
+            return HeldEquipResult.Fail.Prevented(refusal)
+        }
         val statRequirements =
-            type.statRequirements().filter { player.statBase(RSCM.getReverseMapping(RSCMType.STAT,it.stat.id)) < it.level }
+            type.statRequirements().filter { player.statBase(RSCM.getReverseMapping(RSCMType.STAT, it.stat.id)) < it.level }
         if (statRequirements.isNotEmpty()) {
             val messages = type.toMessages(statRequirements)
             return HeldEquipResult.Fail.StatRequirements(messages)

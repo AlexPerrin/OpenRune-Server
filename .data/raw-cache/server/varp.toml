@@ -261,7 +261,7 @@ transmit = "Never"
 [[varp]]
 isServerOnly = true
 id = "varp.ecto_grinder_recipe"
-scope = "Temp"
+scope = "Perm"
 transmit = "Never"
 
 [[varp]]
@@ -872,6 +872,18 @@ transmit = "Never"
 
 [[varp]]
 isServerOnly = true
+id = "varp.gauntlet_best_time"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.gauntlet_best_time_hm"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
 id = "varp.gauntlet_reward_tier"
 scope = "Perm"
 transmit = "Never"
@@ -897,19 +909,13 @@ transmit = "Never"
 [[varp]]
 isServerOnly = true
 id = "varp.aggression_tolerance_start"
-scope = "Temp"
+scope = "Perm"
 transmit = "Never"
 
 [[varp]]
 isServerOnly = true
 id = "varp.aggression_tolerance_anchor"
-scope = "Temp"
-transmit = "Never"
-
-[[varp]]
-isServerOnly = true
-id = "varp.aggression_tolerance_seen"
-scope = "Temp"
+scope = "Perm"
 transmit = "Never"
 
 [[varp]]
@@ -921,5 +927,41 @@ transmit = "Never"
 [[varp]]
 isServerOnly = true
 id = "varp.brutus_best_time"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.mcannon_ornament"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.pmoon_unique_mask"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.burn_stacks"
+scope = "Temp"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.frostweaver_pending"
+scope = "Temp"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.slayer_superior_rate_multiplier"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.clue_drop_rate_percent"
 scope = "Perm"
 transmit = "Never"

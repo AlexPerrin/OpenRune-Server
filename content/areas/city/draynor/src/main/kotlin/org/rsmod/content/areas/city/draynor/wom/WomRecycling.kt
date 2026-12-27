@@ -2,8 +2,6 @@ package org.rsmod.content.areas.city.draynor.wom
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.aconverted.interf.IfButtonOp
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -87,7 +85,7 @@ class WomRecycling : PluginScript() {
     companion object {
         private const val ALL_TAB = 0
         private const val LIST_COMPONENTS = 2047
-        private const val REMOVE_SYNTH = "synth.wom_recycle_remove"
+        private const val REMOVE_SYNTH = "synth.wall_crushed"
         private const val OPEN_SYNTH = "synth.pillory_success"
         private val QUEST_ENUMS = listOf("enum.wom_recycling_free_quests", "enum.wom_recycling_members_quests")
 
@@ -106,7 +104,7 @@ class WomRecycling : PluginScript() {
         }
 
         private fun tabs(): Map<Int, Int> {
-            val root = ServerCacheManager.getEnum("enum.wom_recycling_tabs".asRSCM(RSCMType.ENUM))
+            val root = ServerCacheManager.getEnum("enum.wom_recycling_tabs")
             return root?.values?.mapValues { (it.value as Number).toInt() } ?: emptyMap()
         }
 
@@ -126,7 +124,7 @@ class WomRecycling : PluginScript() {
 
         private fun questRowFor(group: Int): Int? =
             QUEST_ENUMS.firstNotNullOfOrNull { questEnum ->
-                ServerCacheManager.getEnum(questEnum.asRSCM(RSCMType.ENUM))
+                ServerCacheManager.getEnum(questEnum)
                     ?.values
                     ?.get(group)
                     ?.let { (it as Number).toInt() }

@@ -1,8 +1,6 @@
 package org.rsmod.api.instances
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcServerType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -20,7 +18,7 @@ import org.rsmod.api.instances.region.enterCoord
 import org.rsmod.api.instances.region.localCoord
 import org.rsmod.api.instances.timer.InstanceKillTimer
 import org.rsmod.api.instances.timer.InstanceTiming
-import org.rsmod.api.invtx.invAdd
+import org.rsmod.api.invtx.canAffordFee
 import org.rsmod.api.invtx.invTakeFee
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
@@ -60,7 +58,7 @@ constructor(
 
     // Keyed by slot, not uid: `changeType`/transmog reassigns an npc's uid, which would
     // otherwise orphan this entry under the pre-transmog uid for the rest of the npc's life.
-    private val npcInstanceIndex = HashMap<Int, InstanceId>()
+    private val npcInstanceIndex = HashMap<Int, Pair<Npc, InstanceId>>()
 
     public sealed interface Result {
         public data class Created(val session: InstanceSession, val enter: CoordGrid) : Result
@@ -83,7 +81,7 @@ constructor(
             return Result.Failed("You already have an active instance.")
         }
 
-        if (spec.fee > 0 && !owner.invTakeFee(spec.fee)) {
+        if (spec.fee > 0 && !owner.canAffordFee(spec.fee, spec.feeFromBank)) {
             return Result.Failed("You need ${spec.fee} coins to create this instance.")
         }
 
@@ -95,8 +93,13 @@ constructor(
         val region = regionRepo.add(placement.regionTemplate)
         if (region == null) {
             areaResolver.release(spec.area, placement)
-            if (spec.fee > 0) owner.invAdd(owner.inv, "obj.coins", spec.fee)
             return Result.Failed("No instance space available, try again shortly.")
+        }
+
+        if (spec.fee > 0) {
+            check(owner.invTakeFee(spec.fee, spec.feeFromBank)) {
+                "Instance fee affordable but not taken: fee=${spec.fee}, player=$ownerId"
+            }
         }
 
         val instanceId = allocateId()
@@ -113,6 +116,9 @@ constructor(
         sessions[instanceId] = session
         regions[instanceId] = region
         registerRegion(instanceId, region.uid)
+        // The owner flags no zone activity until they arrive, so the inactive-region sweep run by
+        // the next region allocation would otherwise delete this one before they get there.
+        regionRepo.protect(region)
         ownerIndex[ownerId] = instanceId
 
         startSession(session, currentTick)
@@ -213,15 +219,21 @@ constructor(
 
     public fun sessionForId(id: InstanceId): InstanceSession? = sessions[id]
 
+    public fun exitFor(player: Player): CoordGrid? =
+        sessionForPlayer(player)?.placement?.exitCoord?.takeUnless { it == CoordGrid.ZERO }
+
     public fun sessionForRegion(regionId: Int): InstanceSession? =
         regionToInstance[regionId]?.let(sessions::get)
 
     public fun contributionsFor(id: InstanceId): DamageContributions? =
         sessionForId(id)?.damageContributions
 
-    public fun instanceForNpc(npc: Npc): InstanceId? = npcInstanceIndex[npc.slotId]
+    public fun instanceForNpc(npc: Npc): InstanceId? =
+        npcInstanceIndex[npc.slotId]?.takeIf { it.first === npc }?.second
 
     public fun npcsForInstance(id: InstanceId): List<Npc> = spawnedNpcs[id] ?: emptyList()
+
+    public fun regionOf(session: InstanceSession): Region? = regions[session.id]
 
     public fun resolveCoord(session: InstanceSession, coord: CoordGrid): CoordGrid? {
         val region = regions[session.id] ?: return null
@@ -240,12 +252,25 @@ constructor(
         indexNpc(instanceId, npc)
     }
 
+    public fun detachNpc(npc: Npc) {
+        if (!npc.isSlotAssigned) return
+        val (_, instanceId) = npcInstanceIndex[npc.slotId]?.takeIf { it.first === npc } ?: return
+        npcInstanceIndex.remove(npc.slotId)
+        spawnedNpcs[instanceId]?.remove(npc)
+    }
+
     public fun registerSessionNpc(player: Player, npc: Npc): Boolean {
         val instanceId =
             player.currentInstanceId() ?: playerIndex[player.playerId()] ?: return false
         attachNpc(instanceId, npc)
         sessionForId(instanceId)?.let { startBossKillTimer(it, npc, worldClock.cycle) }
         return true
+    }
+
+    /** Restarts the kill timer for a boss already attached to its instance, e.g. on waking it. */
+    public fun startBossFight(npc: Npc) {
+        val session = instanceForNpc(npc)?.let(::sessionForId) ?: return
+        startBossKillTimer(session, npc, worldClock.cycle)
     }
 
     public fun canSpawnBosses(player: Player): Boolean {
@@ -301,7 +326,7 @@ constructor(
             ownerIndex.remove(playerId)
             return
         }
-        if (playerId in session.occupants) {
+        if (session.hasCompletedEntry) {
             return
         }
         destroy(session)
@@ -343,7 +368,7 @@ constructor(
         }
         val placement = session.placement
         for (entry in placement.npcSpawns) {
-            val type = ServerCacheManager.getNpc(entry.npcType.asRSCM(RSCMType.NPC)) ?: continue
+            val type = ServerCacheManager.getNpc(entry.npcType) ?: continue
             val npc = Npc(type, session.localCoord(region, entry.coord))
             npc.mode = type.defaultMode
             npcRepo.add(npc, Int.MAX_VALUE)
@@ -360,6 +385,11 @@ constructor(
             is InstanceAccess.Code -> code != null && code == access.value
         }
 
+    public fun end(session: InstanceSession) {
+        require(session.isServerOwned) { "Instance is not server-owned: ${session.id}" }
+        destroy(session)
+    }
+
     public fun leave(player: Player, session: InstanceSession, currentTick: Int): CoordGrid {
         removeOccupant(player, session, currentTick)
         return session.placement.exitCoord
@@ -370,7 +400,9 @@ constructor(
         if (session != null) {
             val exit = session.placement.exitCoord
             removeOccupant(player, session, currentTick)
-            player.attr[InstanceAttributes.LOGIN_EXIT_COORD] = exit.packed
+            if (exit != CoordGrid.ZERO) {
+                player.attr[InstanceAttributes.LOGIN_EXIT_COORD] = exit.packed
+            }
             return
         }
         cancelPendingEntry(player, currentTick)
@@ -634,7 +666,7 @@ constructor(
             regionToInstance.remove(regionId, session.id)
         }
         val region = regions.remove(session.id)
-        if (session.isServerOwned && region != null) {
+        if (region != null) {
             regionRepo.unprotect(region)
         }
         ownerIndex.remove(session.owner)
@@ -745,7 +777,7 @@ constructor(
 
     private fun indexNpc(instanceId: InstanceId, npc: Npc) {
         if (!npc.isSlotAssigned) return
-        npcInstanceIndex[npc.slotId] = instanceId
+        npcInstanceIndex[npc.slotId] = npc to instanceId
     }
 
     private fun untagAndDelete(npc: Npc) {

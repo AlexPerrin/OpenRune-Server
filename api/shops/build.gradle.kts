@@ -1,6 +1,7 @@
 plugins {
     id("base-conventions")
-
+    id("game-cache-test-conventions")
+    id("integration-test-suite")
 }
 
 kotlin {
@@ -11,7 +12,6 @@ dependencies {
     implementation(libs.kotlin.inline.logger)
     runtimeOnly(libs.logback.classic)
     implementation(libs.fastutil)
-    implementation(libs.guice)
     implementation(projects.api.cache)
     implementation(projects.api.config)
     implementation(projects.api.gameProcess)
@@ -21,10 +21,12 @@ dependencies {
     implementation(projects.api.playerOutput)
     implementation(projects.api.script)
 
-
     implementation(projects.api.utils.utilsFormat)
     implementation(projects.engine.events)
     implementation(projects.engine.game)
     implementation(projects.engine.objtx)
     implementation(projects.engine.plugin)
+
+    testImplementation(projects.api.invStorage)
+    testImplementation(projects.engine.annotations)
 }

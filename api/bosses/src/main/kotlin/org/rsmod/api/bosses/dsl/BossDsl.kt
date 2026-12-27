@@ -1,8 +1,10 @@
 package org.rsmod.api.bosses.dsl
 
+import dev.openrune.types.HitmarkTypeGroup
 import dev.openrune.types.NpcMode
 import org.rsmod.api.bosses.spec.*
 import org.rsmod.api.bosses.validation.SpecValidator
+import org.rsmod.api.config.refs.done.hitmark_groups
 import org.rsmod.api.player.output.CamShakeAxis
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -27,9 +29,31 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
     private val hitReactions = mutableListOf<HitReaction>()
     private val incomingRules = mutableListOf<IncomingRule>()
     private val timers = mutableListOf<TimerSpec>()
+    private var personalHp: PersonalHpSpec? = null
+    private var ambient = false
 
     fun stats(attackRate: Int = 4) {
         stats = BossStats(attackRate)
+    }
+
+    /**
+     * Runs the spec every tick from the npc's spawn instead of from its AI turn, with no player
+     * target: phases, timers and attacks advance whether or not anyone is near. The npc never
+     * targets or retaliates. Abilities, timers and phase entries run without a current target,
+     * so anything aimed at one must sit inside an `onEach(...)`; validation rejects the rest.
+     */
+    fun ambient() {
+        ambient = true
+    }
+
+    /** See [PersonalHpSpec]. */
+    fun personalHp(
+        maxHitpoints: Int,
+        hpVarbit: String? = null,
+        onDeath: AbilityRef? = null,
+        headbar: String? = null,
+    ) {
+        personalHp = PersonalHpSpec(maxHitpoints, hpVarbit, onDeath?.name, headbar)
     }
 
     fun ability(name: String, block: AbilityBuilder.() -> Unit): AbilityRef {
@@ -52,6 +76,7 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
         nextPhase: String? = null,
         idleAnim: String? = null,
         attackRate: Int? = null,
+        keepFacingLock: Boolean = false,
         block: PhaseBuilder.() -> Unit,
     ): PhaseRef {
         val builder = PhaseBuilder(name).apply(block)
@@ -69,6 +94,7 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
                 selector = builder.selector,
                 forceAbilities = builder.forceAbilities,
                 timers = builder.timers,
+                keepFacingLock = keepFacingLock,
             )
         return PhaseRef(name)
     }
@@ -111,6 +137,8 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
                 incomingRules,
                 abilityAttackDelays,
                 timers,
+                personalHp,
+                ambient,
             )
         val errors = SpecValidator.validate(spec)
         if (errors.isNotEmpty()) {
@@ -136,13 +164,22 @@ class HitBuilder internal constructor() {
     private var spotanimHeight: Int = 0
     private var spotanimDelay: Int? = null
     private var spotanimUnlessPraying: Boolean = false
+    private var spotanimOnAccuracy: Boolean = false
+    private var spotanimSoundSynth: String? = null
+    private var spotanimSoundRadius: Int = 1
     private var penetrationPercent: Int = 0
     private var penetrationWhen: Condition? = null
     private var hazardHit: Boolean = false
+    private var resolveOnImpactFlag: Boolean = false
+    private var reactOnLandingFlag: Boolean = false
+    private var reactFlag: Boolean = true
     private var missSpot: String? = null
+    private var missSpotHeight: Int? = null
+    private var missSoundSynth: String? = null
     private var onHitEffect: Effect? = null
     private var onHitEvenOnMiss: Boolean = false
     private var lifestealPercent: Int = 0
+    private var lifestealSplat: Boolean = false
 
     fun damage(expr: DamageExpr) {
         damageExpr = expr
@@ -158,13 +195,26 @@ class HitBuilder internal constructor() {
     /**
      * Plays [spot] on the resolved target(s) when the hit lands, e.g. a magic impact graphic. By
      * default only on a non-zero hit; with [unlessPraying], whenever the target isn't praying
-     * against this hit's type.
+     * against this hit's type; with [onAccuracy], whenever the accuracy roll passes, even on a 0.
      */
-    fun spotanim(spot: String, height: Int = 0, delay: Int? = null, unlessPraying: Boolean = false) {
+    fun spotanim(
+        spot: String,
+        height: Int = 0,
+        delay: Int? = null,
+        unlessPraying: Boolean = false,
+        onAccuracy: Boolean = false,
+    ) {
         spotanimSpot = spot
         spotanimHeight = height
         spotanimDelay = delay
         spotanimUnlessPraying = unlessPraying
+        spotanimOnAccuracy = onAccuracy
+    }
+
+    /** Plays [synth] to everyone within [radius] of the target, together with [spotanim]. */
+    fun spotanimSound(synth: String, radius: Int = 1) {
+        spotanimSoundSynth = synth
+        spotanimSoundRadius = radius
     }
 
     /** Percentage (0-100) of a protection prayer's block this hit ignores, optionally only [whenever]. */
@@ -178,8 +228,26 @@ class HitBuilder internal constructor() {
         hazardHit = true
     }
 
-    fun missSpotanim(spot: String) {
+    fun resolveOnImpact() {
+        resolveOnImpactFlag = true
+    }
+
+    fun reactOnLanding() {
+        reactOnLandingFlag = true
+    }
+
+    /**
+     * Plays [spot] when the hit rolls 0, or with `onAccuracy` when the accuracy roll fails;
+     * [height] defaults to the hit spotanim's height.
+     */
+    fun missSpotanim(spot: String, height: Int? = null) {
         missSpot = spot
+        missSpotHeight = height
+    }
+
+    /** Plays [synth] to the target under the same condition as [missSpotanim]. */
+    fun missSound(synth: String) {
+        missSoundSynth = synth
     }
 
     fun onHit(effect: Effect, evenOnMiss: Boolean = false) {
@@ -187,8 +255,13 @@ class HitBuilder internal constructor() {
         onHitEvenOnMiss = evenOnMiss
     }
 
-    fun lifesteal(percent: Int) {
+    fun lifesteal(percent: Int, showHitsplat: Boolean = false) {
         lifestealPercent = percent
+        lifestealSplat = showHitsplat
+    }
+
+    fun noReaction() {
+        reactFlag = false
     }
 
     internal fun commitDamage(expr: DamageExpr) {
@@ -209,12 +282,21 @@ class HitBuilder internal constructor() {
             spotanimDelay = spotanimDelay,
             penetration = penetrationPercent,
             missSpotanim = missSpot,
+            missSpotanimHeight = missSpotHeight,
+            missSound = missSoundSynth,
             onHit = onHitEffect,
             onHitEvenOnMiss = onHitEvenOnMiss,
             lifesteal = lifestealPercent,
+            lifestealHitsplat = lifestealSplat,
             spotanimUnlessPraying = spotanimUnlessPraying,
+            spotanimOnAccuracy = spotanimOnAccuracy,
+            spotanimSound = spotanimSoundSynth,
+            spotanimSoundRadius = spotanimSoundRadius,
             penetrationWhen = penetrationWhen,
             hazard = hazardHit,
+            resolveOnImpact = resolveOnImpactFlag,
+            reactOnLanding = reactOnLandingFlag,
+            react = reactFlag,
         )
 }
 
@@ -263,16 +345,22 @@ class AbilityBuilder {
     }
 
     /** Plays [spot] on the caster (the boss npc itself), not on the target. */
-    fun spotanim(spot: String, height: Int = 0, delay: Int = 0, slot: Int = 0) {
-        effects += Effect.Spotanim(spot, height, delay, slot)
+    fun spotanim(
+        spot: String,
+        height: Int = 0,
+        delay: Int = 0,
+        slot: Int = 0,
+        target: TargetExpr? = null,
+    ) {
+        effects += Effect.Spotanim(spot, height, delay, slot, target)
     }
 
     fun say(text: String) {
         effects += Effect.Say(text)
     }
 
-    fun sound(synth: String, radius: Int = 10) {
-        effects += Effect.Sound(synth, radius)
+    fun sound(synth: String, radius: Int = 10, loops: Int = 1) {
+        effects += Effect.Sound(synth, radius, loops = loops)
     }
 
     fun soundTo(synth: String, target: TargetExpr = TargetExpr.CurrentTarget, loops: Int = 1, delay: Int = 0) {
@@ -379,6 +467,14 @@ class AbilityBuilder {
         effects += Effect.Poison(damage, odds.chance, odds.outOf)
     }
 
+    fun venom(chance: Int = 1, outOf: Int = 1) {
+        effects += Effect.Venom(chance, outOf)
+    }
+
+    fun venom(odds: Odds) {
+        effects += Effect.Venom(odds.chance, odds.outOf)
+    }
+
     fun freeze(ticks: Int, chance: Int = 1, outOf: Int = 1) {
         effects += Effect.Freeze(ticks, chance, outOf)
     }
@@ -442,6 +538,9 @@ class AbilityBuilder {
         onImpact: Effect? = null,
         from: TargetExpr.Single? = null,
         impactRounding: ImpactRounding = ImpactRounding.Down,
+        landing: LandingFx? = null,
+        onImpactWithHit: Boolean = false,
+        launchSound: Effect.Sound? = null,
     ) {
         effects +=
             Effect.Projectile(
@@ -456,6 +555,9 @@ class AbilityBuilder {
                 onImpact,
                 from,
                 impactRounding,
+                landing,
+                onImpactWithHit,
+                launchSound,
             )
     }
 
@@ -480,6 +582,9 @@ class AbilityBuilder {
         var onImpact: Effect? = null
         var from: TargetExpr.Single? = null
         var impactRounding: ImpactRounding = ImpactRounding.Down
+        var landing: LandingFx? = null
+        var onImpactWithHit: Boolean = false
+        var launchSound: Effect.Sound? = null
         private var hitPayload: Effect.Hit? = null
 
         fun hit(
@@ -508,6 +613,9 @@ class AbilityBuilder {
                 onImpact = onImpact,
                 from = from,
                 impactRounding = impactRounding,
+                landing = landing,
+                onImpactWithHit = onImpactWithHit,
+                launchSound = launchSound,
             )
     }
 
@@ -518,6 +626,29 @@ class AbilityBuilder {
         type: HitType,
     ) {
         effects += Effect.TileAoE(tiles, telegraph, damage, type)
+    }
+
+    fun bleed(
+        duration: Int,
+        movingDamage: DamageExpr,
+        applyDamage: DamageExpr? = null,
+        stillDamage: DamageExpr? = null,
+        stillInterval: Int = 0,
+        hitmark: HitmarkTypeGroup = hitmark_groups.regular_damage,
+        onApply: Effect? = null,
+        onMovingHit: Effect? = null,
+    ) {
+        effects +=
+            Effect.Bleed(
+                duration,
+                movingDamage,
+                applyDamage,
+                stillDamage,
+                stillInterval,
+                hitmark,
+                onApply,
+                onMovingHit,
+            )
     }
 
     fun summon(
@@ -648,8 +779,17 @@ class IncomingActionsBuilder internal constructor() {
         actions += IncomingAction.ScalePercent(percent, style)
     }
 
+    fun divideMinOne(divisor: Int, style: HitType? = null) {
+        actions += IncomingAction.DivideMinOne(divisor, style)
+    }
+
     fun floorPercentOfMaxHit(percent: Int, style: HitType) {
         actions += IncomingAction.FloorPercentOfMaxHit(percent, style)
+    }
+
+    /** The hit takes everything the boss has left, e.g. a spell that always kills it. */
+    fun lethal(style: HitType? = null) {
+        actions += IncomingAction.Lethal(style)
     }
 
     fun run(ability: AbilityRef) {

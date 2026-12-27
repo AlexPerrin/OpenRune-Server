@@ -60,11 +60,12 @@ fun BossDeps.forceNext(npc: Npc, ability: String) {
 fun BossDeps.encounter(npc: Npc): BossEncounter = encounterRegistry.of(npc)
 
 /**
- * Starts [npc]'s encounter on [spec], replacing any previous one (its owned locs and npcs are
- * removed, as on respawn). [spec] must be one of the specs registered for the npc's type.
+ * Starts [npc]'s encounter on [spec], replacing any previous one (its abilities stop and its owned
+ * locs and npcs are removed, as on respawn). [spec] must be one of the specs registered for the
+ * npc's type.
  */
 fun BossDeps.startEncounter(npc: Npc, spec: BossSpec): BossEncounter {
-    encounterRegistry.remove(npc)?.let(::disposeOwned)
+    encounterRegistry.remove(npc)?.let(::dispose)
     return encounterRegistry.start(npc, spec)
 }
 
@@ -134,9 +135,22 @@ fun BossDeps.lob(
     }
 }
 
-class OwnedLoc internal constructor(val info: LocInfo, val blockPlayersOnly: Boolean)
+class OwnedLoc
+internal constructor(
+    val info: LocInfo,
+    val blockPlayersOnly: Boolean,
+    internal val placedAt: Int,
+    internal val onStand: ((Player) -> Unit)?,
+)
 
-fun BossDeps.spawnOwnedLoc(npc: Npc, tile: CoordGrid, loc: String, angle: Int, blockPlayersOnly: Boolean) {
+fun BossDeps.spawnOwnedLoc(
+    npc: Npc,
+    tile: CoordGrid,
+    loc: String,
+    angle: Int,
+    blockPlayersOnly: Boolean,
+    onStand: ((Player) -> Unit)? = null,
+) {
     val encounter = encounterRegistry.of(npc)
     if (encounter.ownsLocAt(tile)) return
     val info = locRepo.add(tile, loc, Int.MAX_VALUE, LocAngle[angle], LocShape.CentrepieceStraight)
@@ -144,7 +158,32 @@ fun BossDeps.spawnOwnedLoc(npc: Npc, tile: CoordGrid, loc: String, angle: Int, b
         collision.remove(tile, CollisionFlag.LOC or CollisionFlag.LOC_ROUTE_BLOCKER)
         collision.add(tile, CollisionFlag.BLOCK_PLAYERS)
     }
-    encounter.addOwnedLoc(tile, OwnedLoc(info, blockPlayersOnly))
+    encounter.addOwnedLoc(tile, OwnedLoc(info, blockPlayersOnly, mapClock.cycle, onStand))
+    if (onStand != null && !encounter.standTickRunning) {
+        encounter.standTickRunning = true
+        worldQueues.add(1) { standTick(encounter) }
+    }
+}
+
+private fun BossDeps.standTick(encounter: BossEncounter) {
+    if (!encounterRegistry.isActive(encounter)) return
+    if (!encounter.hasStandLocs()) {
+        encounter.standTickRunning = false
+        return
+    }
+    val now = mapClock.cycle
+    for (player in playerList) {
+        if (player.hitpoints <= 0) continue
+        val loc = encounter.ownedLocAt(player.coords) ?: continue
+        if (now <= loc.placedAt) continue
+        loc.onStand?.invoke(player)
+    }
+    worldQueues.add(1) { standTick(encounter) }
+}
+
+fun BossDeps.removeOwnedLoc(npc: Npc, tile: CoordGrid) {
+    val loc = encounterRegistry.of(npc).releaseOwnedLocAt(tile) ?: return
+    removeLocs(mapOf(tile to loc))
 }
 
 fun BossDeps.removeLocs(locs: Map<CoordGrid, OwnedLoc>, breakSpotanim: String? = null) {
@@ -166,18 +205,22 @@ fun BossDeps.spawnOwnedNpc(
     tile: CoordGrid,
     duration: Int = Int.MAX_VALUE,
 ): Npc? {
-    val npcType = ServerCacheManager.getNpc(type.asRSCM(RSCMType.NPC)) ?: return null
+    val npcType = ServerCacheManager.getNpc(type) ?: return null
     val spawned = Npc(npcType, tile)
     npcRepo.add(spawned, duration)
     encounterRegistry.of(owner).addOwnedNpc(spawned)
     return spawned
 }
 
+fun BossDeps.ownerOf(npc: Npc): Npc? = encounterRegistry.ownerOf(npc)
+
 fun BossDeps.clearOwnedNpcs(owner: Npc) {
     removeNpcs(encounterRegistry.of(owner).releaseOwnedNpcs())
 }
 
-internal fun BossDeps.disposeOwned(encounter: BossEncounter) {
+/** Ends an encounter taken out of the registry: running abilities stop and what it owned is removed. */
+internal fun BossDeps.dispose(encounter: BossEncounter) {
+    encounter.interrupt(mapClock.cycle)
     removeLocs(encounter.releaseOwnedLocs())
     removeNpcs(encounter.releaseOwnedNpcs())
 }

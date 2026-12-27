@@ -1,6 +1,8 @@
 package org.rsmod.api.bosses.spec
 
+import dev.openrune.types.HitmarkTypeGroup
 import dev.openrune.types.NpcMode
+import org.rsmod.api.config.refs.done.hitmark_groups
 import org.rsmod.api.player.output.CamShakeAxis
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -40,6 +42,7 @@ sealed interface Effect {
         val radius: Int = 10,
         val at: TargetExpr.Single? = null,
         val delay: Int = 0,
+        val loops: Int = 1,
     ) : Effect
 
     /** Plays [synth] to [target] only, rather than to the area around the caster like [Sound]. */
@@ -49,7 +52,13 @@ sealed interface Effect {
         val loops: Int = 1,
         val delay: Int = 0,
     ) : Effect
-    data class Spotanim(val spot: String, val height: Int = 0, val delay: Int = 0, val slot: Int = 0) : Effect
+    data class Spotanim(
+        val spot: String,
+        val height: Int = 0,
+        val delay: Int = 0,
+        val slot: Int = 0,
+        val target: TargetExpr? = null,
+    ) : Effect
     data class MapSpotanim(val spot: String, val at: TargetExpr.Single, val height: Int = 0, val delay: Int = 0) : Effect
     data class Broadcast(val text: String, val radius: Int = 15) : Effect
 
@@ -87,14 +96,26 @@ sealed interface Effect {
         /** Percentage (0-100) of a protection prayer's block this hit ignores. */
         val penetration: Int = 0,
         val missSpotanim: String? = null,
+        /** Height of [missSpotanim]; null plays it at [spotanimHeight]. */
+        val missSpotanimHeight: Int? = null,
+        val missSound: String? = null,
         val onHit: Effect? = null,
         val onHitEvenOnMiss: Boolean = false,
         val lifesteal: Int = 0,
+        val lifestealHitsplat: Boolean = false,
         /**
          * Show [spotanim] only when the target isn't praying against [type], even on a 0. Needs a
          * projectile with [Projectile.resolveOnImpact].
          */
         val spotanimUnlessPraying: Boolean = false,
+        /**
+         * Show [spotanim] whenever the accuracy roll passes, even on a 0. Needs [damage] to be a
+         * [DamageExpr.Accuracy].
+         */
+        val spotanimOnAccuracy: Boolean = false,
+        /** Plays to everyone within [spotanimSoundRadius] of the target, whenever [spotanim] shows. */
+        val spotanimSound: String? = null,
+        val spotanimSoundRadius: Int = 1,
         /**
          * When set, [penetration] only applies if this holds for the target on impact. Needs a
          * projectile with [Projectile.resolveOnImpact].
@@ -102,6 +123,19 @@ sealed interface Effect {
         val penetrationWhen: Condition? = null,
         /** Environmental damage (falling rocks etc.): no retaliation and no defend anim. */
         val hazard: Boolean = false,
+        val resolveOnImpact: Boolean = false,
+        val reactOnLanding: Boolean = false,
+        val react: Boolean = true,
+    ) : Effect
+
+    data class HitNpcs(
+        val on: List<TargetExpr.Single>,
+        val damage: DamageExpr,
+        val type: HitType = HitType.Typeless,
+        val delay: Int = 1,
+        val selfDamage: DamageExpr? = null,
+        val includeSelf: Boolean = true,
+        val npcTypes: List<String>? = null,
     ) : Effect
 
     data class Projectile(
@@ -127,6 +161,14 @@ sealed interface Effect {
         /** Launch tile, without an entity anchor; the caster itself when null. */
         val from: TargetExpr.Single? = null,
         val impactRounding: ImpactRounding = ImpactRounding.Down,
+        val landing: LandingFx? = null,
+        /**
+         * Runs [onImpact] on the tick a [hit] fired with it would land. Otherwise it runs at the
+         * start of the tick after, like the rest of the deferred effects.
+         */
+        val onImpactWithHit: Boolean = false,
+        /** Plays at launch, after the projectile is sent and before any of [hit]'s effects. */
+        val launchSound: Effect.Sound? = null,
     ) : Effect
 
     data class TileAoE(
@@ -153,6 +195,25 @@ sealed interface Effect {
         val count: IntRange = 1..1,
         val center: TargetExpr.Single = TargetExpr.Self,
     ) : Effect
+
+    data class Bleed(
+        val duration: Int,
+        val movingDamage: DamageExpr,
+        val applyDamage: DamageExpr? = null,
+        val stillDamage: DamageExpr? = null,
+        val stillInterval: Int = 0,
+        val hitmark: HitmarkTypeGroup = hitmark_groups.regular_damage,
+        val onApply: Effect? = null,
+        val onMovingHit: Effect? = null,
+    ) : Effect {
+        init {
+            require(duration > 0) { "Bleed duration must be greater than 0." }
+            require(stillInterval >= 0) { "Bleed stillInterval must not be negative." }
+            require((stillInterval > 0) == (stillDamage != null)) {
+                "Bleed stillDamage and stillInterval must be set together."
+            }
+        }
+    }
 
     data class Summon(
         val npc: String,
@@ -200,6 +261,9 @@ sealed interface Effect {
      */
     data class LockMovement(val locked: Boolean) : Effect
 
+    /** Sets [org.rsmod.api.bosses.runtime.BossEncounter.invulnerable]. */
+    data class Invulnerable(val invulnerable: Boolean) : Effect
+
     /** Heals the caster by [amount], capped at its max hp, with a heal hitsplat. */
     data class HealSelf(val amount: Int) : Effect
 
@@ -208,7 +272,23 @@ sealed interface Effect {
     data class FaceTile(val at: TargetExpr.Single) : Effect
 
     data class Poison(val damage: Int, val chance: Int = 1, val outOf: Int = 1) : Effect
-    data class Freeze(val ticks: Int, val chance: Int = 1, val outOf: Int = 1) : Effect
+
+    /** Envenoms the current target with probability [chance]/[outOf], unless they are immune. */
+    data class Venom(val chance: Int = 1, val outOf: Int = 1) : Effect
+
+    /**
+     * With [force] it replaces a running freeze and ignores freeze immunity. [notify] sends the
+     * standard freeze message; turn it off when the attack has its own.
+     */
+    data class Freeze(
+        val ticks: Int,
+        val chance: Int = 1,
+        val outOf: Int = 1,
+        val force: Boolean = false,
+        val notify: Boolean = true,
+    ) : Effect
+
+    data object Unfreeze : Effect
     data class DisablePrayers(val overheadsOnly: Boolean = false) : Effect
     data class StatDrain(val entries: List<StatDrainEntry>) : Effect {
         init {
@@ -246,6 +326,9 @@ sealed interface Effect {
 
     data class SetVarn(val varn: String, val value: VarExpr) : Effect
 
+    /** Writes [value] to the current target's [varbit]; needs a target. */
+    data class SetPlayerVar(val varbit: String, val value: VarExpr) : Effect
+
     /** Runs the case matching [varn]'s current value, or [otherwise] if none does. */
     data class Switch(val varn: String, val cases: Map<Int, Effect>, val otherwise: Effect = NoOp) : Effect
 
@@ -276,17 +359,32 @@ sealed interface Effect {
      * Spawns [loc] at [at], owned by the encounter: the tile stops counting as free for
      * [TileSet]s and the loc is removed when the encounter ends. Skipped if the encounter already
      * owns a loc there. [blockPlayersOnly] swaps the loc's collision for a player-only block.
+     * [onStand] runs every tick against each player standing on the loc, from the tick after it
+     * was placed.
      */
     data class SpawnLoc(
         val loc: String,
         val at: TargetExpr.Single,
         val angle: Int = 0,
         val blockPlayersOnly: Boolean = false,
+        val onStand: Effect? = null,
     ) : Effect
+
+    /** Removes the encounter-owned loc at [at], if there is one. */
+    data class RemoveLoc(val at: TargetExpr.Single) : Effect
+
+    /** Plays [anim] on the encounter-owned loc at [at], if there is one. */
+    data class LocAnim(val at: TargetExpr.Single, val anim: String) : Effect
 
     /** Shoves the target one tile to a random free neighbour inside [within], playing [anim]. */
     data class Knockback(val anim: String, val within: Area) : Effect
 }
+
+/**
+ * A graphic and sound on the struck player, timed to the projectile's flight. Unlike
+ * [Effect.Hit.spotanim] they play whatever the hit rolls, and without a hit at all.
+ */
+data class LandingFx(val spotanim: String, val height: Int = 0, val synth: String? = null)
 
 enum class HitType {
     Melee,
@@ -294,6 +392,8 @@ enum class HitType {
     Magic,
     Dragonfire,
     DragonfireMetal,
+    DragonfireElvarg,
+    DragonfireVorkath,
     WyvernIce,
     Typeless,
 }

@@ -33,42 +33,43 @@ constructor(
             mes(denial)
             return
         }
-        if (!player.hasInvSpace(obj)) {
+        val internal = type.gameval
+        if (!player.hasInvSpace(obj, internal)) {
             player.mes(Constants.dm_take_invspace)
             return
         }
         player.resetAnim()
         if (player.coords != obj.coords) {
-            takeFar(obj)
+            takeFar(obj, internal)
         } else {
             soundSynth("synth.pick2")
-            player.takeClose(obj)
+            player.takeClose(obj, internal)
         }
     }
 
-    private suspend fun ProtectedAccess.takeFar(obj: Obj) {
+    private suspend fun ProtectedAccess.takeFar(obj: Obj, internal: String) {
         delay(1)
         anim("seq.human_pickuptable")
         soundSynth("synth.pick2")
-        player.takeClose(obj)
+        player.takeClose(obj, internal)
     }
 
-    private fun Player.takeClose(obj: Obj) {
-        val removed = repo.del(obj)
-        if (!removed) {
+    private fun Player.takeClose(obj: Obj, internal: String) {
+        val take = transaction(obj, internal)
+        if (take.failure) {
+            mes(Constants.dm_take_invspace)
+            return
+        }
+        if (!repo.del(obj)) {
             mes(Constants.dm_take_taken)
             return
         }
-        val take = transaction(obj)
-        if (take.failure) {
-            mes(Constants.dm_take_invspace)
-        } else {
-            take.commitAll()
-        }
+        take.commitAll()
     }
 
-    private fun Player.hasInvSpace(obj: Obj): Boolean = transaction(obj).success
+    private fun Player.hasInvSpace(obj: Obj, internal: String): Boolean =
+        transaction(obj, internal).success
 
-    private fun Player.transaction(obj: Obj): TransactionResultList<InvObj> =
-        invAdd(inv, obj.type, obj.count, autoCommit = false)
+    private fun Player.transaction(obj: Obj, internal: String): TransactionResultList<InvObj> =
+        invAdd(inv, internal, obj.count, autoCommit = false)
 }

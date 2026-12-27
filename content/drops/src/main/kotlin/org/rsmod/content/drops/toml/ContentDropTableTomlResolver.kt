@@ -12,10 +12,10 @@ import org.rsmod.api.droptable.toml.DropTableTomlResolver
 import org.rsmod.api.droptable.toml.TomlDropHooks
 import org.rsmod.api.droptable.wearingRingOfWealth
 import org.rsmod.content.drops.brimstoneKeyRoll
-import org.rsmod.content.drops.clueScrollTransformObj
 import org.rsmod.content.drops.shouldDropBrimstoneKey
 import org.rsmod.content.drops.shouldDropLootingBag
 import org.rsmod.content.drops.tables.shared.SharedDropTables
+import org.rsmod.content.quest.manager.Quest
 import org.rsmod.content.quest.manager.QuestRequirement
 import org.rsmod.content.quest.manager.QuestRequirementResolver
 import org.rsmod.game.entity.Player
@@ -57,8 +57,9 @@ constructor(
                     "not_completed" -> { player ->
                         questRequirements.satisfies(player, quest, QuestRequirement.NotCompleted)
                     }
+                    // Assumed completion is for access, not quest-item drops.
                     "during", null -> { player ->
-                        questRequirements.satisfies(player, quest, QuestRequirement.InProgress)
+                        Quest.get(quest)?.isQuestInProgress(player) == true
                     }
                     else ->
                         error(
@@ -81,10 +82,6 @@ constructor(
             config.killCondition = { player, npc, areaChecker ->
                 player.shouldDropBrimstoneKey(npc, areaChecker)
             }
-        }
-        if (hooks.clueScrollBox) {
-            val scrollObj = config.obj
-            config.transformObj = { player -> player.clueScrollTransformObj(scrollObj) }
         }
     }
 

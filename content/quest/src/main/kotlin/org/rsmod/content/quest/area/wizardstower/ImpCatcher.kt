@@ -278,7 +278,7 @@ class ImpCatcher @Inject constructor(private val worldRepo: WorldRepository) :
             }
             state.beadsTaken = true
             // Preview the table transform without completing saved progress before the reward.
-            val nativeStage = checkNotNull(ServerCacheManager.getVarp("varp.imp".asRSCM()))
+            val nativeStage = checkNotNull(ServerCacheManager.getVarp("varp.imp"))
             VarpSync.writeVarp(player.client, nativeStage, QuestCompleteStage)
 
             delay(1)
@@ -470,7 +470,7 @@ class ImpCatcher @Inject constructor(private val worldRepo: WorldRepository) :
         private val CamLookAt = CoordGrid(3103, 3162, 2)
         private val CamMoveTo = CoordGrid(3103, 3161, 2)
 
-        private const val CutsceneJingle = "jingle.waterlogged"
+        private const val CutsceneJingle = "jingle.mizgog_cutscene"
 
         private const val FadeOutDuration = 15
         private const val FadeInDuration = 50

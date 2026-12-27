@@ -1,7 +1,5 @@
 package org.rsmod.content.skills.mining.scripts
 
-import dev.openrune.rscm.RSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
@@ -47,9 +45,8 @@ class MiningProductPrepareScript @Inject constructor(private val random: GameRan
 
     private fun SkillingProductPrepareEvent.applySandstoneOrGranite(data: MiningRocksRow) {
         val ore = data.oreItem ?: return
-        val key = RSCM.getReverseMapping(RSCMType.OBJ, ore.id)
         val xpMod = if (data.miningXp > 0) product.experience / data.miningXp else 1.0
-        when (key) {
+        when (ore.gameval) {
             "obj.enakh_sandstone_tiny" -> {
                 val (item, xp) = random.pick(SANDSTONE_SIZES)
                 product.item = item
@@ -63,8 +60,14 @@ class MiningProductPrepareScript @Inject constructor(private val random: GameRan
             "obj.rubium_geode" -> {
                 product.experience = random.of(10, 100).toDouble() * xpMod
             }
-            "obj.infernal_shale" -> {
-                product.experience = random.of(10, 103).toDouble() * xpMod
+            "obj.blessed_bone_shard" -> {
+                if (random.of(CALCIFIED_DEPOSIT_ODDS) == 0) {
+                    product.item = "obj.calcified_deposit"
+                    product.count = 1
+                    product.experience = (data.miningXp + CALCIFIED_DEPOSIT_BONUS_XP) * xpMod
+                } else {
+                    product.count = random.of(1, 3)
+                }
             }
         }
     }
@@ -92,10 +95,12 @@ class MiningProductPrepareScript @Inject constructor(private val random: GameRan
 
     private fun isSoftClayRock(data: MiningRocksRow): Boolean {
         val ore = data.oreItem ?: return false
-        return RSCM.getReverseMapping(RSCMType.OBJ, ore.id) == "obj.softclay"
+        return ore.gameval == "obj.softclay"
     }
 
     private companion object {
+        private const val CALCIFIED_DEPOSIT_ODDS = 75
+        private const val CALCIFIED_DEPOSIT_BONUS_XP = 3
         private val SANDSTONE_SIZES =
             listOf(
                 "obj.enakh_sandstone_tiny" to 30.0,

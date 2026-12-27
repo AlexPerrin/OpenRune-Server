@@ -1,8 +1,6 @@
 package org.rsmod.api.player.stat
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.StatType
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -103,7 +101,7 @@ public fun Player.statAdd(stat: String, constant: Int, percent: Int) {
 
     statMap.setCurrentLevel(stat, cappedLevel.toByte())
 
-    val statType = ServerCacheManager.getStats(stat.asRSCM(RSCMType.STAT)) ?: error("No stat found for $stat")
+    val statType = ServerCacheManager.getStats(stat) ?: error("No stat found for $stat")
 
     updateStat(stat)
 
@@ -176,7 +174,7 @@ public fun Player.statSub(stat: String, constant: Int, percent: Int) {
 
     statMap.setCurrentLevel(stat, cappedLevel.toByte())
 
-    val statType = ServerCacheManager.getStats(stat.asRSCM(RSCMType.STAT)) ?: error("No stat found for $stat")
+    val statType = ServerCacheManager.getStats(stat) ?: error("No stat found for $stat")
 
     updateStat(stat)
 
@@ -222,8 +220,8 @@ public fun Player.statDrain(stat: String, constant: Int, percent: Int) {
  * Restores the player's stat level towards their **base** level.
  *
  * This function increases the player's stat level by a combination of a constant value and a
- * percentage of their **base** level. The restored level will never exceed the player's base level
- * and will not decrease their current level.
+ * percentage of their **base** level. Healing is capped at base level and leaves any existing
+ * boost intact.
  *
  * Commonly used to recover from temporary stat reductions or provide partial stat restoration.
  *
@@ -249,11 +247,11 @@ public fun Player.statHeal(internal: String, constant: Int, percent: Int) {
     val base = statBase(internal)
     val current = stat(internal)
     val calculated = current + (constant + (base * percent) / 100)
-    val cappedLevel = calculated.coerceIn(current, base)
+    val cappedLevel = calculated.coerceAtMost(base).coerceAtLeast(current)
 
     statMap.setCurrentLevel(internal, cappedLevel.toByte())
 
-    val stat = ServerCacheManager.getStats(internal.asRSCM(RSCMType.STAT))
+    val stat = ServerCacheManager.getStats(internal)
         ?: error("No stat found for $internal")
 
     updateStat(internal)
@@ -276,9 +274,10 @@ public fun Player.statRandom(
     low: Int,
     high: Int,
     invisibleLevels: InvisibleLevels,
+    subject: String? = null,
 ): Boolean {
     val invisibleBoost = invisibleLevels.get(this, stat)
-    return statRandom(random, stat, low, high, invisibleBoost)
+    return statRandom(random, stat, low, high, invisibleBoost, subject)
 }
 
 public fun Player.statRandom(
@@ -287,23 +286,18 @@ public fun Player.statRandom(
     low: Int,
     high: Int,
     invisibleBoost: Int,
+    subject: String? = null,
 ): Boolean {
+    val rate = statRate(internal, low, high, invisibleBoost)
+    return resolveSkillRoll(internal, rate, rate > random.randomDouble(), subject)
+}
 
-    val stat = ServerCacheManager.getStats(internal.asRSCM(RSCMType.STAT))
+/** The odds [statRandom] rolls against. For an action that settles one outcome from several rolls. */
+public fun Player.statRate(internal: String, low: Int, high: Int, invisibleBoost: Int): Double {
+    val stat = ServerCacheManager.getStats(internal)
         ?: error("No stat found for $internal")
 
     val visibleLevel = stat(internal)
     val effectiveLevel = visibleLevel.coerceIn(1, stat.maxLevel) + invisibleBoost
-    return statRandomRoll(random, low, high, effectiveLevel, stat.maxLevel)
-}
-
-private fun statRandomRoll(
-    random: GameRandom,
-    low: Int,
-    high: Int,
-    effectiveLevel: Int,
-    maxLevel: Int,
-): Boolean {
-    val rate = SkillingSuccessRate.successRate(low, high, effectiveLevel, maxLevel)
-    return rate > random.randomDouble()
+    return SkillingSuccessRate.successRate(low, high, effectiveLevel, stat.maxLevel)
 }

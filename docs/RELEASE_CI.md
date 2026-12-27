@@ -10,6 +10,10 @@ OpenRune Server ships runnable releases through the [Release Server](../workflow
    - `:or-cache:freshCache` — rebuilds the compiled cache under `.data/`
    - `:or-cache:mergePluginGamevals` — merges `content/**/gamevals.toml` and `api/**/gamevals.toml` into `.data/gamevals/*.rscm`
    - `:server:app:shadowJar` — produces the fat jar as `server/app/build/libs/server.jar`
+
+   The build passes `-PpostgresBinaries=all` so the embedded-PostgreSQL binaries for every
+   platform are bundled and the released jar starts anywhere. Local builds default to the host
+   platform only; pass the same flag (or a comma-separated subset) when you need a portable jar.
 4. **Bundle the release** into `openrune-server-release.zip` containing:
    - `server.jar`
    - `game.yml`
@@ -99,6 +103,19 @@ java -jar server.jar
 ## Jar naming
 
 The shadow jar task in `server/app/build.gradle.kts` sets `archiveFileName` to `server.jar`. CI and local `shadowJar` builds both use that name. Do not rename the jar in the workflow unless you also update the Gradle task.
+
+## Cache-independent gameval validation
+
+The pull-request gameval check uses a revision-matched binary snapshot, not an installed
+LIVE cache. `PluginPack.dbTableSchemas()` supplies its generated column names and defaults
+to `dbTables()`. Packs whose row builders read the LIVE cache must override it with the
+same table and column definitions, without constructing those cache-backed rows.
+
+Release cache builds still call `dbTables()` and must construct and validate every row.
+
+Plugin declarations belong in each module's root `src/main/resources/gamevals.toml`.
+Classpath discovery reads that exact resource name, not nested quest-specific files.
+Keep a shared pack's declarations together, merging entries into its existing TOML tables.
 
 ## Troubleshooting
 

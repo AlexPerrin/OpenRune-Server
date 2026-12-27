@@ -77,6 +77,13 @@ endBit = 2
 
 [[varbit]]
 isServerOnly = true
+id = "varbit.walk_only"
+varp = "varp.generic_temp_state_65516"
+startBit = 9
+endBit = 9
+
+[[varbit]]
+isServerOnly = true
 id = "varbit.bonecrusher_activity_enabled"
 varp = "varp.bonecrusher_activity"
 startBit = 2
@@ -396,6 +403,13 @@ id = "varbit.alchemy_anim_toggles"
 varp = "varp.herblore_amulet_chemistry"
 startBit = 0
 endBit = 0
+
+[[varbit]]
+isServerOnly = true
+id = "varbit.herblore_amulet_chemistry_charges"
+varp = "varp.herblore_amulet_chemistry"
+startBit = 1
+endBit = 3
 
 [[varbit]]
 isServerOnly = true

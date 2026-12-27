@@ -1,8 +1,6 @@
 package org.rsmod.content.generic.npcs.cow
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
 import kotlin.math.min
@@ -134,7 +132,7 @@ class BottomlessMilkBucket @Inject constructor(private val charges: ObjChargeMan
                     "mysteriously receive noted empty buckets back."
             )
         }
-        soundSynth("synth.bucket_pour")
+        soundSynth("synth.liquid")
         val poured = if (amount == 1) "a single bucket" else "${number(amount)} buckets"
         objbox(
             FILLED,
@@ -194,7 +192,7 @@ class BottomlessMilkBucket @Inject constructor(private val charges: ObjChargeMan
             return
         }
         MilkSources.empty(inv, slot)
-        soundSynth("synth.bottomless_milk_bucket_discard")
+        soundSynth("synth.fishboss_empty_bucket")
         objbox(EMPTY, zoom = 400, "You discard the contents of your bottomless milk bucket.")
     }
 
@@ -211,7 +209,7 @@ class BottomlessMilkBucket @Inject constructor(private val charges: ObjChargeMan
         private fun emptyOf(milk: String): String = if (isNoted(milk)) BUCKET_NOTE else BUCKET
 
         private fun type(name: String): ItemServerType =
-            checkNotNull(ServerCacheManager.getItem(name.asRSCM(RSCMType.OBJ)))
+            checkNotNull(ServerCacheManager.getItem(name))
 
         private fun isNoted(name: String): Boolean = type(name).isCert
 

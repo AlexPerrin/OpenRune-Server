@@ -1,5 +1,6 @@
 plugins {
     id("base-conventions")
+    id("integration-test-suite")
 }
 
 kotlin {
@@ -7,7 +8,6 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.guice)
     implementation(projects.api.config)
     implementation(projects.api.invtx)
     implementation(projects.api.player)
@@ -21,4 +21,15 @@ dependencies {
     implementation(projects.engine.map)
     implementation(projects.engine.objtx)
     implementation(projects.engine.plugin)
+}
+
+dependencies {
+    integrationImplementation(libs.guice)
+    integrationImplementation(libs.rsprot.api)
+    integrationImplementation(projects.api.invStorage)
+    integrationImplementation(projects.api.invtx)
+    integrationImplementation(projects.api.net)
+    integrationImplementation(projects.api.repo)
+    integrationImplementation(projects.engine.game)
+    integrationImplementation(projects.engine.map)
 }

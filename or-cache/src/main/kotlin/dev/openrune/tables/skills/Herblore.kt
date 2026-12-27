@@ -194,6 +194,7 @@ object Herblore {
                     output("obj.3dose1strength")
                     category("Potions")
                 }
+                column(COL_BREW_TICKS, 2, 3)
             }
             row("dbrow.herblore_restore_potion") {
                 production {
@@ -202,6 +203,16 @@ object Herblore {
                     statReq("stat.herblore", 22)
                     xp(625)
                     output("obj.3dosestatrestore")
+                    category("Potions")
+                }
+            }
+            row("dbrow.herblore_moonlight_potion") {
+                production {
+                    input("obj.moonlight_grub_paste")
+                    input("obj.vial_water")
+                    statReq("stat.herblore", 38)
+                    xp(0)
+                    output("obj.2dosemoonlightpotion")
                     category("Potions")
                 }
             }
@@ -235,6 +246,7 @@ object Herblore {
                     output("obj.3doseprayerrestore")
                     category("Potions")
                 }
+                column(COL_BREW_TICKS, 2, 3)
             }
             row("dbrow.herblore_super_attack") {
                 production {
@@ -1212,6 +1224,15 @@ object Herblore {
                     category("Swamp Tar")
                 }
             }
+            row("dbrow.herblore_ground_guam_tar") {
+                production {
+                    input("obj.ground_guam")
+                    statReq("stat.herblore", 19)
+                    xp(30)
+                    output("obj.salamander_tar_green")
+                    category("Swamp Tar")
+                }
+            }
             row("dbrow.herblore_marrentill_tar") {
                 production {
                     input("obj.marentill")
@@ -1242,8 +1263,8 @@ object Herblore {
             row("dbrow.herblore_irit_tar") {
                 production {
                     input("obj.irit_leaf")
-                    statReq("stat.herblore", 50)
-                    xp(84)
+                    statReq("stat.herblore", 55)
+                    xp(85)
                     output("obj.salamander_tar_mountain")
                     category("Swamp Tar")
                 }
@@ -1301,12 +1322,30 @@ object Herblore {
                     category("Crushing")
                 }
             }
+            row("dbrow.herblore_crush_ashes") {
+                production {
+                    input("obj.ashes")
+                    statReq("stat.herblore", 1)
+                    xp(0)
+                    output("obj.war_strength_fine_ashes")
+                    category("Crushing")
+                }
+            }
             row("dbrow.herblore_crush_superior_dragon_bones") {
                 production {
                     input("obj.dragon_bones_superior")
                     statReq("stat.herblore", 1)
                     xp(0)
                     output("obj.crushed_dragon_bones")
+                    category("Crushing")
+                }
+            }
+            row("dbrow.herblore_crush_moonlight_grub") {
+                production {
+                    input("obj.moonlight_grub")
+                    statReq("stat.herblore", 1)
+                    xp(0)
+                    output("obj.moonlight_grub_paste")
                     category("Crushing")
                 }
             }

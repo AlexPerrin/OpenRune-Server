@@ -18,16 +18,19 @@ import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.script.onApNpc1
 import org.rsmod.api.script.onApNpc3
+import org.rsmod.api.script.onApNpc4
 import org.rsmod.api.script.onDropTrigger
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
+import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerQueue
 import org.rsmod.api.script.onPlayerQueueWithArgs
+import org.rsmod.api.shops.Shops
 import org.rsmod.api.table.DeathOfficeEntrancesRow
 import org.rsmod.content.other.gravestones.DeathFeeSource
 import org.rsmod.content.other.gravestones.GraveFees
@@ -42,7 +45,6 @@ import org.rsmod.content.other.gravestones.payDeathFee
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
-import org.rsmod.game.inv.Inventory
 import org.rsmod.game.type.getInvObj
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
@@ -64,6 +66,7 @@ constructor(
     private val graves: Gravestones,
     private val offices: DeathsOffices,
     private val held: HeldInteractions,
+    private val shops: Shops,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1(DEATH) { talk(it.npc) }
@@ -71,6 +74,8 @@ constructor(
         // Collect opens the retrieval interface, even with nothing stored.
         onOpNpc3(DEATH) { collect(it.npc) }
         onApNpc3(DEATH) { acrossDesk(it.npc) { collect(it.npc) } }
+        onOpNpc4(DEATH) { shops.open(player, it.npc) }
+        onApNpc4(DEATH) { acrossDesk(it.npc) { shops.open(player, it.npc) } }
         onPlayerQueue(DeathTutorial.QUEUE) { tutorialIntroduction() }
         onPlayerQueue(RETURN_QUEUE) { approachAfterLogin() }
         onPlayerQueueWithArgs<Int>(DROP_QUEUE) { dropWarning(it.args) }
@@ -548,7 +553,7 @@ constructor(
      */
     private fun ProtectedAccess.selectOrExamine(button: IfModalButton) {
         val slot = button.comsub
-        val obj = player.deathOffice.objOrNull(slot) ?: return
+        val obj = player.deathOffice[slot] ?: return
         if (button.op == IfButtonOp.Op10) {
             mes(getInvObj(obj).examine)
             return
@@ -568,8 +573,8 @@ constructor(
     /** 1, 5, X and All take that many of the selected obj and charge for them, without asking. */
     private fun ProtectedAccess.takeSelected(count: Int) {
         val slot = player.selectedSlot
-        val obj = player.deathOffice.objOrNull(slot) ?: return
-        take(slot, count.coerceIn(0, obj.count), feeEach(slot))
+        val selected = player.deathOffice[slot] ?: return
+        take(slot, count.coerceIn(0, selected.count), player.selectedFee)
     }
 
     /**
@@ -586,10 +591,16 @@ constructor(
         val quoted = office.indices.sumOf { slot -> feeEach(slot).toLong() * (office[slot]?.count ?: 0) }
         // UNVERIFIED: that free objs alone are taken without asking (every capture had paid objs).
         if (quoted > 0) {
+            val quotedStock = office.objs.copyOf()
             ifCloseSub(INTERFACE)
             val amount = "%,d".format(quoted)
             val pay = choice2("Pay Death's fee.", true, "Cancel", false, "Death will charge $amount coins.")
             if (!pay) {
+                return
+            }
+            if (!quotedStock.contentEquals(office.objs)) {
+                // UNVERIFIED: reopening without payment after a stale quote (wiki description).
+                openOffice()
                 return
             }
         }
@@ -608,7 +619,6 @@ constructor(
                 soundSynth(PAYMENT_SYNTH, delay = PAYMENT_SYNTH_DELAY)
             }
         }
-        clearSelection()
         openOffice()
     }
 
@@ -616,19 +626,18 @@ constructor(
     private fun ProtectedAccess.planTakeAll(): List<Pair<Int, Int>> {
         val office = player.deathOffice
         var free = inv.freeSpace()
-        val stacked = mutableSetOf<String>()
+        val stacked = mutableMapOf<Int, Int>()
         val plan = mutableListOf<Pair<Int, Int>>()
         for (slot in office.indices) {
             val obj = office[slot] ?: continue
             val type = getInvObj(obj)
-            if (type.isStackable) {
-                val name = type.internalName
-                if (name !in stacked && inv.count(name) == 0) {
-                    if (free == 0) continue
-                    free--
-                }
-                stacked += name
-                plan += slot to obj.count
+            if (type.isStackable && obj.vars == 0) {
+                val held = stacked.getOrPut(obj.id) { inv.count(type.internalName) }
+                val taking = minOf(obj.count, Int.MAX_VALUE - held)
+                if (taking <= 0 || held == 0 && free == 0) continue
+                if (held == 0) free--
+                stacked[obj.id] = held + taking
+                plan += slot to taking
                 continue
             }
             val taking = obj.count.coerceAtMost(free)
@@ -665,8 +674,9 @@ constructor(
     private fun ProtectedAccess.spaceFor(slot: Int, count: Int): Int {
         val obj = player.deathOffice[slot] ?: return 0
         val type = getInvObj(obj)
-        if (type.isStackable) {
-            return if (inv.count(type.internalName) > 0 || inv.freeSpace() > 0) count else 0
+        if (type.isStackable && obj.vars == 0) {
+            val held = inv.count(type.internalName)
+            return if (held > 0 || inv.freeSpace() > 0) minOf(count, Int.MAX_VALUE - held) else 0
         }
         return inv.freeSpace().coerceAtMost(count)
     }
@@ -697,9 +707,6 @@ constructor(
             DeathFeeSource.Coffer -> "Payment has been taken from Death's Coffer: $amount coins"
         }
     }
-
-    private fun Inventory.objOrNull(slot: Int): InvObj? =
-        if (slot in indices) this[slot] else null
 
     private fun ProtectedAccess.clearSelection() {
         player.selectedFee = 0
@@ -733,7 +740,7 @@ constructor(
         // The office portal's model and colour have no gameval names.
         const val PORTAL_MODEL = 39504
         const val PORTAL_COLOUR = 4128927
-        const val PORTAL_SYNTH = "synth.deaths_domain_portal"
+        const val PORTAL_SYNTH = "synth.tob_transition_card"
         const val ENTER_ANIM = "seq.human_pickupfloor"
         const val ENTER_ANIM_DELAY = 20
         const val DESK_RANGE = 3
@@ -747,7 +754,7 @@ constructor(
         const val CAMERA_RATE2 = 100
 
         // Death's payment sound, with no gameval name.
-        const val PAYMENT_SYNTH = 2115
+        const val PAYMENT_SYNTH = "synth.coins"
         const val PAYMENT_SYNTH_DELAY = 10
         const val DESK_WALK_TICKS = 6
         const val INTERFACE = "interface.death_office"

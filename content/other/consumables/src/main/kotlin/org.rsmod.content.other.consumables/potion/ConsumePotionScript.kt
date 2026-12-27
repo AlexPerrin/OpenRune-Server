@@ -4,12 +4,16 @@ import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.area.checker.isInWilderness
+import org.rsmod.api.player.events.PlayerConsumeEvents
+import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
+import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.table.PotionRow
+import org.rsmod.content.other.consumables.ActivityConsumable
 import org.rsmod.content.other.consumables.ConsumableActivityAccess
 import org.rsmod.content.other.consumables.ConsumableDelayState
 import org.rsmod.content.other.consumables.ConsumableType
@@ -198,6 +202,21 @@ constructor(
             return
         }
 
+        val refusal =
+            activityAccess.refusal(
+                player = player,
+                consumable =
+                    ActivityConsumable(
+                        type = ConsumableType.POTION,
+                        restoresHitpoints = potion.restoresHitpoints(),
+                    ),
+            )
+
+        if (refusal != null) {
+            mes(refusal)
+            return
+        }
+
         if (!effects.canApply(this, potion.effect)) {
             return
         }
@@ -206,16 +225,32 @@ constructor(
             potion.items.getOrNull(doseIndex + 1)
                 ?: potion.empty
 
-        val transaction =
-            invReplaceSlot(
-                inv = inventory,
-                slot = slot,
-                count = 1,
-                replacement = replacement,
+        val prepare =
+            PlayerConsumeEvents.Prepare(
+                player = player,
+                item = type,
+                potion = true,
+                heal = potion.heal,
             )
 
-        if (transaction.failure) {
+        publish(prepare)
+
+        if (inventory[slot]?.id != type.id) {
             return
+        }
+
+        if (prepare.consumed) {
+            val transaction =
+                invReplaceSlot(
+                    inv = inventory,
+                    slot = slot,
+                    count = 1,
+                    replacement = replacement,
+                )
+
+            if (transaction.failure) {
+                return
+            }
         }
 
         anim(DRINK_ANIMATION)
@@ -228,7 +263,7 @@ constructor(
 
         effects.healMix(
             access = this,
-            amount = potion.heal,
+            amount = prepare.heal,
         )
 
         ConsumableDelayState.recordConsumption(
@@ -247,7 +282,14 @@ constructor(
         mes(
             remainingDoseMessage(
                 potion = potion,
-                consumedIndex = doseIndex,
+                consumedIndex = if (prepare.consumed) doseIndex else doseIndex - 1,
+            ),
+        )
+
+        publish(
+            SkillingActionCompleteEvent(
+                player,
+                SkillingActionContext.Consumed(type, potion = true),
             ),
         )
     }
@@ -297,6 +339,9 @@ constructor(
                 postfix = "]",
             )
 
+    private fun PotionRow.restoresHitpoints(): Boolean =
+        heal > 0 || effect.handler in HITPOINTS_RESTORING_HANDLERS
+
     private fun restrictedActivityMessage(
         minigameOnly: String,
         raidOnly: String,
@@ -336,8 +381,17 @@ constructor(
     )
 
     private companion object {
-        const val DRINK_SOUND: Int =
-            2401
+        val HITPOINTS_RESTORING_HANDLERS: Set<String> =
+            setOf(
+                "saradomin_brew",
+                "armadyl_brew",
+                "guthix_rest",
+                "toa_nectar",
+                "toa_ambrosia",
+            )
+
+        const val DRINK_SOUND: String =
+            "synth.liquid"
 
         const val DRINK_ANIMATION: String =
             "seq.human_eat"

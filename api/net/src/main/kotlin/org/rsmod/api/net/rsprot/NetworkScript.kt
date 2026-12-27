@@ -34,6 +34,7 @@ constructor(
     private val mapClock: MapClock,
     private val service: NetworkService<Player>,
     private val regionReg: RegionRegistry,
+    private val worldEntities: RspWorldEntities,
     private val config: ServerConfig,
     private val openRuneCentral: OpenRuneCentralWorldLink,
     private val gameUpdate: GameUpdate,
@@ -57,6 +58,7 @@ constructor(
         onEvent<GameLifecycle.Startup> {
             centralActivityLogWriter.start()
             initService()
+            worldEntities.spawnAll()
             if (openRuneCentral.isEnabled) {
                 openRuneCentral.startInboundWatch()
             }
@@ -142,10 +144,10 @@ constructor(
 
         val infos = service.infoProtocols.alloc(slot, OldSchoolClientType.DESKTOP)
 
-        val client = RspClient(session, infos) as Client<Any, Any>
-        val cycle = RspCycle(session, infos, regionReg)
+        val client = RspClient(session, infos)
+        val cycle = RspCycle(client, infos, regionReg, worldEntities)
 
-        player.client = client
+        player.client = client as Client<Any, Any>
         player.clientCycle = cycle
 
         cycle.init(player)

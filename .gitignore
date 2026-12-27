@@ -56,6 +56,11 @@ logs/
 *.log
 /.cursor
 /.data/raw-cache/cs2
+/.data/transports/
 .claude/settings.local.json
 .mcp.json
 /bench
+
+# Python bytecode from tools/scripts
+__pycache__/
+*.pyc

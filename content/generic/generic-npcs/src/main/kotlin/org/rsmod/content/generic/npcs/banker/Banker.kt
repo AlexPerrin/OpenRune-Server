@@ -19,6 +19,9 @@ import org.rsmod.api.script.onOpContentNpc4
 import org.rsmod.api.script.onOpContentNpcU
 import org.rsmod.api.utils.format.formatAmount
 import org.rsmod.content.interfaces.bank.confirmAndExchangeBanknote
+import org.rsmod.content.interfaces.bank.confirmAndExchangeCurrency
+import org.rsmod.content.interfaces.bank.isBankCurrency
+import org.rsmod.content.interfaces.bank.openCollectionBox
 import org.rsmod.content.interfaces.bank.scripts.BankTutorialScript
 import org.rsmod.content.interfaces.bank.tryOpenBank
 import org.rsmod.game.entity.Npc
@@ -209,10 +212,6 @@ private constructor(
 
     private fun ProtectedAccess.openPin() {
         ifOpenMainModal("interface.bankpin_settings")
-    }
-
-    private fun ProtectedAccess.openCollectionBox() {
-        ifOpenMainModal("interface.ge_collect")
     }
 
     private suspend fun Dialogue.buyBankSlots() {
@@ -425,7 +424,7 @@ private constructor(
         doubleobjbox(
             "obj.shrimp",
             400,
-            RSCM.getReverseMapping(RSCMType.OBJ,ocCert("obj.shrimp").id),
+            RSCM.getReverseMapping(RSCMType.OBJ, ocCert("obj.shrimp").id),
             400,
             "A noted item looks like a piece of paper with the image " +
                 "of the actual item on top of it.",
@@ -604,6 +603,11 @@ private constructor(
     }
 
     private suspend fun ProtectedAccess.banknote(npc: Npc, invSlot: Int, objType: ItemServerType) {
+        if (objType.isBankCurrency) {
+            startDialogue(npc) { confirmAndExchangeCurrency(objType) }
+            return
+        }
+
         if (!objType.isCert) {
             startDialogue(npc) {
                 chatNpcNoTurn(sad, "Hand me a banknote, and I'll try to convert it to an item.")

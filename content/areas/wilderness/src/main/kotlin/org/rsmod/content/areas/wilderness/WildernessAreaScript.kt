@@ -34,9 +34,10 @@ constructor(
             }
             if (player.isSkulled()) {
                 player.expireForinthrySurgeIfNeeded()
-                val source = player.attr.getOrDefault(SKULL_SOURCE, SkullSource.COMBAT)
-                if (source.timerTicks != Int.MAX_VALUE) {
-                    player.softTimer("timer.skull_timer", source.timerTicks)
+                // UNVERIFIED: Full skull timer restart on relog (guess).
+                val ticks = player.skullSource?.timerTicks ?: LEGACY_SKULL_TICKS
+                if (ticks != Int.MAX_VALUE) {
+                    player.softTimer("timer.skull_timer", ticks)
                 }
                 player.refreshSkullIcon()
             }
@@ -86,6 +87,7 @@ constructor(
     }
 
     companion object {
+        private const val LEGACY_SKULL_TICKS = 3000
         private val WILDERNESS_OPT_OUT = AttributeKey<Boolean>(persistenceKey = "wilderness_opt_out")
         private val CAN_PVP = AttributeKey<Boolean>()
         private val DUEL_FLAG = AttributeKey<Boolean>()
@@ -113,16 +115,18 @@ constructor(
 
         private fun Player.refreshPlayerOptions() {
             when {
-                canPvp() -> MiscOutput.setPlayerOp(
-                    this,
-                    slot = 1,
-                    op = if (isDueling()) "Fight" else "Attack",
-                    priority = true,
-                )
-                isDueling() -> MiscOutput.setPlayerOp(this, slot = 1, op = "Challenge", priority = false)
+                canPvp() && isDueling() -> {
+                    MiscOutput.clearPlayerOp(this, 1, "Challenge")
+                    MiscOutput.setPlayerOp(this, slot = 2, op = "Fight", priority = true)
+                }
+                canPvp() -> MiscOutput.setPlayerOp(this, slot = 2, op = "Attack")
+                isDueling() -> {
+                    MiscOutput.clearPlayerOp(this, 2, "Fight")
+                    MiscOutput.setPlayerOp(this, slot = 1, op = "Challenge")
+                }
                 else -> {
-                    MiscOutput.clearPlayerOp(this, 1, "Attack")
-                    MiscOutput.clearPlayerOp(this, 1, "Fight")
+                    MiscOutput.clearPlayerOp(this, 2, "Attack")
+                    MiscOutput.clearPlayerOp(this, 2, "Fight")
                     MiscOutput.clearPlayerOp(this, 1, "Challenge")
                 }
             }
