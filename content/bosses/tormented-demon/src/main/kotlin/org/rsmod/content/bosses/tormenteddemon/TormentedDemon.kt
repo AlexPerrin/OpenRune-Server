@@ -276,11 +276,30 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
     }
 
     private fun dropShield(npc: Npc) {
+        val uid = npc.uid
+        npc.spotanim("spotanim.luc2_undead_demon_explosion_fire_spot", slot = SHIELD_SPOT_SLOT)
+        deps.worldQueues.add(SHIELD_DROP_DELAY_TICKS) {
+            if (npc.uid == uid && npc.isAliveInWorld()) lowerShield(npc)
+        }
+    }
+
+    private fun lowerShield(npc: Npc) {
         npc.vars["varn.td_shield_up"] = 0
         npc.vars["varn.td_defenceless"] = npc.vars["varn.td_defenceless"] or SHIELD_DROPPED
-        npc.spotanim("spotanim.luc2_undead_demon_explosion_fire_spot", slot = SHIELD_SPOT_SLOT)
         updateStyleImmunity(npc, null)
         updateGuaranteedHit(npc)
+    }
+
+    private fun restoreShield(npc: Npc) {
+        val uid = npc.uid
+        npc.vars["varn.td_shield_up"] = 1
+        npc.spotanim("spotanim.luc2_undead_demon_shield_restore_spot", slot = SHIELD_SPOT_SLOT)
+        updateGuaranteedHit(npc)
+        deps.worldQueues.add(1) {
+            if (npc.uid == uid && npc.vars["varn.td_shield_up"] == 1) {
+                updateStyleImmunity(npc, overheadStyleOf(npc.vars["varn.td_overhead_style"]))
+            }
+        }
     }
 
     private fun updateGuaranteedHit(npc: Npc) {
@@ -345,20 +364,20 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
 
     private fun onDemonAttacked(npc: Npc, hit: HitBuilder) {
         val shieldUp = npc.vars["varn.td_shield_up"] == 1
-        if (shieldUp) {
+        val splashed = hit.type == HitType.Magic && hit.damage == 0
+        if (shieldUp && !splashed) {
             npc.spotanim("spotanim.luc2_undead_demon_shield_spot", slot = SHIELD_SPOT_SLOT)
         }
 
         val attacker = hit.sourceUid?.let { PlayerUid(it).resolve(deps.playerList) }
         if (attacker != null && !npc.isFighting()) {
             startFight(npc, attacker)
+        } else if (splashed) {
+            return
         } else if (npc.vars["varn.td_defenceless"] and SHIELD_DROPPED != 0) {
             restoreBody(npc)
         } else if (!shieldUp) {
-            npc.vars["varn.td_shield_up"] = 1
-            npc.spotanim("spotanim.luc2_undead_demon_shield_restore_spot", slot = SHIELD_SPOT_SLOT)
-            armStyleImmunityNextTick(npc, overheadStyleOf(npc.vars["varn.td_overhead_style"]))
-            updateGuaranteedHit(npc)
+            restoreShield(npc)
         }
     }
 
@@ -398,6 +417,7 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         private const val FIRST_ATTACK_DELAY_TICKS = 6
         private const val PRAYER_STALL_TICKS = 6
         private const val DEFENCELESS_DELAY_TICKS = 30
+        private const val SHIELD_DROP_DELAY_TICKS = 2
         private const val DEFENCELESS = 1
         private const val SHIELD_DROPPED = 2
         private const val DEFENCELESS_MODEL_1 = 55475
