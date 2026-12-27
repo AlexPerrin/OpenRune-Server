@@ -15,7 +15,6 @@ class FaladorTownsfolkScript @Inject constructor(private val objRepo: ObjReposit
     PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1("npc.partyroom_pete") { startDialogue(it.npc) { partyPete(it.npc) } }
-        onOpNpc1("npc.sir_vyvin") { startDialogue(it.npc) { sirVyvin() } }
         onOpNpc1("npc.white_knight_diary") { startDialogue(it.npc) { sirRebral() } }
         onOpNpc1("npc.wyson") { startDialogue(it.npc) { wyson() } }
         onOpNpc1("npc.pmod_town_crier_falador") { startDialogue(it.npc) { townCrier() } }
@@ -111,53 +110,6 @@ class FaladorTownsfolkScript @Inject constructor(private val objRepo: ObjReposit
                 npc.anim(SEQ_CHEER)
                 access.delay(CHEER_CYCLES)
                 npc.anim(SEQ_BOW)
-            }
-        }
-    }
-
-    private suspend fun Dialogue.sirVyvin() {
-        chatPlayer(happy, "Hello.")
-        chatNpc(neutral, "Greetings traveller.")
-        when (
-            choice3(
-                "Do you have anything to trade?",
-                1,
-                "Why are there so many knights in this city?",
-                2,
-                "Can I just distract you for a minute?",
-                3,
-            )
-        ) {
-            1 -> {
-                chatPlayer(quiz, "Do you have anything to trade?")
-                chatNpc(neutral, "No, I'm sorry.")
-            }
-            2 -> {
-                chatPlayer(quiz, "Why are there so many knights in this city?")
-                chatNpc(
-                    neutral,
-                    "We are the White Knights of Falador. We are the most powerful order of knights in " +
-                        "the land. We are helping the king Vallance rule the kingdom as he is getting old " +
-                        "and tired.",
-                )
-            }
-            else -> {
-                chatPlayer(
-                    happy,
-                    "Can I just talk to you very slowly for a few minutes, while I distract you, so " +
-                        "that my friend over there can do something while you're busy being distracted " +
-                        "by me?",
-                )
-                chatNpc(confused, "... ...what?")
-                chatNpc(
-                    confused,
-                    "I'm... not sure what you're asking me... you want to join the White Knights?",
-                )
-                chatPlayer(happy, "Nope. I'm just trying to distract you.")
-                chatNpc(confused, "... ...you are very odd.")
-                chatPlayer(happy, "So can I distract you some more?")
-                chatNpc(confused, "... ...I don't think I want to talk to you anymore.")
-                chatPlayer(happy, "Ok. My work here is done. 'Bye!")
             }
         }
     }
