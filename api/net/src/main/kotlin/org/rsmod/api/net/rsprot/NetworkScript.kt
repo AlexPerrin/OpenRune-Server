@@ -145,7 +145,7 @@ constructor(
         val infos = service.infoProtocols.alloc(slot, OldSchoolClientType.DESKTOP)
 
         val client = RspClient(session, infos)
-        val cycle = RspCycle(client, infos, regionReg, worldEntities)
+        val cycle = RspCycle(client, infos, regionReg)
 
         player.client = client as Client<Any, Any>
         player.clientCycle = cycle

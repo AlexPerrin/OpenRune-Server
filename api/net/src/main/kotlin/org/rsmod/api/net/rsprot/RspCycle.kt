@@ -11,9 +11,11 @@ import net.rsprot.protocol.game.outgoing.info.util.safeReleaseOrThrow
 import net.rsprot.protocol.game.outgoing.map.RebuildLoginV2
 import net.rsprot.protocol.game.outgoing.map.RebuildNormalV3
 import net.rsprot.protocol.game.outgoing.map.RebuildRegionV2
+import net.rsprot.protocol.game.outgoing.map.RebuildWorldEntityV2
 import net.rsprot.protocol.game.outgoing.map.util.RebuildRegionZone
 import net.rsprot.protocol.game.outgoing.map.util.ReferenceZone
 import net.rsprot.protocol.game.outgoing.misc.client.PacketGroupStart
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZoneFullFollowsV2
 import net.rsprot.protocol.message.OutgoingGameMessage
 import org.rsmod.api.registry.region.RegionRegistry
 import org.rsmod.game.client.ClientCycle
@@ -21,13 +23,13 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.region.Region
 import org.rsmod.game.region.zone.RegionZoneCopy
 import org.rsmod.map.CoordGrid
+import org.rsmod.map.zone.ZoneGrid
 import org.rsmod.map.zone.ZoneKey
 
 class RspCycle(
     private val client: RspClient,
     private val infos: Infos,
     private val regions: RegionRegistry,
-    private val worldEntities: RspWorldEntities,
 ) : ClientCycle {
     private val avatar = RspAvatarSync(infos)
 
@@ -90,15 +92,39 @@ class RspCycle(
         for (world in infoPackets.activeWorlds) {
             add(world.activeWorld)
             add(world.npcUpdateOrigin)
-            if (world.added) {
-                add(worldEntities.rebuild(world.worldId))
+            if (!world.added) {
+                addNpcInfo(world.npcInfo)
+                continue
             }
+            val region = checkNotNull(regions.worldEntity(world.worldId))
+            val zones = region.toZoneList().filter { regions[it] != RegionZoneCopy.NULL }
+            add(createWorldEntityRebuild(region, zones))
             addNpcInfo(world.npcInfo)
-            if (world.added) {
-                addAll(worldEntities.zoneResets(world.worldId))
-            }
+            zones.mapTo(this) { createZoneReset(region.southWestZone, it) }
         }
     }
+
+    private fun createWorldEntityRebuild(
+        region: Region,
+        zones: List<ZoneKey>,
+    ): RebuildWorldEntityV2 {
+        val base = region.southWestZone
+        val zoneProvider = createRegionZoneProvider(region)
+        return RebuildWorldEntityV2(
+            baseX = region.southWest.x,
+            baseZ = region.southWest.z,
+            sizeX = zones.maxOf { it.x } - base.x + 1,
+            sizeZ = zones.maxOf { it.z } - base.z + 1,
+            zoneProvider = zoneProvider::provide,
+        )
+    }
+
+    private fun createZoneReset(base: ZoneKey, zone: ZoneKey): UpdateZoneFullFollowsV2 =
+        UpdateZoneFullFollowsV2(
+            zoneX = (zone.x - base.x) * ZoneGrid.LENGTH,
+            zoneZ = (zone.z - base.z) * ZoneGrid.LENGTH,
+            level = zone.level,
+        )
 
     private fun MutableList<OutgoingGameMessage>.addNpcInfo(result: PacketResult<NpcInfoPacket>) {
         if (result.isEmpty()) {
