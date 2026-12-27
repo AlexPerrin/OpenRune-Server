@@ -1,6 +1,6 @@
 [gamevals.varp]
 falador_makeover = 64850
-white_knight_kill_score = -1
+white_knight_kill_score = 65431
 
 [gamevals.varbit]
 falador_makeover_active = 64850
