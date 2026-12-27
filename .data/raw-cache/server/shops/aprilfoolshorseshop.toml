@@ -169,6 +169,21 @@ count = 7
 restockCycles = 160
 
 [[inventory.stock]]
+obj = "obj.painted_shortsword"
+count = 30
+restockCycles = 20
+
+[[inventory.stock]]
+obj = "obj.painted_kiteshield"
+count = 30
+restockCycles = 20
+
+[[inventory.stock]]
+obj = "obj.painted_shortbow"
+count = 30
+restockCycles = 20
+
+[[inventory.stock]]
 obj = "obj.oculus"
 count = 100
 restockCycles = 1
