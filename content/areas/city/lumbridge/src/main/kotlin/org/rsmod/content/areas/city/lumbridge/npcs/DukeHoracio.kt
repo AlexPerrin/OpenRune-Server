@@ -4,11 +4,13 @@ import jakarta.inject.Inject
 import org.rsmod.api.config.Constants
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.vars.intVarp
+import org.rsmod.api.player.subjectPronoun
+import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.content.quest.area.lumbridge.RuneMysteriesQuest
 import org.rsmod.content.quest.area.lumbridge.idesofmilk.IdesOfMilkQuest
 import org.rsmod.content.quest.area.lumbridge.rmTalisman
+import org.rsmod.content.quest.manager.startQuestPrompt
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
@@ -24,7 +26,7 @@ constructor(
     private val quest
         get() = runeMysteries.quest
 
-    private var Player.dragonQuest by intVarp("varp.dragonquest")
+    private val Player.dragonQuest by intVarBit("varbit.dragon_slayer_progress")
 
     override fun ScriptContext.startup() {
         onOpNpc1("npc.duke_of_lumbridge") { startDukeDialogue(it.npc) }
@@ -35,7 +37,7 @@ constructor(
     }
 
     private suspend fun Dialogue.dukeDialogue(npc: Npc) {
-        chatNpc(happy, "Greetings. Welcome to my castle.")
+        chatNpc(neutral, "Greetings. Welcome to my castle.")
         if (with(idesOfMilk) { dukeDialogue() }) {
             return
         }
@@ -69,7 +71,7 @@ constructor(
             }
 
         when (choice) {
-            1 -> dukeDragonShield(npc)
+            1 -> dukeDragonShield()
             2 -> dukeQuestBranch(npc)
             3 -> {
                 chatPlayer(quiz, "Where can I find money?")
@@ -120,7 +122,7 @@ constructor(
             "We were recently sorting through some of the things stored down in the cellar, and we " +
                 "found this old talisman.",
         )
-        mesbox("The Duke shows you a talisman.")
+        objbox(RuneMysteriesQuest.AIR_TALISMAN, "The Duke shows you a talisman.")
         chatNpc(
             happy,
             "The Order of Wizards over at the Wizards' Tower have been on the hunt for magical " +
@@ -128,39 +130,28 @@ constructor(
         )
         chatNpc(quiz, "Would you be willing to take it to them for me?")
 
-        when (
-            choice2(
-                "Sure, no problem.",
-                1,
-                "Not right now.",
-                2,
-                title = "Start the Rune Mysteries quest?",
-            )
-        ) {
-            1 -> {
-                chatPlayer(happy, "Sure, no problem.")
-                if (access.invAdd(access.inv, RuneMysteriesQuest.AIR_TALISMAN).failure) {
-                    chatNpc(
-                        sad,
-                        "You don't seem to have any free inventory space. Come back when you do.",
-                    )
-                    return
-                }
-                player.rmTalisman = true
-                quest.advanceQuestStage(access)
-                chatNpc(
-                    happy,
-                    "Thank you very much. You'll find the Wizards' Tower south west of here, " +
-                        "across the bridge from Draynor Village. When you arrive, look for " +
-                        "Sedridor. He is the Archmage of the wizards there.",
-                )
-                objbox(RuneMysteriesQuest.AIR_TALISMAN, "The Duke hands you the talisman.")
-            }
-            2 -> {
-                chatPlayer(sad, "Not right now.")
-                chatNpc(sad, "As you wish. Hopefully I can find someone else to help.")
-            }
+        if (!startQuestPrompt(quest)) {
+            chatPlayer(sad, "Not right now.")
+            chatNpc(sad, "As you wish. Hopefully I can find someone else to help.")
+            return
         }
+        chatPlayer(happy, "Sure, no problem.")
+        if (access.inv.isFull()) {
+            chatNpc(sad, "You don't seem to have any free inventory space. Come back when you do.")
+            return
+        }
+        quest.advanceQuestStage(access)
+        chatNpc(
+            happy,
+            "Thank you very much. You'll find the Wizards' Tower south west of here, " +
+                "across the bridge from Draynor Village. When you arrive, look for " +
+                "Sedridor. He is the Archmage of the wizards there.",
+        )
+        if (access.invAdd(access.inv, RuneMysteriesQuest.AIR_TALISMAN).failure) {
+            return
+        }
+        player.rmTalisman = true
+        objbox(RuneMysteriesQuest.AIR_TALISMAN, "The Duke hands you the talisman.")
     }
 
     private suspend fun Dialogue.dukeReplaceTalisman(npc: Npc) {
@@ -184,111 +175,121 @@ constructor(
         objbox(RuneMysteriesQuest.AIR_TALISMAN, "The Duke hands you the talisman.")
     }
 
-    private suspend fun Dialogue.dukeDragonShield(npc: Npc) {
-        chatPlayer(quiz, "I seek a shield that will protect me from dragonbreath.")
+    private suspend fun Dialogue.dukeDragonShield() {
+        chatPlayer(happy, "I seek a shield that will protect me from dragonbreath.")
         chatNpc(quiz, "A knight going on a dragon quest, hmm? What dragon do you intend to slay?")
+
+        if (player.dragonQuest >= DRAGON_SLAYER_COMPLETE) {
+            noDragonInParticular()
+            chatNpc(
+                neutral,
+                "Of course. Now you've slain Elvarg, you've earned the right to call the " +
+                    "shield your own!",
+            )
+            giveAntiDragonShield("The Duke hands you the shield.")
+            return
+        }
 
         when (
             choice2(
                 "Elvarg, the dragon of Crandor island!",
                 1,
-                "Oh, no dragon in particular.",
+                "Oh, no dragon in particular",
                 2,
             )
         ) {
-            1 -> {
-                chatPlayer(happy, "Elvarg, the dragon of Crandor island!")
-                chatNpc(shocked, "Elvarg? Are you sure?")
-                when (choice2("Yes", 1, "No", 2, title = "Well, are you sure?")) {
-                    1 -> {
-                        chatPlayer(happy, "Yes!")
-                        val gender =
-                            if (player.appearance.bodyType == Constants.bodytype_a) "man" else "woman"
-                        chatNpc(happy, "Well, you're a braver $gender than I!")
-                        chatPlayer(quiz, "Why is everyone so scared of this dragon?")
-                        chatNpc(
-                            sad,
-                            "Back in my father's day, Crandor was an important city-state. " +
-                                "Politically it was as important as Falador and Varrock and its ships " +
-                                "traded with every port.",
-                        )
-                        chatNpc(
-                            sad,
-                            "But, one day, when I was little, all contact was lost. The trading ships " +
-                                "and the diplomatic envoys just stopped coming.",
-                        )
-                        chatNpc(
-                            sad,
-                            "I remember my father being very scared. He posted lookouts on the roof " +
-                                "to warn if the dragon was approaching. All the city rulers worried " +
-                                "that Elvarg would devastate the whole continent.",
-                        )
-                        when (
-                            choice2(
-                                "So, are you going to give me the shield or not?",
-                                1,
-                                "I'd better leave that dragon alone.",
-                                2,
-                            )
-                        ) {
-                            1 -> giveAntiDragonShield(finishedDragonSlayer = false)
-                            2 -> leaveDragonAlone()
-                        }
-                    }
-                    2 -> {
-                        chatPlayer(neutral, "No.")
-                        chatNpc(neutral, "Very wise. There are some monsters that are best left alone.")
-                    }
-                }
-            }
+            1 -> dukeElvarg()
             2 -> {
-                chatPlayer(quiz, "Oh, no dragon in particular. I just feel like killing a dragon.")
-                if (player.dragonQuest >= DRAGON_SLAYER_COMPLETE) {
-                    chatNpc(
-                        happy,
-                        "Of course. Now you've slain Elvarg, you've earned the right to call the " +
-                            "shield your own!",
-                    )
-                    giveAntiDragonShield(finishedDragonSlayer = true)
-                } else {
-                    chatNpc(
-                        angry,
-                        "I don't have an infinite supply of these shields, you know. I'll only give " +
-                            "one for a truly worthy cause.",
-                    )
-                }
+                noDragonInParticular()
+                chatNpc(
+                    angry,
+                    "I don't have an infinite supply of these shields, you know. I'll only give " +
+                        "one for a truly worthy cause.",
+                )
             }
+        }
+    }
+
+    private suspend fun Dialogue.noDragonInParticular() {
+        chatPlayer(neutral, "Oh, no dragon in particular. I just feel like killing a dragon.")
+    }
+
+    private suspend fun Dialogue.dukeElvarg() {
+        chatPlayer(happy, "Elvarg, the dragon of Crandor island!")
+        chatNpc(shocked, "Elvarg? Are you sure?")
+        if (!choice2("Yes", true, "No", false, title = "Well, are you sure?")) {
+            chatPlayer(neutral, "No.")
+            chatNpc(neutral, "Very wise. There are some monsters that are best left alone.")
+            return
+        }
+        chatPlayer(happy, "Yes!")
+        val gender = if (player.appearance.bodyType == Constants.bodytype_a) "man" else "woman"
+        chatNpc(happy, "Well, you're a braver $gender than I!")
+        chatPlayer(quiz, "Why is everyone so scared of this dragon?")
+        chatNpc(
+            sad,
+            "Back in my father's day, Crandor was an important city-state. Politically, it was " +
+                "as important as Falador or Varrock and its ships traded with every port.",
+        )
+        chatNpc(
+            sad,
+            "But, one day when I was little, all contact was lost. The trading ships and the " +
+                "diplomatic envoys just stopped coming.",
+        )
+        chatNpc(
+            sad,
+            "I remember my father being very scared. He posted lookouts on the roof to warn if " +
+                "the dragon was approaching. All the city rulers were worried that Elvarg would " +
+                "devastate the whole continent.",
+        )
+        when (
+            choice2(
+                "I'd better leave that dragon alone.",
+                1,
+                "So, are you going to give me the shield or not?",
+                2,
+            )
+        ) {
+            1 -> leaveDragonAlone()
+            2 -> dukeGiveShield()
         }
     }
 
     private suspend fun Dialogue.leaveDragonAlone() {
         chatPlayer(sad, "I'd better leave that dragon alone.")
+        val possessive =
+            when (player.subjectPronoun()) {
+                "He" -> "his"
+                "She" -> "her"
+                else -> "their"
+            }
         chatNpc(
             happy,
             "That's a relief. I would hate to see such a promising adventurer cut down in " +
-                "${if (player.appearance.bodyType == Constants.bodytype_a) "his" else "her"} prime.",
+                "$possessive prime.",
         )
     }
 
-    private suspend fun Dialogue.giveAntiDragonShield(finishedDragonSlayer: Boolean) {
-        if (!finishedDragonSlayer) {
-            chatPlayer(quiz, "So, are you going to give me the shield or not?")
-            chatNpc(
-                happy,
-                "If you really think you're up to it then perhaps you are the one who can kill this dragon.",
-            )
+    private suspend fun Dialogue.dukeGiveShield() {
+        chatPlayer(quiz, "So, are you going to give me the shield or not?")
+        chatNpc(
+            happy,
+            "If you really think you're up to it then perhaps you are the one who can kill this dragon.",
+        )
+        if (!giveAntiDragonShield("The Duke hands you a heavy orange shield.")) {
+            return
         }
-        if (!player.inv.contains(ANTI_DRAGON_SHIELD)) {
-            if (access.invAdd(access.inv, ANTI_DRAGON_SHIELD).failure) {
-                chatNpc(sad, "You don't have enough inventory space for the shield.")
-                return
-            }
+        chatNpc(worried, "Take care out there. If you kill it...")
+        chatNpc(angry, "If you kill it, for Saradomin's sake make sure it's really dead!")
+    }
+
+    private suspend fun Dialogue.giveAntiDragonShield(text: String): Boolean {
+        if (access.invAdd(access.inv, ANTI_DRAGON_SHIELD).failure) {
+            chatNpc(sad, "You don't have enough inventory space for the shield.")
+            return false
         }
-        mesbox("The Duke hands you a heavy orange shield.")
-        if (!finishedDragonSlayer) {
-            chatNpc(worried, "Take care out there. If you kill it...")
-            chatNpc(angry, "If you kill it, for Saradomin's sake make sure it's really dead!")
-        }
+        objbox(ANTI_DRAGON_SHIELD, text)
+        return true
     }
 
     private fun hasAirTalisman(player: Player): Boolean =
