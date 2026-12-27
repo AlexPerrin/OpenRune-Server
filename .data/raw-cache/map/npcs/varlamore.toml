@@ -163,6 +163,10 @@ coords = "0_22_46_8_49"
 ## Auburnvale
 
 [[spawn]]
+npc = "npc.soc_parent"
+coords = "0_21_52_36_31"
+
+[[spawn]]
 npc = "npc.auburn_sawmill_operator"
 coords = "0_21_52_51_41"
 
