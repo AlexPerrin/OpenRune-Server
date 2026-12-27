@@ -126,7 +126,6 @@ public class Dialogue(
         access.objboxNp(obj, zoom, text)
     }
 
-    /** @see [ProtectedAccess.graphicbox] */
     public suspend fun graphicbox(sprite: String, width: Int, height: Int, text: String) {
         access.graphicbox(sprite, width, height, text)
     }

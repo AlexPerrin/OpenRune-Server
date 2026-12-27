@@ -18,7 +18,6 @@ private var Player.locketTalkHeard by boolVarBit("varbit.gotr_lumbridge_guide_ch
 private var Player.amuletObtained by boolVarBit("varbit.gotr_amulet_of_the_eye_obtained")
 private val Player.amuletColour by intVarBit("varbit.gotr_amulet_colour")
 
-/** Phileas, the Lumbridge Guide, outside the castle's east door. */
 class LumbridgeGuide : PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1("npc.lumbridge_guide") { startDialogue(it.npc) { guide() } }
@@ -69,7 +68,6 @@ class LumbridgeGuide : PluginScript() {
         )
     }
 
-    /** Returns false when the player ends the conversation. */
     private suspend fun Dialogue.questAdvice(): Boolean {
         chatPlayer(neutral, "I'm looking for a quest to go on.")
         val next = QUESTS.firstOrNull { !QuestRequirements.hasCompleted(player, it.key) }
@@ -228,7 +226,6 @@ class LumbridgeGuide : PluginScript() {
         )
     }
 
-    /** Returns true when the player goes back to the first menu. */
     private suspend fun Dialogue.moreOptions(): Boolean {
         var last: MoreTopic? = null
         while (true) {
@@ -314,7 +311,6 @@ class LumbridgeGuide : PluginScript() {
     private fun Dialogue.lostAmulet(): Boolean =
         player.amuletObtained && !access.playerContainsAnyObj(*AMULETS)
 
-    /** Returns false when the conversation ends without the amulet. */
     private suspend fun Dialogue.returnAmulet(): Boolean {
         chatPlayer(neutral, "I lost that amulet you gave me.")
         chatNpc(neutral, "Not to worry. I found it again.")
@@ -515,7 +511,6 @@ class LumbridgeGuide : PluginScript() {
         const val LOCKET = "obj.gotr_tarnished_locket"
         const val AMULET = "obj.gotr_amulet_of_the_eye"
 
-        /** By `varbit.gotr_amulet_colour`. */
         val AMULETS =
             arrayOf(
                 AMULET,

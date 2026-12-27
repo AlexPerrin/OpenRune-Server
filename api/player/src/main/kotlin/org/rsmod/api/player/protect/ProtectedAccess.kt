@@ -2336,11 +2336,6 @@ public class ProtectedAccess(
         player.ifObjbox(page.text, obj.id, zoom, pauseText = "", context.eventBus)
     }
 
-    /**
-     * @throws ProtectedAccessLostException if the player could not retain protected access after
-     *   the coroutine suspension.
-     * @see [resumePauseButtonWithProtectedAccess]
-     */
     public suspend fun graphicbox(sprite: String, width: Int, height: Int, text: String) {
         for (page in context.alignment.generateChatPageList(text)) {
             player.ifGraphicbox(
