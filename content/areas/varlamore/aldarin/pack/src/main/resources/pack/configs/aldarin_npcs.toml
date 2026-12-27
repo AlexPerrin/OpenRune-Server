@@ -1,0 +1,10 @@
+[[npc]]
+id = "npc.aldarin_wine_store"
+inherit = "npc.aldarin_wine_store"
+
+[npc.params]
+"param.shop_sell_percentage" = 1000
+"param.shop_buy_percentage" = 700
+"param.shop_change_percentage" = 0
+"param.shop_inventory" = "inv.aldarin_wine_store"
+"param.shop_name" = "Moonrise Wines"
