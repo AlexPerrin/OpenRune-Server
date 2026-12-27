@@ -229,7 +229,7 @@ constructor(
 
         fun disguised(p: Player) = guardUniform(p) || blackKnightArmour(p)
 
-        private fun guardUniform(p: Player) =
+        fun guardUniform(p: Player) =
             "obj.iron_chainbody" in p.worn && "obj.bronze_med_helm" in p.worn
 
         // TODO(content): The Dark Squall robes also work as a disguise.
