@@ -64,7 +64,9 @@ class LumbridgeAdvisors : PluginScript() {
                 chatPlayer(neutral, "I'd like to get rid of some of your warning signs.")
                 chatNpc(neutral, "Oh... Very well.")
                 access.ifOpenMainModal(WARNINGS)
+                return
             }
+            chatPlayer(neutral, "Thanks, I'll remember that if I see any warning signs.")
             return
         }
         if (
