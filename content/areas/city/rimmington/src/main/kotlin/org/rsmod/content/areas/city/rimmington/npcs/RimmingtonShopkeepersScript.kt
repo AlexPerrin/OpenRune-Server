@@ -37,7 +37,7 @@ class RimmingtonShopkeepersScript @Inject constructor(private val shops: Shops) 
     }
 
     private suspend fun Dialogue.rommik() {
-        chatNpc(happy, "Would you like to buy some Crafting equipment?")
+        chatNpc(happy, "Would you like to buy some crafting equipment?")
         shopOffer(
             RimmingtonShop.Crafting,
             decline = "No thanks, I've got all the Crafting equipment I need.",
