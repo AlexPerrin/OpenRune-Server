@@ -46,6 +46,7 @@ import dev.openrune.tables.PickableObjects
 import dev.openrune.tables.SettingConfigs
 import dev.openrune.tables.ShopCurrencyTable
 import dev.openrune.tables.StatComponents
+import dev.openrune.tables.WorldEntitySpawnTable
 import dev.openrune.tables.consumables.food.FoodTable
 import dev.openrune.tables.consumables.potion.PotionEffectTable
 import dev.openrune.tables.consumables.potion.PotionTable
@@ -61,7 +62,6 @@ import dev.openrune.tables.skills.Smithing
 import dev.openrune.tables.skills.prayer.EctofuntusBonemeal
 import dev.openrune.tables.skills.prayer.PrayerBlessedBone
 import dev.openrune.tables.skills.prayer.PrayerTable
-import dev.openrune.tables.WorldEntitySpawnTable
 import dev.openrune.toml.rsconfig.rsconfig
 import dev.openrune.toml.tomlMapper
 import dev.openrune.tools.FreeGamevals
