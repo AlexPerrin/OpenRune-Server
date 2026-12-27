@@ -146,7 +146,7 @@ constructor(
     fun isSetUp(player: Player): Boolean = cannons[player.key]?.destroyed == false
 
     private suspend fun ProtectedAccess.setUp(kit: Kit) {
-        if (!QuestRequirements.hasCompleted(player, DWARF_CANNON_QUEST)) {
+        if (!hasFinishedDwarfCannon(player)) {
             mes("You can't set up this cannon.")
             mes("You need to complete the Dwarf Cannon quest.")
             return
@@ -823,7 +823,6 @@ constructor(
 
         private const val HIT_CHANCE_SCALE = 10_000
         private const val FIRING_FLAG = 1 shl 20
-        private const val DWARF_CANNON_QUEST = "quest_dwarfcannon"
 
         const val BROKEN_MESSAGE = "<col=ef1020>Your cannon has broken!"
         const val NO_AMMO = "You don't have any ammo to load into the cannon."
@@ -901,6 +900,9 @@ constructor(
         fun worldVarbit(world: Int): Int = world % 128
     }
 }
+
+fun hasFinishedDwarfCannon(player: Player): Boolean =
+    QuestRequirements.hasReached(player, "quest_dwarfcannon", "varp.mcannon", 11)
 
 private val Player.key: Long
     get() = uuid ?: slotId.toLong()
