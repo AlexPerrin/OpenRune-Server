@@ -5159,6 +5159,8 @@ wanderRange = 0
 [[npc]]
 id = "npc.tormented_demon_1"
 inherit = "npc.tormented_demon_1"
+timer = 1
+moveRestrict = "PassThru"
 huntMode = 6
 huntRange = 30
 maxRange = 30
@@ -5184,6 +5186,8 @@ defaultMode = "Wander"
 [[npc]]
 id = "npc.tormented_demon_2"
 inherit = "npc.tormented_demon_2"
+timer = 1
+moveRestrict = "PassThru"
 huntMode = 6
 huntRange = 30
 maxRange = 30

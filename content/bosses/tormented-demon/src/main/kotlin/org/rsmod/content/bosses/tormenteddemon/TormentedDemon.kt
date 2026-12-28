@@ -2,6 +2,7 @@ package org.rsmod.content.bosses.tormenteddemon
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.NpcMode
 import dev.openrune.types.aconverted.SpotanimType
 import jakarta.inject.Inject
 import org.rsmod.api.bosses.dsl.*
@@ -21,12 +22,14 @@ import org.rsmod.api.player.vars.setActiveMoveSpeed
 import org.rsmod.api.player.vars.varMoveSpeed
 import org.rsmod.api.route.RouteFactory
 import org.rsmod.api.route.walkTo
+import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcStateEvents
 import org.rsmod.game.hit.HitBuilder
 import org.rsmod.game.hit.HitType
+import org.rsmod.game.interact.InteractionPlayer
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.ScriptContext
@@ -59,8 +62,12 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         for (typeId in demonTypeIds) {
             onEvent<NpcStateEvents.Spawn>(typeId) {
                 npc.vars["varn.td_shield_up"] = 1
+                npc.routefindsToTarget = true
                 initializeOverheadPrayer(npc)
             }
+        }
+        for (demon in spec.npcTypes) {
+            onAiTimer(demon) { syncAttackRange(npc) }
         }
         onEvent<NpcStateEvents.Respawn> {
             if (npc.id in demonTypeIds) {
@@ -92,6 +99,8 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
                 ),
             ),
         )
+
+    private val usesMelee = Condition.Custom { npc, _ -> npc.apRangeOverride == null }
 
     override val spec =
         boss("npc.tormented_demon_1", "npc.tormented_demon_2") {
@@ -153,9 +162,9 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             phase(PHASE_MELEE) {
                 forceEvery(FIRE_BOMB_PERIOD, fireBomb)
                 weightedSelectorRandom {
-                    +random(melee, weight = 1, requires = WithinMeleeRange)
-                    +random(ranged, weight = 1, requires = Condition.Not(WithinMeleeRange))
-                    +random(magic, weight = 1, requires = Condition.Not(WithinMeleeRange))
+                    +random(melee, weight = 1, requires = usesMelee)
+                    +random(ranged, weight = 1, requires = Condition.Not(usesMelee))
+                    +random(magic, weight = 1, requires = Condition.Not(usesMelee))
                 }
             }
             phase(PHASE_RANGED) {
@@ -219,14 +228,22 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         val otherStyles = STYLE_PHASES.filter { it != encounter.currentPhaseName }
         val nextStyle = otherStyles[deps.random.of(otherStyles.size)]
         encounter.transitionTo(nextStyle, deps.mapClock.cycle)
-        applyStyleRange(npc, nextStyle)
         if (nextStyle != PHASE_MELEE) {
             retreatFromMelee(npc, target)
         }
     }
 
-    private fun applyStyleRange(npc: Npc, style: String) {
-        npc.apRangeOverride = if (style == PHASE_MELEE) null else RANGED_MAGIC_AP_RANGE
+    private fun syncAttackRange(npc: Npc) {
+        if (npc.mode != NpcMode.OpPlayer2 && npc.mode != NpcMode.ApPlayer2) return
+        val target = (npc.interaction as? InteractionPlayer)?.uid?.resolve(deps.playerList) ?: return
+        val melee = deps.encounter(npc).currentPhaseName == PHASE_MELEE && canReach(npc, target)
+        npc.apRangeOverride = if (melee) null else RANGED_MAGIC_AP_RANGE
+        npc.mode = if (melee) NpcMode.OpPlayer2 else NpcMode.ApPlayer2
+    }
+
+    private fun canReach(npc: Npc, target: Player): Boolean {
+        val route = routeFactory.create(npc.avatar, target.avatar)
+        return route.success && !route.alternative
     }
 
     private fun retreatFromMelee(npc: Npc, target: Player) {
