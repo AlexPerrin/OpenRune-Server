@@ -44,6 +44,7 @@ constructor(
     private val playerRepo: PlayerRepository,
     private val worldQueues: WorldQueueList,
     private val areas: AreaChecker,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         val rows = HunterButterfliesRow.all()
@@ -80,8 +81,13 @@ constructor(
         statAdvance(HUNTER, row.xp.toDouble())
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
             mes("You manage to catch the ${row.name}.", ChatType.Spam)
-            return
+        } else {
+            release(row)
         }
+        rumours.onCatch(player, row.creature.gameval)
+    }
+
+    private fun ProtectedAccess.release(row: HunterButterfliesRow) {
         player.applyEffect(row)
         if (row.creature.internalName == SUNLIGHT_MOTH) restoreRunEnergy(SUNLIGHT_RUN_PERCENT)
         if (row.kind == MOTH) {

@@ -58,6 +58,7 @@ constructor(
     private val clock: MapClock,
     private val limits: HunterTrapLimits,
     private val npcList: NpcList,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, NetTrap>()
     private val trees: List<Tree> by lazy { HunterNetTrapsRow.all().map(::Tree) }
@@ -220,6 +221,7 @@ constructor(
             mes("You dismantle the trap.", ChatType.Spam)
             mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
         }
+        rumours.onCatch(player, trap.def.npc)
         return true
     }
 

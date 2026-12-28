@@ -49,6 +49,23 @@ object HunterActivityTables {
             }
         }
 
+    fun lootSackRules() =
+        dbTable("dbtable.hunter_loot_sack_rules", serverOnly = true) {
+            column("enhanced_milestone", 0, VarType.INT)
+            column("perfected_milestone", 1, VarType.INT)
+            column("unique_rate", 2, VarType.INT)
+            column("pet_rate", 3, VarType.INT)
+            column("pet_rate_max_xp", 4, VarType.INT)
+
+            row("dbrow.hunter_loot_sack_rules") {
+                column(0, 100)
+                column(1, 250)
+                column(2, 50)
+                column(3, 1000)
+                column(4, 67)
+            }
+        }
+
     fun trapRules() =
         dbTable("dbtable.hunter_trap_rules", serverOnly = true) {
             column("smoke_level", 0, VarType.INT)

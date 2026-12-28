@@ -63,6 +63,7 @@ constructor(
     private val npcList: NpcList,
     private val limits: HunterTrapLimits,
     private val hitModifier: StandardPlayerHitModifier,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val creatures: List<Creature> by lazy { HunterPitfallsRow.all().map(::Creature) }
     private val pits: List<Pit> by lazy { RULES.pitLocsGamevals.zip(RULES.pitVarbits).mapIndexed { index, (loc, varbit) -> pit(index, loc, varbit) } }
@@ -172,6 +173,7 @@ constructor(
         statAdvance(HUNTER, creature.xp.toDouble())
         soundSynth(DISMANTLE_SYNTH)
         mes("You've caught ${creature.article} ${creature.name}!", ChatType.Spam)
+        rumours.onCatch(player, creature.npc)
     }
 
     private fun ProtectedAccess.rollLoot(creature: Creature): List<Pair<String, Int>> {

@@ -35,6 +35,7 @@ constructor(
     private val objRepo: ObjRepository,
     private val random: GameRandom,
     private val bones: HunterBones,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val areas: List<Area> by lazy { HunterTrackingRow.all().map(::Area) }
     private val trails = HashMap<PlayerUid, Trail>()
@@ -207,6 +208,7 @@ constructor(
         }
         soundSynth(CATCH_SYNTH)
         statAdvance(HUNTER, area.xp)
+        rumours.onCatch(player, area.name)
     }
 
     private fun flee(area: Area, coords: CoordGrid) {

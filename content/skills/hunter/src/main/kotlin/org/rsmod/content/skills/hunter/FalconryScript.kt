@@ -56,6 +56,7 @@ constructor(
     private val clock: MapClock,
     private val npcList: NpcList,
     private val bones: HunterBones,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val kebbits: List<Kebbit> by lazy { HunterFalconryRow.all().map(::Kebbit) }
     private val flights = HashMap<PlayerUid, Flight>()
@@ -442,6 +443,7 @@ constructor(
         }
         statAdvance(HUNTER, flight.kebbit.xp.toDouble())
         player.swapGlove(FALCON_GLOVE)
+        rumours.onCatch(player, flight.kebbit.npc)
     }
 
     private fun despawnFalcon(player: Player, flight: Flight) {

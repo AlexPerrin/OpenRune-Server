@@ -8,6 +8,7 @@ dependencies {
     implementation(projects.api.dropTablePlugin)
     implementation(projects.api.spells)
     implementation(projects.api.utils.utilsSkills)
+    implementation(projects.content.interfaces.collectionLog)
     implementation(projects.content.other.pets)
     implementation(projects.content.other.treasureTrails)
     implementation(projects.content.quest)

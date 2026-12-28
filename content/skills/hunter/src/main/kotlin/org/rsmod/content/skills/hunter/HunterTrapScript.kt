@@ -83,6 +83,7 @@ constructor(
     private val places: HunterTrapPlaces,
     private val playerRepo: PlayerRepository,
     private val npcList: NpcList,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, Trap>()
     private val kinds: List<TrapKind> by lazy { loadKinds() }
@@ -245,6 +246,7 @@ constructor(
         for ((obj, count) in items) invAdd(inv, obj, count)
         statAdvance(HUNTER, creature.xp)
         worldRepo.soundArea(coords, DISMANTLE_SYNTH)
+        rumours.onCatch(player, creature.npcs.first())
         mes("You dismantle the trap.", ChatType.Spam)
         val caught = "You've caught ${creature.article} ${creature.name}"
         mes(if (creature.npcs.first() == JERBOA) "$caught... or maybe not." else "$caught.", ChatType.Spam)

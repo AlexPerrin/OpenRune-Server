@@ -54,6 +54,7 @@ constructor(
     private val random: GameRandom,
     private val clock: MapClock,
     private val npcList: NpcList,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, Deadfall>()
     private val creatures: List<Creature> by lazy { HunterDeadfallsRow.all().map(::Creature) }
@@ -165,6 +166,7 @@ constructor(
         statAdvance(HUNTER, creature.xp)
         soundSynth(CHECK_SYNTH)
         mes("You dismantle the trap.", ChatType.Spam)
+        rumours.onCatch(player, creature.npc)
         mes("You've caught ${creature.article} ${creature.name}.", ChatType.Spam)
     }
 
@@ -314,6 +316,7 @@ constructor(
 
     internal class Creature(row: HunterDeadfallsRow) {
         val name: String = row.name
+        val npc: String = row.npcGameval
         val npcId: Int = row.npc.id
         val level: Int = row.level
         val xp: Double = row.xpTenths / 10.0

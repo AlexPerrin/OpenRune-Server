@@ -52,6 +52,7 @@ constructor(
     private val spells: MagicSpellRegistry,
     private val runes: MagicRuneManager,
     private val worldRepo: WorldRepository,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpLoc1(PIT) { pitOp() }
@@ -252,6 +253,7 @@ constructor(
                 return
             }
             statAdvance(HUNTER, harvestXp(statBase(HUNTER)).toDouble())
+            rumours.onCatch(player, GOAT)
             pets.rollSkillingPet(player, PET, HUNTER, PET_BASE)
             setInPit(vars[IN_PIT] - 1)
         }
