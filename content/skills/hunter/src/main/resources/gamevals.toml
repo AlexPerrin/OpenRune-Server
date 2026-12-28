@@ -106,8 +106,8 @@ herbiboar_fossil_small_unid = 63384
 herbiboar_fossil_medium_unid = 63383
 herbiboar_fossil_large_unid = 63382
 herbiboar_fossil_rare_unid = 63381
-herbiboar_leg_46 = -1
-herbiboar_leg_47 = -1
+herbiboar_leg_46 = 63369
+herbiboar_leg_47 = 63312
 hunter_rabbit_snare = 63520
 hunter_trap_rules = 63519
 hunter_outfit = 63459
@@ -265,16 +265,16 @@ hunter_pitfalls = 65532
 hunter_falconry = 65533
 hunter_crab_traps = 65529
 hunter_monkey_traps = 65528
-hunter_stymphikes = -1
+hunter_stymphikes = 65521
 
 [gamevals.queue]
-herbiboar_burrowed = -1
-hunter_crab_trap_rebait = -1
+herbiboar_burrowed = 65509
+hunter_crab_trap_rebait = 65508
 
 [gamevals.enum]
 herbiboar_spot_messages = 65455
 herbiboar_tunnel_xp = 65456
-herbiboar_burrowing = -1
+herbiboar_burrowing = 65435
 fossil_herbiboar_tunnels = 4595
 hunter_trap_limits = 65442
 hunter_trap_prohibited_areas = 65437
@@ -310,7 +310,7 @@ hunter_trap_no_trap = 32696
 hunter_guild_top_floor = 32754
 piscatoris_falconry = 30010
 vampyrium_stymphikes = 32756
-kruks_dungeon_laboratory = -1
+kruks_dungeon_laboratory = 32693
 
 [gamevals.inv]
 hunter_fur_pouch = 65534
