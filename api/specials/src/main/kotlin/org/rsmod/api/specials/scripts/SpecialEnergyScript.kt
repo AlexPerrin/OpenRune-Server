@@ -6,6 +6,7 @@ import kotlin.math.min
 import org.rsmod.api.config.constants
 import org.rsmod.api.death.PlayerDeathCleanupHook
 import org.rsmod.api.player.specRegenInterval
+import org.rsmod.api.player.startRegenTimers
 import org.rsmod.api.player.startSpecRegenTimer
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarp
@@ -23,7 +24,7 @@ public class SpecialEnergyScript() : PluginScript(), PlayerDeathCleanupHook {
 
     override fun ScriptContext.startup() {
         val lightbearerId = LIGHTBEARER.asRSCM(RSCMType.OBJ)
-        onPlayerLogin { player.initRegenTimer() }
+        onPlayerLogin { player.initRegenTimers() }
         onPlayerSoftTimer(REGEN_TIMER) { player.specRegen() }
         onPlayerEquip {
             if (item.id == lightbearerId) {
@@ -44,11 +45,11 @@ public class SpecialEnergyScript() : PluginScript(), PlayerDeathCleanupHook {
         player.startSpecRegenTimer()
     }
 
-    private fun Player.initRegenTimer() {
+    private fun Player.initRegenTimers() {
         if (newAccount) {
             specialAttackEnergy = constants.sa_max_energy
         }
-        startSpecRegenTimer()
+        startRegenTimers()
     }
 
     private fun Player.specRegen() {

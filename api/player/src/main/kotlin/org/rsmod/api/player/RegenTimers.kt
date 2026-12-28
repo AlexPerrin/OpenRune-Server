@@ -4,6 +4,7 @@ import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import org.rsmod.api.config.constants
 import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.isType
@@ -19,6 +20,23 @@ private const val HITPOINTS_CAPE_REGEN_ORB_EQUIP = "clientscript.[clientscript,s
 
 private var Player.specialEnergy by intVarp("varp.sa_energy")
 
+private val HITPOINTS_CAPES =
+    listOf(
+        "obj.skillcape_hitpoints",
+        "obj.skillcape_hitpoints_trimmed",
+        "obj.skillcape_max",
+        "obj.skillcape_max_worn",
+    )
+
+public val Player.rapidHeal: Boolean by boolVarBit("varbit.prayer_rapidheal")
+
+public val Player.wearsHitpointsCape: Boolean
+    get() = HITPOINTS_CAPES.any { back.isType(it) }
+
+public val Player.healthRegenInterval: Int
+    get() =
+        if (rapidHeal) constants.health_regen_interval / 2 else constants.health_regen_interval
+
 public val Player.specRegenInterval: Int
     get() =
         if (ring.isType("obj.lightbearer")) {
@@ -26,6 +44,14 @@ public val Player.specRegenInterval: Int
         } else {
             constants.spec_regen_interval
         }
+
+public fun Player.startRegenTimers() {
+    startHealthRegenTimer(healthRegenInterval)
+    startSpecRegenTimer()
+    if (wearsHitpointsCape) {
+        startHitpointsCapeRegenTimer()
+    }
+}
 
 public fun Player.startHealthRegenTimer(interval: Int = constants.health_regen_interval) {
     softTimer(HEALTH_REGEN_TIMER, interval)
