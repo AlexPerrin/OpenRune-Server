@@ -12,7 +12,6 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.api.table.QuestRow
-import org.rsmod.api.table.Tuple2
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.Material
 import org.rsmod.content.skills.SkillMultiConfig
@@ -40,13 +39,19 @@ fun ScriptContext.registerFletchingQueue(xpMods: XpModifiers) {
  * blocking dialog for each recipe the player doesn't yet qualify for.
  */
 private fun ProtectedAccess.hasRequirements(recipe: FletchingRecipe): Boolean =
-    hasStatReqs(recipe.statReq) && hasSlayerUnlock(recipe) && hasReachedQuest(recipe)
+    hasStatReqs(recipe) && hasSlayerUnlock(recipe) && hasReachedQuest(recipe)
 
-private fun ProtectedAccess.hasStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean =
-    reqs.all { statBase(it.t0.internalName) >= it.t1 }
+private fun ProtectedAccess.hasStatReqs(recipe: FletchingRecipe): Boolean =
+    recipe.statReq.all { levelFor(recipe, it.t0) >= it.t1 }
+
+private fun ProtectedAccess.levelFor(recipe: FletchingRecipe, stat: StatType): Int {
+    val name = stat.internalName
+    val boostable = name == "stat.fletching" && !recipe.unboostable
+    return if (boostable) stat(name) else statBase(name)
+}
 
 private suspend fun ProtectedAccess.meetsRequirements(recipe: FletchingRecipe): Boolean {
-    if (!meetsStatReqs(recipe.statReq)) return false
+    if (!meetsStatReqs(recipe)) return false
     if (!hasSlayerUnlock(recipe)) {
         mesbox("You don't know how to make that. A Slayer master could teach you.")
         return false
@@ -60,11 +65,11 @@ private suspend fun ProtectedAccess.meetsRequirements(recipe: FletchingRecipe): 
     return true
 }
 
-private suspend fun ProtectedAccess.meetsStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean {
-    for (req in reqs) {
+private suspend fun ProtectedAccess.meetsStatReqs(recipe: FletchingRecipe): Boolean {
+    for (req in recipe.statReq) {
         val stat = req.t0
         val level = req.t1
-        if (statBase(stat.internalName) < level) {
+        if (levelFor(recipe, stat) < level) {
             val name = stat.displayName.ifEmpty { stat.internalName.removePrefix("stat.") }
             mesbox("You need a $name level of $level.")
             return false
