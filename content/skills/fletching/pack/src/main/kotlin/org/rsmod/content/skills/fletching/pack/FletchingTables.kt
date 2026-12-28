@@ -40,6 +40,7 @@ object FletchingTables {
     const val COL_QUEST_VAR = 20
     const val COL_QUEST_STAGE = 21
     const val COL_EXACT_TOOL = 22
+    const val COL_UNBOOSTABLE = 23
 
     const val BROADER_FLETCHING = 7
 
@@ -74,6 +75,7 @@ object FletchingTables {
         val questVar: String? = null,
         val questStage: Int? = null,
         val exactTool: Boolean = false,
+        val unboostable: Boolean = false,
     )
 
     private fun productionRows(tableId: String, category: String, recipes: List<Recipe>) =
@@ -101,6 +103,7 @@ object FletchingTables {
                 column("quest_var", COL_QUEST_VAR, VarType.STRING)
                 column("quest_stage", COL_QUEST_STAGE, VarType.INT)
                 column("exact_tool", COL_EXACT_TOOL, VarType.BOOLEAN)
+                column("unboostable", COL_UNBOOSTABLE, VarType.BOOLEAN)
             },
         ) {
             recipes.forEach { recipe ->
@@ -128,6 +131,7 @@ object FletchingTables {
                     recipe.questVar?.let { column(COL_QUEST_VAR, it) }
                     recipe.questStage?.let { column(COL_QUEST_STAGE, it) }
                     if (recipe.exactTool) column(COL_EXACT_TOOL, true)
+                    if (recipe.unboostable) column(COL_UNBOOSTABLE, true)
                 }
             }
         }
@@ -628,6 +632,7 @@ object FletchingTables {
                 message = "You carefully cut the wood into {count} stakes.",
                 menu = 22,
                 knifeAfter = 1,
+                unboostable = true,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_yew_longbow_from_yew_logs",
@@ -839,6 +844,7 @@ object FletchingTables {
                 message = "You carefully cut the roots into {count} pieces of kindling.",
                 menu = 22,
                 knifeAfter = 1,
+                unboostable = true,
             ),
             Recipe(
                 "dbrow.fletching_greenman_statue_from_maple_logs",
@@ -890,6 +896,7 @@ object FletchingTables {
                 message = "You fletch {count} hunter's spears.",
                 menu = 22,
                 knifeAfter = 1,
+                unboostable = true,
             ),
             Recipe(
                 "dbrow.fletching_blisterwood_sickle_enhanced_from_blisterwood_logs",
@@ -901,6 +908,7 @@ object FletchingTables {
                 ticks = 1,
                 message = "You attach the blisterwood to the sickle.",
                 menu = 22,
+                unboostable = true,
             ),
             Recipe(
                 "dbrow.fletching_ironwood_blowpipe_empty_from_ironwood_logs",

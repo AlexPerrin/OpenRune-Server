@@ -36,6 +36,7 @@ data class FletchingRecipe(
     val questVar: String? = null,
     val questStage: Int = 0,
     val exactTool: Boolean = false,
+    val unboostable: Boolean = false,
 ) {
     val isSet: Boolean
         get() = outputMax == null && outputAmount > 1 && inputs.all { it.count % outputAmount == 0 }
