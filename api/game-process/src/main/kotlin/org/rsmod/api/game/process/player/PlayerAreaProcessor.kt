@@ -2,12 +2,21 @@ package org.rsmod.api.game.process.player
 
 import dev.openrune.map.MapSingletons
 import jakarta.inject.Inject
-import kotlin.collections.iterator
 import org.rsmod.api.registry.region.RegionRegistry
+import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
+import org.rsmod.game.queue.EngineQueueCache
+import org.rsmod.game.queue.EngineQueueList
+import org.rsmod.game.queue.EngineQueueType
 import org.rsmod.map.CoordGrid
 
-public class PlayerAreaProcessor @Inject constructor(private val regions: RegionRegistry) {
+public class PlayerAreaProcessor
+@Inject
+constructor(
+    private val regions: RegionRegistry,
+    private val eventBus: EventBus,
+    private val queueCache: EngineQueueCache,
+) {
     public fun process(player: Player) {
         player.processAreaChange()
     }
@@ -29,22 +38,32 @@ public class PlayerAreaProcessor @Inject constructor(private val regions: Region
             MapSingletons.areaIndex.putAreasIncludingParents(normalizedCoords, pendingAreas)
         }
 
-        for (area in activeAreas.iterator()) {
-            if (area in pendingAreas) {
-                continue
-            }
-            engineQueueAreaExit(area)
-        }
-
-        for (area in pendingAreas.iterator()) {
-            if (area in activeAreas) {
-                continue
-            }
-            engineQueueArea(area)
-        }
+        val exited = activeAreas.filter { it !in pendingAreas }
+        val entered = pendingAreas.filter { it !in activeAreas }
 
         activeAreas.clear()
         activeAreas.addAll(pendingAreas)
+
+        for (area in exited) {
+            if (queueCache.hasScript(EngineQueueType.AreaExit, area.toInt())) {
+                engineQueueAreaExit(area)
+            } else {
+                observe(EngineQueueType.AreaExit, area)
+            }
+        }
+
+        for (area in entered) {
+            if (queueCache.hasScript(EngineQueueType.Area, area.toInt())) {
+                engineQueueArea(area)
+            } else {
+                observe(EngineQueueType.Area, area)
+            }
+        }
+    }
+
+    private fun Player.observe(type: EngineQueueType, area: Short) {
+        val queue = EngineQueueList.Queue(type.id, args = null, label = area.toInt())
+        eventBus.observeEngineQueue(this, queue)
     }
 
     private fun Player.normalizedCoords(): CoordGrid =

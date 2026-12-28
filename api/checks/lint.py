@@ -1,4 +1,5 @@
-"""lint.py <base>: findings on the lines HEAD adds to base that the upstream main it has merged does not have, a FAIL line each."""
+"""lint.py <base>: findings on the lines HEAD adds to base that the upstream main it has merged does not have, and the modules
+whose integration tests stopped being run since base, a FAIL line each."""
 import re, subprocess, sys
 
 
@@ -70,6 +71,14 @@ def comments(src):
     return out
 
 
+def unrun(ref):
+    """The modules at ref whose integration tests no build compiles or runs: they do not apply the suite."""
+    files = git("ls-tree", "-r", "-z", "--name-only", ref).split("\0")
+    modules = {f.partition("/src/integration/")[0] for f in files if "/src/integration/" in f}
+    applies = lambda m: f"{m}/build.gradle.kts" in files and re.search(r'^\s*id\("integration-test-suite"\)', git("show", f"{ref}:{m}/build.gradle.kts"), re.M)
+    return {m for m in modules if not applies(m)}
+
+
 def main(base):
     new, theirs = added(base), added(git("merge-base", "HEAD", "origin/main").strip())
     ours = {p: lines & theirs.get(p, set()) for p, lines in new.items()}
@@ -86,6 +95,8 @@ def main(base):
     for path, line, text in re.findall(r"^::error file=([^,]+),line=(\d+)::(.*)$", deps, re.M):
         if int(line) in ours.get(path, ()):
             bad.append(f"lint/module-deps {path}:{line} {text}")
+    for module in sorted(unrun("HEAD") - unrun(base)):
+        bad.append(f'lint/integration-suite {module}/src/integration is run by no build -> add id("integration-test-suite") to {module}/build.gradle.kts')
     for b in bad:
         print("FAIL", b)
 

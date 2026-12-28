@@ -3,17 +3,18 @@ package org.rsmod.api.inv.map
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.rsmod.api.testing.GameTestState
+import org.rsmod.game.entity.Player
 
 class InvMapInitTest {
     @Test
     fun GameTestState.`init default player invs`() = runBasicGameTest {
-        val initializer = InvMapInit(cacheTypes.invs)
+        val initializer = InvMapInit()
         val defaults = initializer.defaultInvs
-        withPlayer {
-            Assertions.assertEquals(defaults.size, invMap.size)
-            for (default in defaults) {
-                Assertions.assertNotNull(invMap[default])
-            }
+        val player = Player()
+        initializer.init(player)
+        Assertions.assertEquals(defaults.size, player.invMap.size)
+        for (default in defaults) {
+            Assertions.assertNotNull(player.invMap[default])
         }
     }
 

@@ -1,11 +1,13 @@
 package org.rsmod.api.player.protect
 
+import dev.openrune.definition.EntityOpsBuilder
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.testing.GameTestState
+import org.rsmod.api.testing.factory.itemType
 import org.rsmod.api.testing.factory.locTypeFactory
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
@@ -24,11 +26,11 @@ class ProtectedAccessPlayerMoveWithMinDelayTest {
             player.clearInv()
 
             advance(ticks = 1)
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertEquals(start, player.coords)
 
             advance(ticks = 1)
-            assertContains(player.inv, "obj.grain")
+            assertContains(player.inv, itemType("obj.grain"))
             assertEquals(loc.coords, player.coords)
         }
 
@@ -43,19 +45,19 @@ class ProtectedAccessPlayerMoveWithMinDelayTest {
             player.clearInv()
 
             advance(ticks = 1)
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertEquals(start.translateX(1), player.coords)
 
             advance(ticks = 1)
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertEquals(start.translateX(1), player.coords)
 
             advance(ticks = 1)
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertEquals(loc.coords, player.coords)
 
             advance(ticks = 1)
-            assertContains(player.inv, "obj.grain")
+            assertContains(player.inv, itemType("obj.grain"))
             assertEquals(loc.coords, player.coords)
         }
 
@@ -70,7 +72,7 @@ class ProtectedAccessPlayerMoveWithMinDelayTest {
 
             advance(ticks = 1)
             assertMessageSent("You can't carry any more grain.")
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertEquals(loc.coords, player.coords)
         }
 
@@ -85,7 +87,7 @@ class ProtectedAccessPlayerMoveWithMinDelayTest {
 
             advance(ticks = 1)
             assertMessageSent("You can't carry any more grain.")
-            assertDoesNotContain(player.inv, "obj.grain")
+            assertDoesNotContain(player.inv, itemType("obj.grain"))
             assertNotEquals(loc.coords, player.coords)
 
             advance(ticks = 1)
@@ -124,7 +126,7 @@ class ProtectedAccessPlayerMoveWithMinDelayTest {
         private val wheat =
             locTypeFactory.create {
                 name = "Wheat"
-                op[1] = "Pick"
+                actions = EntityOpsBuilder().op(1, "Pick").build()
                 width = 1
                 length = 1
                 blockWalk = 0

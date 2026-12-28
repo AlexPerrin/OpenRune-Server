@@ -1,9 +1,12 @@
 package org.rsmod.api.game.process.player
 
-import dev.openrune.types.ItemServerTypeList
-import dev.openrune.types.loc.LocTypeList
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
 import net.rsprot.protocol.api.util.ZonePartialEnclosedCacheBuffer
+import net.rsprot.protocol.common.client.OldSchoolClientType
+import net.rsprot.protocol.game.outgoing.util.OpFlags
 import net.rsprot.protocol.game.outgoing.zone.header.UpdateZoneFullFollowsV2
+import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialEnclosedV2
 import net.rsprot.protocol.game.outgoing.zone.payload.LocAddChangeV3
 import net.rsprot.protocol.game.outgoing.zone.payload.ObjAddV3
 import net.rsprot.protocol.game.outgoing.zone.payload.ObjCountV2
@@ -14,21 +17,17 @@ import org.junit.jupiter.api.Test
 import org.rsmod.api.game.process.player.PlayerZoneUpdateProcessor.Companion.ZONE_VIEW_RADIUS
 import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.api.registry.loc.LocRegistryNormal
+import org.rsmod.api.registry.loc.LocRegistryRegion
 import org.rsmod.api.registry.obj.ObjRegistry
+import org.rsmod.api.registry.region.RegionRegistry
 import org.rsmod.api.registry.zone.ZoneUpdateMap
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.capture.attachClientCapture
 import org.rsmod.api.testing.factory.collisionFactory
-import org.rsmod.api.testing.factory.locRegistryFactory
-import org.rsmod.api.testing.factory.locTypeListFactory
-import org.rsmod.api.testing.factory.objRegistryFactory
-import org.rsmod.api.testing.factory.objTypeListFactory
 import org.rsmod.api.testing.factory.playerFactory
-import org.rsmod.api.testing.factory.smallBlockWalk
-import org.rsmod.api.testing.factory.stackable1
-import org.rsmod.api.testing.factory.standard1
-import org.rsmod.api.testing.scope.BasicGameTestScope
+import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.api.utils.zone.SharedZoneEnclosedBuffers
+import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.LocEntity
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.loc.LocZoneKey
@@ -39,23 +38,21 @@ import org.rsmod.game.obj.ObjScope
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneGrid
 import org.rsmod.map.zone.ZoneKey
-import org.rsmod.routefinder.collision.CollisionFlagMap
 
 // TODO: Refactor this into `runGameTest` which will give us access to the appropriate dependencies.
 //  Can then get rid of all the intricate constructors for the required registries and processors.
 class PlayerZoneUpdateProcessorTest {
     @Test
-    fun GameTestState.`process zones in a new build area`() = runAdvancedGameTest {
-        val parameters = createZoneProcess()
+    fun GameTestState.`process zones in a new build area`() = runZoneTest { parameters ->
         val buildProcessor = PlayerBuildAreaProcessor()
         val zoneProcessor = parameters.zoneProcessor
         val locZones = parameters.locZones
         val locRegistry = parameters.normalLocReg
         val objRegistry = parameters.objRegistry
-        val standardLoc = parameters.locTypes.smallBlockWalk().id
-        val standardObj = parameters.objTypes.standard1().id
+        val standardLoc = "loc.tree".asRSCM(RSCMType.LOC)
+        val standardObj = "obj.abyssal_whip".asRSCM(RSCMType.OBJ)
         val startCoords = CoordGrid(0, 1, 1, 32, 32)
-        withPlayer(startCoords) {
+        with(playerFactory.create(startCoords)) {
             val captured = attachClientCapture()
 
             // Set player observer uuid to view `obj`.
@@ -126,11 +123,13 @@ class PlayerZoneUpdateProcessorTest {
             assertEquals(startZone, lastProcessedZone)
 
             // `processVisibleZoneUpdates`
-            assertEquals(2, captured.count { it is ZoneProt })
+            assertEquals(1, captured.count { it is ZoneProt })
             assertEquals(1, captured.countOf<LocAddChangeV3>())
             assertEquals(standardLoc, captured.singleMapOf(LocAddChangeV3::id))
-            assertEquals(1, captured.countOf<ObjAddV3>())
-            assertEquals(standardObj, captured.singleMapOf(ObjAddV3::id))
+            assertEquals(
+                parameters.enclosed(this, obj.coords, objAdd(standardObj, obj.coords)),
+                captured.single<UpdateZonePartialEnclosedV2>(),
+            )
 
             process()
 
@@ -146,13 +145,12 @@ class PlayerZoneUpdateProcessorTest {
     }
 
     @Test
-    fun GameTestState.`only send private obj to receiver`() = runAdvancedGameTest {
-        val parameters = createZoneProcess()
+    fun GameTestState.`only send private obj to receiver`() = runZoneTest { parameters ->
         val buildProcessor = PlayerBuildAreaProcessor()
         val zoneProcessor = parameters.zoneProcessor
         val zoneUpdateMap = parameters.zoneUpdateMap
         val objRegistry = parameters.objRegistry
-        val stackableObj = parameters.objTypes.stackable1().id
+        val stackableObj = "obj.coins".asRSCM(RSCMType.OBJ)
         val startCoords = CoordGrid(0, 1, 1, 32, 32)
 
         val player1 =
@@ -201,12 +199,14 @@ class PlayerZoneUpdateProcessorTest {
         check(zoneUpdateMap.updatedZones.size == 1)
 
         // Obj should be sent to `client2`.
-        assertEquals(1, client2.count { it is ZoneProt })
-        assertEquals(1, client2.countOf<ObjAddV3>())
-        assertEquals(stackableObj, client2.singleMapOf(ObjAddV3::id))
+        val add = objAdd(stackableObj, obj.coords)
+        assertEquals(1, client2.count())
+        assertEquals(
+            parameters.enclosed(player2, obj.coords, add),
+            client2.single<UpdateZonePartialEnclosedV2>(),
+        )
 
         // `client1` should be oblivious to the Obj.
-        assertEquals(0, client1.count { it is ZoneProt })
         assertEquals(0, client1.count())
 
         endCycle()
@@ -225,14 +225,15 @@ class PlayerZoneUpdateProcessorTest {
         process()
 
         // Obj count should be updated for `client2`.
-        assertEquals(1, client2.count { it is ZoneProt })
-        assertEquals(1, client2.countOf<ObjCountV2>())
-        assertEquals(stackableObj, client2.singleMapOf(ObjCountV2::id))
-        assertEquals(1, client2.singleMapOf(ObjCountV2::oldQuantity))
-        assertEquals(5, client2.singleMapOf(ObjCountV2::newQuantity))
+        val grid = ZoneGrid.from(obj.coords)
+        val count = ObjCountV2(stackableObj, 1, 5, grid.x, grid.z)
+        assertEquals(1, client2.count())
+        assertEquals(
+            parameters.enclosed(player2, obj.coords, count),
+            client2.single<UpdateZonePartialEnclosedV2>(),
+        )
 
         // `client1` should be oblivious to the Obj.
-        assertEquals(0, client1.count { it is ZoneProt })
         assertEquals(0, client1.count())
 
         endCycle()
@@ -244,60 +245,78 @@ class PlayerZoneUpdateProcessorTest {
         process()
 
         // Obj should be deleted for `client2`.
-        assertEquals(1, client2.count { it is ZoneProt })
-        assertEquals(1, client2.countOf<ObjDelV3>())
-        assertEquals(stackableObj, client2.singleMapOf(ObjDelV3::id))
-        assertEquals(5, client2.singleMapOf(ObjDelV3::quantity))
+        val del = ObjDelV3(stackableObj, 5, grid.x, grid.z)
+        assertEquals(1, client2.count())
+        assertEquals(
+            parameters.enclosed(player2, obj.coords, del),
+            client2.single<UpdateZonePartialEnclosedV2>(),
+        )
 
         // `client1` should be oblivious to the Obj.
-        assertEquals(0, client1.count { it is ZoneProt })
         assertEquals(0, client1.count())
 
         endCycle()
     }
 
-    private fun BasicGameTestScope.createZoneProcess(): ZoneProcessParams {
+    private fun objAdd(obj: Int, coords: CoordGrid): ObjAddV3 {
+        val grid = ZoneGrid.from(coords)
+        return ObjAddV3(
+            id = obj,
+            quantity = 1,
+            xInZone = grid.x,
+            zInZone = grid.z,
+            opFlags = OpFlags.ALL_SHOWN,
+            timeUntilPublic = 0,
+            timeUntilDespawn = 0,
+            ownershipType = 1,
+            neverBecomesPublic = false,
+        )
+    }
+
+    private fun GameTestState.runZoneTest(test: GameTestScope.(ZoneProcessParams) -> Unit) =
+        runInjectedGameTest(RegionRegistry::class) { test(createZoneProcess(it)) }
+
+    private fun createZoneProcess(regions: RegionRegistry): ZoneProcessParams {
         val zoneUpdates = ZoneUpdateMap()
         val locZones = LocZoneStorage()
         val collision = collisionFactory.borrowSharedMap()
-        val locTypes = locTypeListFactory.createDefault()
-        val objTypes = objTypeListFactory.createDefault()
-        val objRegistry = objRegistryFactory.create(zoneUpdates, objTypes)
-        val normalLocReg =
-            locRegistryFactory.createNormal(collision, locZones, zoneUpdates, locTypes)
-        val regionLocReg =
-            locRegistryFactory.createRegion(
-                normalLocReg,
-                collision,
-                locZones,
-                zoneUpdates,
-                locTypes,
-            )
+        val objRegistry = ObjRegistry(zoneUpdates)
+        val normalLocReg = LocRegistryNormal(zoneUpdates, collision, locZones)
+        val regionLocReg = LocRegistryRegion(zoneUpdates, collision, locZones, regions)
         val enclosedCache = ZonePartialEnclosedCacheBuffer()
         val sharedEnclosed = SharedZoneEnclosedBuffers(zoneUpdates, enclosedCache)
         val locRegistry = LocRegistry(locZones, normalLocReg, regionLocReg)
         val processor =
             PlayerZoneUpdateProcessor(zoneUpdates, locRegistry, objRegistry, sharedEnclosed)
         return ZoneProcessParams(
-            collision,
             locZones,
             normalLocReg,
             objRegistry,
             zoneUpdates,
+            sharedEnclosed,
             processor,
-            locTypes,
-            objTypes,
         )
     }
 
     private data class ZoneProcessParams(
-        val collision: CollisionFlagMap,
         val locZones: LocZoneStorage,
         val normalLocReg: LocRegistryNormal,
         val objRegistry: ObjRegistry,
         val zoneUpdateMap: ZoneUpdateMap,
+        val enclosedBuffers: SharedZoneEnclosedBuffers,
         val zoneProcessor: PlayerZoneUpdateProcessor,
-        val locTypes: LocTypeList,
-        val objTypes: ItemServerTypeList,
-    )
+    ) {
+        fun enclosed(
+            player: Player,
+            coords: CoordGrid,
+            prot: ZoneProt,
+        ): UpdateZonePartialEnclosedV2 {
+            val zone = ZoneKey.from(coords).toCoords()
+            val deltaX = zone.x - player.buildArea.x
+            val deltaZ = zone.z - player.buildArea.z
+            val desktop = OldSchoolClientType.DESKTOP
+            val buffer = enclosedBuffers.computeBufferForClient(desktop, listOf(prot))
+            return UpdateZonePartialEnclosedV2(deltaX, deltaZ, zone.level, buffer)
+        }
+    }
 }
