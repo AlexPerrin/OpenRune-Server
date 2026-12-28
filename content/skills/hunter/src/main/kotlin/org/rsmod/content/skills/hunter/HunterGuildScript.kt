@@ -4,6 +4,7 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
+import dev.openrune.types.MesAnimType
 import dev.openrune.types.enums.enum
 import jakarta.inject.Inject
 import org.rsmod.api.invtx.add
@@ -39,7 +40,7 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
     PluginScript() {
     override fun ScriptContext.startup() {
         for (hunter in rumours.hunters) {
-            onNpc(hunter.npc.internalName, { talk(hunter) }, { rumourTalk(hunter, quick = true) })
+            onNpc(hunter.npcGameval, { talk(hunter) }, { rumourTalk(hunter, quick = true) })
         }
         onNpc(VERITY, { verity() }, { veritySettings() })
         onOpNpcU(VERITY) { trade(it.objType) }
@@ -52,13 +53,13 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
     }
 
     private suspend fun ProtectedAccess.trade(obj: ItemServerType) {
-        if (obj.internalName !in HunterLootSackScript.TRADEABLE) {
+        if (obj.gameval !in HunterLootSackScript.TRADEABLE) {
             mes("Nothing interesting happens.")
             return
         }
         val title = "Trade in your ${obj.name} for spare supplies?"
         if (!choice2("Yes please!", true, "No thanks.", false, title)) return
-        if (invDel(inv, obj.internalName).failure) return
+        if (invDel(inv, obj.gameval).failure) return
         invAddOrDrop(objRepo, HunterLootSackScript.SUPPLIES)
         objbox(
             HunterLootSackScript.SUPPLIES,
@@ -84,11 +85,11 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
     }
 
     private val HunterRumourHuntersRow.lines: HunterLines
-        get() = LINES.getValue(name)
+        get() = LINES.getValue(npcGameval)
 
     private suspend fun Dialogue.talk(hunter: HunterRumourHuntersRow) {
         val lines = hunter.lines
-        if (hunter.name == "Wolf" && vars[UNLOCKED] == 0) {
+        if (hunter.npcGameval == WOLF && vars[UNLOCKED] == 0) {
             chatNpc(neutral, "My apologies, but I don't have time to chat right now.")
             return
         }
@@ -98,7 +99,7 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
 
     private suspend fun Dialogue.options(hunter: HunterRumourHuntersRow) {
         val lines = hunter.lines
-        if (hunter.name == "Gilman") return gilmanMenu(hunter)
+        if (hunter.npcGameval == GILMAN) return gilmanMenu(hunter)
         val choice = choice3(lines.chatOption, 1, lines.rumourOption, 2, lines.leaveOption, 3)
         when (choice) {
             1 -> {
@@ -128,12 +129,12 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
         when (choice) {
             1 -> gilmanFood()
             2 -> {
-                chatPlayer(neutral, "Can we talk about rumours?")
+                chatPlayer(quiz, "Can we talk about rumours?")
                 if (vars[UNLOCKED] == 0) {
-                    chatNpc(neutral, gilman.lines.notVerity)
+                    chatNpc(quiz, gilman.lines.notVerity)
                     return
                 }
-                chatNpc(neutral, "Yes, yes. How can I help you on that front?")
+                chatNpc(happy, "Yes, yes. How can I help you on that front?")
                 rumourTalk(gilman, quick = false, asked = true)
             }
             else -> chatPlayer(neutral, "I'm good, thanks.")
@@ -180,20 +181,17 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
     private suspend fun Dialogue.rumourTalk(hunter: HunterRumourHuntersRow, quick: Boolean, asked: Boolean = false) {
         val lines = hunter.lines
         if (vars[UNLOCKED] == 0) {
-            if (hunter.name == "Wolf") chatNpc(neutral, "My apologies, but I don't have time to chat right now.")
-            else chatNpc(neutral, lines.notVerity)
+            chatNpc(quiz, lines.notVerity)
             return
         }
-        if (hunter.name == "Wolf" && !QuestRequirements.hasCompleted(player, AT_FIRST_LIGHT)) {
+        if (hunter.npcGameval == WOLF && !QuestRequirements.hasReached(player, AT_FIRST_LIGHT, AT_FIRST_LIGHT_VAR, AT_FIRST_LIGHT_DONE)) {
             chatNpc(neutral, "Sorry, but I don't have permission to share information with you.")
             mesbox("You need to complete At First Light in order to access Master Tier Hunters' Rumours.")
             return
         }
         if (player.statBase(HunterRumours.HUNTER) < hunter.level) {
-            if (hunter.name == "Wolf") {
-                chatNpc(neutral, "There's an extra seat at this table. I suppose you'd be interested in claiming it one day?")
-            }
-            mesbox("You need ${hunter.level} Hunter to take on tier ${tier(hunter)} Hunters' Rumours.")
+            chatNpc(neutral, lines.belowLevel)
+            mesbox("You need ${hunter.level} Hunter to take on tier ${hunter.tier} Hunters' Rumours.")
             return
         }
         if (rumours.hasPart(player, hunter)) return handIn(hunter, quick)
@@ -203,13 +201,13 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
         when {
             own != null && (current == hunter || currentRumour == null) -> {
                 rumours.resume(player, hunter)
-                if (hunter.name == "Gilman") {
+                if (asked) {
                     chatPlayer(quiz, "Can you remind me which rumour I'm chasing right now?")
                 }
                 chatNpc(
-                    neutral,
+                    happy,
                     "You're hunting for me at the moment. This rumour was about a ${own.name}. You'll need to bring " +
-                        "back ${parts(own)}.",
+                        "back ${own.partText}.",
                 )
             }
             current != null && current != hunter && currentRumour != null ->
@@ -228,12 +226,12 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
         own: HunterRumoursRow?,
     ) {
         val lines = hunter.lines
-        val title = "Switch to ${npcName(hunter)}'s rumour?"
-        if (hunter.name == "Gilman") {
+        val title = "Switch to ${hunter.npc.name}'s rumour?"
+        if (hunter.npcGameval == GILMAN) {
             chatNpc(
                 neutral,
-                "I can see you're following ${other.name}'s rumour looking for ${a(otherRumour)} at the moment. " +
-                    "You'll need to bring back ${parts(otherRumour)}.",
+                "I can see you're following ${other.name}'s rumour looking for a ${otherRumour.name} at the moment. " +
+                    "You'll need to bring back ${otherRumour.partText}.",
             )
             if (own == null) {
                 if (choice2("Yes.", true, "No.", false, title)) newRumour(hunter)
@@ -241,14 +239,14 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
             }
             chatNpc(
                 neutral,
-                "I seem to remember sending you off to hunt ${a(own)} and bring back ${own.partText}. Would " +
+                "I seem to remember sending you off to hunt a ${own.name} and bring back ${own.partText}. Would " +
                     "you prefer that one, or a new one entirely?",
             )
             val choice = choice3("Yes, go back to his old one.", 1, "Yes, but with a brand new one.", 2, "No.", 3, title)
             when (choice) {
                 1 -> {
                     rumours.resume(player, hunter)
-                    chatNpc(neutral, lines.remember.format(a(own), own.partText))
+                    chatNpc(neutral, lines.remember.format(own.name, own.partText))
                 }
                 2 -> {
                     rumours.reshuffle(player, hunter)
@@ -258,19 +256,20 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
             return
         }
         if (rumours.reshuffled(player)) {
-            chatNpc(neutral, RESHUFFLE_LINES[random.of(RESHUFFLE_LINES.size)])
+            val line = RESHUFFLE_LINES[random.of(RESHUFFLE_LINES.size)]
+            chatNpc(if (line.endsWith("?")) quiz else neutral, line)
             return
         }
         chatNpc(
             neutral,
-            "I hear you're hunting for ${other.name}. Aren't you looking for ${a(otherRumour)} at the moment? " +
-                "You'll need to bring back ${parts(otherRumour)}.",
+            "I hear you're hunting for ${other.name}. Aren't you looking for a ${otherRumour.name} at the moment? " +
+                "You'll need to bring back ${otherRumour.partText}.",
         )
-        chatNpc(neutral, "Unless you fancy hunting for me instead?")
+        chatNpc(quiz, "Unless you fancy hunting for me instead?")
         if (!choice2("Yes.", true, "No.", false, title)) return
         if (own != null) {
             rumours.resume(player, hunter)
-            chatNpc(neutral, lines.remember.format(a(own), own.partText))
+            chatNpc(neutral, lines.remember.format(own.name, own.partText))
         } else {
             newRumour(hunter)
         }
@@ -282,29 +281,29 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
             chatNpc(neutral, "I don't have any rumours for you at the moment.")
             return
         }
-        val offers = ASSIGN_LINES + hunter.lines.extraAssign
-        val line = hunter.lines.rumourAssign[rumour.name] ?: offers[random.of(offers.size)]
-        chatNpc(neutral, line.format(rumour.name, rumour.partText))
+        val offer = hunter.lines.ownOffers[rumour.name] ?: OFFERS[random.of(OFFERS.size)]
+        chatNpc(offer.anim(this), offer.text.format(rumour.name, rumour.partText))
     }
 
     private suspend fun Dialogue.handIn(hunter: HunterRumourHuntersRow, quick: Boolean) {
         if (!rumours.turnIn(player, hunter)) return
         if (quick) {
-            chatNpc(neutral, "Thanks for that. I'll mark off that report for you. Would you like another rumour?")
+            chatNpc(happy, "Thanks for that. I'll mark off that report for you. Would you like another rumour?")
         } else {
             chatNpc(happy, hunter.lines.done)
             chatNpc(quiz, hunter.lines.another)
         }
-        if (choice2("Yes.", true, "No.", false, "Get another rumour?")) newRumour(hunter) else options(hunter)
+        val again = choice2("Yes.", true, "No.", false, "Get another rumour?")
+        if (again) newRumour(hunter) else if (!quick) options(hunter)
     }
 
     private suspend fun Dialogue.verity() {
         if (vars[UNLOCKED] == 0) {
             chatNpc(
-                neutral,
+                quiz,
                 "Oh, hello there newcomer. I'm Guild Scribe Verity. Do you need me to explain the work we do here?",
             )
-            chatPlayer(neutral, "Yes please.")
+            chatPlayer(happy, "Yes please.")
             chatNpc(
                 neutral,
                 "So it's nice and simple. Just chat to any of the hunters in here to help them out. They're all " +
@@ -327,10 +326,10 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                     "I'm sure they'll reward you for your time.",
             )
             VarPlayerIntMapSetter.set(player, UNLOCKED, 1)
-            chatPlayer(neutral, "I see. Thanks for the information.")
+            chatPlayer(happy, "I see. Thanks for the information.")
             return
         }
-        chatNpc(neutral, "Nilsal, hunter. Anything to report?")
+        chatNpc(quiz, "Nilsal, hunter. Anything to report?")
         chatPlayer(neutral, "Nothing abnormal today.")
         verityMenu()
     }
@@ -395,25 +394,14 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
     }
 
     private suspend fun Dialogue.say(line: Line) {
-        if (line.player) chatPlayer(neutral, line.text.replace("[player name]", player.displayName))
-        else chatNpc(neutral, line.text)
+        val anim = line.anim?.invoke(this) ?: if (line.text.endsWith("?")) quiz else neutral
+        if (line.player) chatPlayer(anim, line.text.replace("[player name]", player.displayName))
+        else chatNpc(anim, line.text)
     }
 
-    private fun npcName(hunter: HunterRumourHuntersRow): String = hunter.npc.name
+    internal class Line(val player: Boolean, val text: String, val anim: (Dialogue.() -> MesAnimType)? = null)
 
-    private fun tier(hunter: HunterRumourHuntersRow): Int =
-        when {
-            hunter.level >= 91 -> 4
-            hunter.level >= 72 -> 3
-            hunter.level >= 57 -> 2
-            else -> 1
-        }
-
-    private fun a(rumour: HunterRumoursRow): String = "${HunterRumours.article(rumour.name)} ${rumour.name}"
-
-    private fun parts(rumour: HunterRumoursRow): String = rumour.partText
-
-    internal class Line(val player: Boolean, val text: String)
+    internal class Offer(val text: String, val anim: Dialogue.() -> MesAnimType)
 
     internal class HunterLines(
         val greeting: List<Line>,
@@ -426,22 +414,26 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
         val done: String,
         val another: String,
         val remember: String,
-        val extraAssign: List<String> = emptyList(),
-        val rumourAssign: Map<String, String> = emptyMap(),
+        val belowLevel: String = NOT_EXPERIENCED,
+        val ownOffers: Map<String, Offer> = emptyMap(),
     )
 
     internal companion object {
         const val VERITY = "npc.hg_verity"
         const val INV_ITEMS = "component.inventory:items"
+        const val GILMAN = "npc.hg_gilman"
+        const val WOLF = "npc.hg_wolf"
         const val AT_FIRST_LIGHT = "quest_atfirstlight"
+        const val AT_FIRST_LIGHT_VAR = "varbit.afl"
+        const val AT_FIRST_LIGHT_DONE = 12
         const val BAR_RANGE = 2
-        val BEHIND_BAR = setOf("npc.hg_gilman", VERITY)
+        val BEHIND_BAR = setOf(GILMAN, VERITY)
         const val COINS = "obj.coins"
         const val TIPPLE = "obj.trappers_tipple"
         const val STEW = "obj.stew"
         private val BAR_PRICES: Map<String, Int> by lazy {
             enum<ItemServerType, Int>("hunter_guild_bar_prices").backing.entries.associate {
-                it.key.internalName to checkNotNull(it.value)
+                it.key.gameval to checkNotNull(it.value)
             }
         }
         val TIPPLE_PRICE: Int get() = checkNotNull(BAR_PRICES[TIPPLE])
@@ -453,18 +445,47 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
 
         const val NEW_HERE = "You're new here, aren't you? You might want to talk to Verity before you get started."
 
-        val ASSIGN_LINES =
-            listOf(
-                "Could you check out the validity of this report for me? Someone thinks they've seen an odd %1\$s. Once " +
-                    "you find it, bring back %2\$s.",
-                "There's been rumours of a rare %1\$s coming in. Once you find it, bring back %2\$s.",
+        private val SLIGHTLY_DIFFERENT =
+            Offer(
                 "We've got reports of a slightly different %1\$s in the local population. Once you find it, bring " +
                     "back %2\$s.",
-                "Looks like we need some information on a unique specimen amongst the local %1\$s population. Once " +
-                    "you find it, bring back %2\$s.",
-                "I've heard rumours of a strange %1\$s that you could check out for me. Once you find it, bring " +
-                    "back %2\$s.",
+            ) {
+                neutral
+            }
+
+        val OFFERS =
+            listOf(
+                Offer(
+                    "Could you check out the validity of this report for me? Someone thinks they've seen an odd " +
+                        "%1\$s. Once you find it, bring back %2\$s.",
+                ) {
+                    quiz
+                },
+                Offer("There's been rumours of a rare %1\$s coming in. Once you find it, bring back %2\$s.") { neutral },
+                SLIGHTLY_DIFFERENT,
+                Offer(
+                    "Looks like we need some information on a unique specimen amongst the local %1\$s population. " +
+                        "Once you find it, bring back %2\$s.",
+                ) {
+                    happy
+                },
+                Offer(
+                    "I've heard rumours of a strange %1\$s that you could check out for me. Once you find it, bring " +
+                        "back %2\$s.",
+                ) {
+                    happy
+                },
+                Offer(
+                    "We've got rumours circling about an odd %1\$s. You can follow up on that if you'd like? Once " +
+                        "you find it, bring back %2\$s.",
+                ) {
+                    quiz
+                },
             )
+
+        const val NOT_EXPERIENCED =
+            "I don't think you'd be able to hunt the creatures on my list. Rumour has it you're not the most " +
+                "experienced hunter."
 
         val RESHUFFLE_LINES =
             listOf(
@@ -475,9 +496,9 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
 
         val LINES =
             mapOf(
-                "Gilman" to
+                "npc.hg_gilman" to
                     HunterLines(
-                        greeting = listOf(npc("Greetings, fellow hunter. How can I be of help?")),
+                        greeting = listOf(Line(false, "Greetings, fellow hunter. How can I be of help?") { happy }),
                         chatOption = "",
                         chat = emptyList(),
                         rumourOption = "Can we talk about rumours?",
@@ -487,9 +508,9 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                                 "business.",
                         done = "Another one done? You're really doing a lot for the guild.",
                         another = "Are you up for another?",
-                        remember = "That was it. I asked you to hunt %1\$s and bring back %2\$s. Best of luck.",
+                        remember = "That was it. I asked you to hunt a %1\$s and bring back %2\$s. Best of luck.",
                     ),
-                "Cervus" to
+                "npc.hg_cervus" to
                     HunterLines(
                         greeting =
                             listOf(npc("Good day, hunter."), player("Good day."), npc("What's brought you in here today?")),
@@ -513,9 +534,9 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                         notVerity = NEW_HERE,
                         done = "Excellent! Thanks for getting that done. Here's your reward.",
                         another = "Are you interested in taking on another one for me?",
-                        remember = "Ah, yes. I asked you to hunt %1\$s and bring back %2\$s. Hope it's not too boring for you!",
+                        remember = "Ah, yes. I asked you to hunt a %1\$s and bring back %2\$s. Hope it's not too boring for you!",
                     ),
-                "Ornus" to
+                "npc.hg_ornus" to
                     HunterLines(
                         greeting =
                             listOf(
@@ -538,9 +559,9 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                         notVerity = NEW_HERE,
                         done = "Verity will be glad to have another one ticked off. Thanks. Here's your reward.",
                         another = "Fancy taking on another?",
-                        remember = "Oh, I remember! I asked you to hunt %1\$s and bring back %2\$s. I hope it's going okay!",
+                        remember = "Oh, I remember! I asked you to hunt a %1\$s and bring back %2\$s. I hope it's going okay!",
                     ),
-                "Aco" to
+                "npc.hg_aco" to
                     HunterLines(
                         greeting =
                             listOf(
@@ -567,9 +588,9 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                         notVerity = NEW_HERE,
                         done = "Thanks for doing that for me. Here's your reward.",
                         another = "Would you like another rumour?",
-                        remember = "Now then... I asked you to hunt %1\$s for me and bring back %2\$s.",
+                        remember = "Now then... I asked you to hunt a %1\$s for me and bring back %2\$s.",
                     ),
-                "Teco" to
+                "npc.hg_teco" to
                     HunterLines(
                         greeting =
                             listOf(
@@ -594,20 +615,10 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                         notVerity = NEW_HERE,
                         done = "All done? That's great! I'll make sure the report is submitted. Here's your reward.",
                         another = "Dare to take on another rumour?",
-                        remember = "I asked you to hunt %1\$s for me and bring back %2\$s. Thanks!",
-                        extraAssign =
-                            listOf(
-                                "We've got rumours circling about an odd %1\$s. You can follow up on that if you'd like? " +
-                                    "Once you find it, bring back %2\$s.",
-                            ),
-                        rumourAssign =
-                            mapOf(
-                                "Wyrmscraig goat" to
-                                    "We've got reports of a slightly different Wyrmscraig goat in the local " +
-                                    "population. Once you find it, bring back one of its hooves.",
-                            ),
+                        remember = "I asked you to hunt a %1\$s for me and bring back %2\$s. Thanks!",
+                        ownOffers = mapOf("Wyrmscraig goat" to SLIGHTLY_DIFFERENT),
                     ),
-                "Wolf" to
+                "npc.hg_wolf" to
                     HunterLines(
                         greeting = listOf(npc("Nilsal, hunter."), player("Hello there."), npc("Can I help you out?")),
                         chatOption = "Can we talk about Fox?",
@@ -621,15 +632,21 @@ constructor(private val rumours: HunterRumours, private val random: GameRandom, 
                         rumourOption = "Can I get a rumour?",
                         leaveOption = "Never mind.",
                         leaveLine = "See you later.",
-                        notVerity = NEW_HERE,
+                        notVerity = "My apologies, but I don't have time to chat right now.",
                         done = "You're quite the talented hunter! I'll have to keep you around. Here's your reward.",
                         another = "Want to test your skills again?",
-                        remember = "If I'm remembering correctly, I asked you to hunt %1\$s and bring back %2\$s.",
-                        rumourAssign =
+                        remember = "If I'm remembering correctly, I asked you to hunt a %1\$s and bring back %2\$s.",
+                        belowLevel =
+                            "There's an extra seat at this table. I suppose you'd be interested in claiming it one day?",
+                        ownOffers =
                             mapOf(
                                 "moonlight antelope" to
-                                    "Fancy a challenge? Why not hunt some of the moonlight antelope deeper in the " +
-                                    "cavern and bring back one of their hooves.",
+                                    Offer(
+                                        "Fancy a challenge? Why not hunt some of the moonlight antelope deeper in " +
+                                            "the cavern and bring back one of their hooves.",
+                                    ) {
+                                        quiz
+                                    },
                             ),
                     ),
             )

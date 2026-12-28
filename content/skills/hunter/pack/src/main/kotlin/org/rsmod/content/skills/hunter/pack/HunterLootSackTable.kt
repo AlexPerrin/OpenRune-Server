@@ -11,6 +11,7 @@ object HunterLootSackTable {
     const val HERBS = 3
     const val UNIQUES = 4
     const val EXPERT_UNIQUES = 5
+    const val TORN_PERFECTED = 6
 
     const val ENTRIES = 0
 
@@ -69,8 +70,9 @@ object HunterLootSackTable {
             column("herbs", HERBS, VarType.BOOLEAN)
             column("uniques", UNIQUES, VarType.BOOLEAN)
             column("expert_uniques", EXPERT_UNIQUES, VarType.BOOLEAN)
+            column("torn_perfected", TORN_PERFECTED, VarType.BOOLEAN)
 
-            fun sack(row: String, obj: String, rolls: Int, loot: List<List<Any>>, herbs: Boolean, uniques: Boolean, expert: Boolean) =
+            fun sack(row: String, obj: String, rolls: Int, loot: List<List<Any>>, herbs: Boolean, uniques: Boolean, expert: Boolean, tornPerfected: Boolean) =
                 row(row) {
                     columnRSCM(SACK, obj)
                     column(ROLLS, rolls)
@@ -78,13 +80,14 @@ object HunterLootSackTable {
                     column(HERBS, herbs)
                     column(UNIQUES, uniques)
                     column(EXPERT_UNIQUES, expert)
+                    column(TORN_PERFECTED, tornPerfected)
                 }
 
-            sack("dbrow.hunter_loot_sack_basic", "obj.hg_lootsack_t0", 5, BASIC, false, false, false)
-            sack("dbrow.hunter_loot_sack_adept", "obj.hg_lootsack_t1", 7, ADEPT, true, true, false)
-            sack("dbrow.hunter_loot_sack_expert", "obj.hg_lootsack_t2", 9, EXPERT, true, true, true)
-            sack("dbrow.hunter_loot_sack_master", "obj.hg_lootsack_t3", 11, EXPERT, true, true, true)
-            sack("dbrow.hunter_loot_sack_supplies", "obj.hg_lootsack_trade", 11, EXPERT, true, false, false)
+            sack("dbrow.hunter_loot_sack_basic", "obj.hg_lootsack_t0", 5, BASIC, false, false, false, false)
+            sack("dbrow.hunter_loot_sack_adept", "obj.hg_lootsack_t1", 7, ADEPT, true, true, false, true)
+            sack("dbrow.hunter_loot_sack_expert", "obj.hg_lootsack_t2", 9, EXPERT, true, true, true, true)
+            sack("dbrow.hunter_loot_sack_master", "obj.hg_lootsack_t3", 11, EXPERT, true, true, true, true)
+            sack("dbrow.hunter_loot_sack_supplies", "obj.hg_lootsack_trade", 11, EXPERT, true, false, false, true)
         }
 
     fun cascades() =

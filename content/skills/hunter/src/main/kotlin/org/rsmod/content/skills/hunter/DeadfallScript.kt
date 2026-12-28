@@ -164,9 +164,9 @@ constructor(
         clear(trap)
         for (obj in creature.loot) if (!pouchHunted(obj)) invAdd(inv, obj)
         statAdvance(HUNTER, creature.xp)
+        mes("You dismantle the trap.", ChatType.Spam)
         soundSynth(CHECK_SYNTH)
         rumours.onCatch(player, creature.npc)
-        mes("You dismantle the trap.", ChatType.Spam)
         mes("You've caught ${creature.article} ${creature.name}.", ChatType.Spam)
     }
 

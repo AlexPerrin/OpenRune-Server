@@ -42,7 +42,7 @@ class HuntsmansKitTest {
     @Test
     fun `emptying into a full inventory moves only what fits`() {
         val f = HunterFixture()
-        f.kit[0] = InvObj(ROPE, 5)
+        for (slot in 0..4) f.kit[slot] = InvObj(ROPE, 1)
         f.fill()
         f.player.inv[0] = null
         f.player.inv[1] = null
@@ -55,29 +55,30 @@ class HuntsmansKitTest {
     @Test
     fun `withdrawing more than is stored moves only what is stored`() {
         val f = HunterFixture()
-        f.kit[0] = InvObj(ROPE, 2)
-        repeat(2) { f.call(script, "move", f.kit, f.player.inv, ROPE, 5) }
+        for (slot in 0..1) f.kit[slot] = InvObj(ROPE, 1)
+        repeat(2) { f.call(script, "move", f.kit, f.player.inv, ROPE.asRSCM(), 5) }
         assertEquals(2, f.player.inv.count(ROPE))
         assertEquals(0, f.kit.count(ROPE))
         assertEquals(2L, f.total(ROPE))
     }
 
     @Test
-    fun `a kit stack at the maximum keeps the deposit in the inventory`() {
+    fun `a kit with one free slot takes one of two ropes`() {
         val f = HunterFixture()
-        f.kit[0] = InvObj(ROPE, Int.MAX_VALUE)
-        f.player.inv[0] = InvObj(ROPE, 1)
-        f.call(script, "deposit", ROPE, Int.MAX_VALUE)
+        f.fill(f.kit, DAGGER)
+        f.kit[31] = null
+        for (slot in 0..1) f.player.inv[slot] = InvObj(ROPE, 1)
+        f.call(script, "deposit", ROPE.asRSCM(), Int.MAX_VALUE)
+        assertEquals(1, f.kit.count(ROPE))
         assertEquals(1, f.player.inv.count(ROPE))
-        assertEquals(Int.MAX_VALUE.toLong() + 1, f.total(ROPE))
     }
 
     @Test
-    fun `a kit holding 32 kinds takes no new kind`() {
+    fun `a full kit takes nothing`() {
         val f = HunterFixture()
         f.fill(f.kit, DAGGER)
         f.player.inv[0] = InvObj(ROPE, 1)
-        f.call(script, "deposit", ROPE, Int.MAX_VALUE)
+        f.call(script, "deposit", ROPE.asRSCM(), Int.MAX_VALUE)
         assertEquals(1, f.player.inv.count(ROPE))
         assertEquals(1L, f.total(ROPE))
     }
@@ -87,7 +88,7 @@ class HuntsmansKitTest {
         val f = HunterFixture()
         f.player.inv[0] = InvObj(DAGGER, 1)
         f.player.inv[1] = InvObj(KIT, 1)
-        f.call(script, "deposit", DAGGER, Int.MAX_VALUE)
+        f.call(script, "deposit", DAGGER.asRSCM(), Int.MAX_VALUE)
         f.call(script, "store", checkNotNull(ServerCacheManager.getItem(KIT.asRSCM())))
         assertEquals(1, f.player.inv.count(DAGGER))
         assertEquals(1, f.player.inv.count(KIT))

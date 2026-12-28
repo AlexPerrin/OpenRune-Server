@@ -24,7 +24,7 @@ class RumourTurnInTest {
     private val hunter by lazy { rumours.hunters.first() }
     private val rumour by lazy { rumours.rumours.first { it.hunters and (1 shl hunter.index) != 0 } }
 
-    private fun assign() = VarPlayerIntMapSetter.set(f.player, rumours.hunterVarp(hunter), rumour.index)
+    private fun assign() = VarPlayerIntMapSetter.set(f.player, hunter.rumourVarp, rumour.index)
 
     @Test
     fun `a part turned in twice gives one sack`() {
@@ -78,24 +78,24 @@ class RumourTurnInTest {
         f.player.inv[0] = null
         assertFalse(rumours.turnIn(f.player, hunter))
         assertEquals(0L, sacks())
-        assertEquals(rumour.index, f.player.vars[rumours.hunterVarp(hunter)])
+        assertEquals(rumour.index, f.player.vars[hunter.rumourVarp])
     }
 
     @Test
     fun `a tuft from another kebbit is not handed in`() {
         val (caught, assigned) =
             rumours.rumours.filter { it.hunters and (1 shl hunter.index) != 0 }.groupBy { it.part.id }.values.first { it.size > 1 }
-        VarPlayerIntMapSetter.set(f.player, rumours.hunterVarp(hunter), caught.index)
+        VarPlayerIntMapSetter.set(f.player, hunter.rumourVarp, caught.index)
         rumours.resume(f.player, hunter)
         VarPlayerIntMapSetter.set(f.player, HunterRumours.PITY, caught.pity)
         rumours.onCatch(f.player, caught.creature)
         assertEquals(1L, f.total(caught.part.internalName))
-        VarPlayerIntMapSetter.set(f.player, rumours.hunterVarp(hunter), assigned.index)
+        VarPlayerIntMapSetter.set(f.player, hunter.rumourVarp, assigned.index)
         assertFalse(rumours.hasPart(f.player, hunter))
         assertFalse(rumours.turnIn(f.player, hunter))
         assertEquals(1L, f.total(caught.part.internalName))
         assertEquals(0L, sacks())
-        VarPlayerIntMapSetter.set(f.player, rumours.hunterVarp(hunter), caught.index)
+        VarPlayerIntMapSetter.set(f.player, hunter.rumourVarp, caught.index)
         assertTrue(rumours.turnIn(f.player, hunter))
         assertEquals(0L, f.total(caught.part.internalName))
         assertEquals(1L, sacks())

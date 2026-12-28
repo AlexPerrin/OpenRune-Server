@@ -21,7 +21,6 @@ isServerOnly = true
 id = "inv.huntsmans_kit"
 inherit = "inv.huntsmans_kit"
 scope = "Perm"
-stack = "Always"
 protect = false
 runWeight = false
 

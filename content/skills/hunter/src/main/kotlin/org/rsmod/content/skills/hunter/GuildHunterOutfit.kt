@@ -19,5 +19,9 @@ object GuildHunterOutfit {
         return worn.sumOf { it.second } + set
     }
 
+    internal fun partBonusPermille(player: Player): Int = catchBonusTenths(player) * 2
+
+    internal fun wearsFullSet(player: Player): Boolean = PIECES.all { (obj, _) -> obj in player.worn }
+
     internal fun applyTo(chance256: Int, player: Player): Int = chance256 * (1000 + catchBonusTenths(player)) / 1000
 }

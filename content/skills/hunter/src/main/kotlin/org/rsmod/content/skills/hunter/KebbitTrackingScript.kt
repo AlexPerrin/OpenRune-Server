@@ -208,7 +208,7 @@ constructor(
         }
         soundSynth(CATCH_SYNTH)
         statAdvance(HUNTER, area.xp)
-        rumours.onCatch(player, area.rumourKey)
+        rumours.onCatch(player, area.name)
     }
 
     private fun flee(area: Area, coords: CoordGrid) {
@@ -263,7 +263,6 @@ constructor(
         val spotCoords: Map<Int, CoordGrid> = row.spots.associate { it.t0 to it.t1 }
         val spotIndex: Map<Int, Int> = row.spots.associate { it.t0 to it.t2 }
         val spotLoc: ObjectServerType = row.spotLoc
-        val rumourKey: String = "tracking:$name"
         val tunnels: Map<Int, Int> = row.tunnels.chunked(2).filter { it[0] >= 0 }.associate { it[0] to it[1] }
         val segments: List<Segment> = row.segments.map { Segment(it.t0, it.t1, it.t2, it.t3, it.t4) }
     }

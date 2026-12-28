@@ -158,11 +158,11 @@ constructor(
         burrowing?.spotanim(ESCAPE_SPOTANIM)
         soundSynth(ESCAPE_SYNTH)
         val harvested = vars[HARVESTED] + 1
-        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
-        rumours.onCatch(player, HERBIBOAR)
         mes("You harvest herbs from the herbiboar, whereupon it escapes.")
         mes("Your herbiboar harvest count is: <col=ff0000>$harvested</col>.")
         giveHerbs()
+        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
+        rumours.onCatch(player, HERBIBOAR)
         if (random.of(HERBI_RATE) == 0) pets.give(player, HERBI)
         longQueueAccelerate(BURROWED_QUEUE, ESCAPE_TICKS)
     }

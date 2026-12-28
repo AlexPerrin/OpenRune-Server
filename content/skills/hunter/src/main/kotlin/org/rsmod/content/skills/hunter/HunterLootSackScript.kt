@@ -23,19 +23,19 @@ class HunterLootSackScript
 constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : PluginScript() {
     override fun ScriptContext.startup() {
         for (sack in HunterLootSacksRow.all()) {
-            onOpHeld1(sack.sack.internalName) { open(sack) }
+            onOpHeld1(sack.sack) { open(sack) }
         }
     }
 
     private fun ProtectedAccess.open(sack: HunterLootSacksRow) {
-        if (invDel(inv, sack.sack.internalName).failure) return
+        if (invDel(inv, sack.sackGameval).failure) return
         val weight = sack.loot.size + if (sack.herbs) 2 else 1
         repeat(sack.rolls) {
             val roll = random.of(weight)
             when {
                 roll < sack.loot.size -> {
                     val (obj, min, max, noted) = sack.loot[roll]
-                    give(if (noted) ocCert(obj.internalName) else obj, random.of(min, max))
+                    give(if (noted) ocCert(obj.gameval) else obj, random.of(min, max))
                 }
                 roll == sack.loot.size && sack.herbs -> give(cascade(HERBS, HERBLORE), CASCADE_COUNT, true)
                 else -> give(cascade(LOGS, WOODCUTTING), CASCADE_COUNT, true)
@@ -59,7 +59,7 @@ constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : 
     }
 
     private fun ProtectedAccess.give(type: ItemServerType, count: Int, noted: Boolean = false) {
-        invAddOrDropType(objRepo, if (noted) ocCert(type.internalName) else type, count)
+        invAddOrDropType(objRepo, if (noted) ocCert(type.gameval) else type, count)
     }
 
     private fun ProtectedAccess.unique(obj: String) {
@@ -74,7 +74,7 @@ constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : 
             VarPlayerIntMapSetter.set(player, TORN_BLUEPRINTS, vars[TORN_BLUEPRINTS] or TORN_ENHANCED)
         }
         if (
-            sack.expertUniques && vars[COMPLETED] >= PERFECTED_MILESTONE && given and TORN_PERFECTED == 0 &&
+            sack.tornPerfected && vars[COMPLETED] >= PERFECTED_MILESTONE && given and TORN_PERFECTED == 0 &&
                 !obtained(PERFECTED)
         ) {
             invAddOrDrop(objRepo, TORN_PERFECTED_BLUEPRINT)
@@ -87,7 +87,7 @@ constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : 
         if (random.of(UNIQUE_DEN) == 0 && !owns(HUNTSMANS_KIT)) unique(HUNTSMANS_KIT)
         if (random.of(UNIQUE_DEN) == 0) unique(OUTFIT.firstOrNull { !obtained(it) } ?: OUTFIT[random.of(OUTFIT.size)])
         if (!expert) return
-        if (random.of(UNIQUE_DEN) == 0) unique(PERFECTED)
+        if (random.of(UNIQUE_DEN) == 0 && obtained(ENHANCED)) unique(PERFECTED)
         val petDen = if (player.statMap.getXP(HUNTER_STAT) >= PlayerStatMap.MAX_XP) PET_DEN_MAX_XP else PET_DEN
         if (random.of(petDen) == 0) pets.give(player, PET)
     }
@@ -95,9 +95,10 @@ constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : 
     private fun ProtectedAccess.obtained(obj: String): Boolean = player.collectionTransmit.count(obj) > 0
 
     private fun ProtectedAccess.owns(obj: String): Boolean =
-        obj in inv || obj in player.worn || obj in inv(HunterRumours.BANK)
+        obj in inv || obj in player.worn || obj in inv(BANK)
 
     internal companion object {
+        const val BANK = "inv.bank"
         const val HERBS = "dbrow.hunter_loot_sack_herbs"
         const val LOGS = "dbrow.hunter_loot_sack_logs"
         const val HERBLORE = "stat.herblore"
@@ -120,7 +121,7 @@ constructor(private val objRepo: ObjRepository, private val pets: PetRewards) : 
         const val HUNTSMANS_KIT = "obj.huntsmans_kit"
         const val PET = "obj.quetzalpet"
         const val SUPPLIES = "obj.hg_lootsack_trade"
-        val OUTFIT = listOf(HunterOutfit.HOOD, HunterOutfit.TOP, HunterOutfit.LEGS, HunterOutfit.BOOTS)
+        val OUTFIT = listOf("obj.hg_hunter_hood", "obj.hg_hunter_top", "obj.hg_hunter_legs", "obj.hg_hunter_boots")
         val TRADEABLE = OUTFIT.toSet() + ENHANCED + PERFECTED + HUNTSMANS_KIT
 
         val UNIQUE_DEN: Int get() = RULES.uniqueRate

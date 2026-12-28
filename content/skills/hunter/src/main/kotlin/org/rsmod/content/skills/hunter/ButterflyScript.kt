@@ -44,7 +44,7 @@ constructor(
     private val playerRepo: PlayerRepository,
     private val worldQueues: WorldQueueList,
     private val areas: AreaChecker,
-    internal val rumours: HunterRumours,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         val rows = HunterButterfliesRow.all()
@@ -79,11 +79,15 @@ constructor(
             if (npc.respawns) npcRepo.despawn(npc, RESPAWN_TICKS) else npcRepo.del(npc, Int.MAX_VALUE)
         }
         statAdvance(HUNTER, row.xp.toDouble())
-        rumours.onCatch(player, row.creature.internalName)
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
             mes("You manage to catch the ${row.name}.", ChatType.Spam)
-            return
+        } else {
+            letGo(row)
         }
+        rumours.onCatch(player, row.creature.gameval)
+    }
+
+    private fun ProtectedAccess.letGo(row: HunterButterfliesRow) {
         player.applyEffect(row)
         if (row.creature.internalName == SUNLIGHT_MOTH) restoreRunEnergy(SUNLIGHT_RUN_PERCENT)
         if (row.kind == MOTH) {
