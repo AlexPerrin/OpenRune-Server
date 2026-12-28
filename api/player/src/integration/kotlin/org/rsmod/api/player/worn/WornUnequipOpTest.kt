@@ -5,16 +5,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.player.quiver
 import org.rsmod.api.player.righthand
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.events.EventBus
 import org.rsmod.game.inv.InvObj
 
-/* Obj transaction system is not thread-safe. */
-@Execution(ExecutionMode.SAME_THREAD)
 class WornUnequipOpTest {
     @Test
     fun GameTestState.`unequip standard obj`() = runBasicGameTest {

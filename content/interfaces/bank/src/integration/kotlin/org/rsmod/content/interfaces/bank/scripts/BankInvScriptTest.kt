@@ -8,8 +8,6 @@ import net.rsprot.protocol.game.outgoing.interfaces.IfSetEventsV2
 import net.rsprot.protocol.game.outgoing.misc.player.RunClientScript
 import net.rsprot.protocol.game.outgoing.misc.player.TriggerOnDialogAbort
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -21,13 +19,11 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.getOrNull
 import org.rsmod.game.type.placeholder
 
-/* Obj transaction system is not thread-safe. */
 /*
  * It is important to note that the bank inv type automatically uncertifies banknotes, so you may
  * run into unexpected bank inv results after certain transactions if you are not aware of the
  * objs being used as input.
  */
-@Execution(ExecutionMode.SAME_THREAD)
 @OptIn(UncheckedType::class)
 class BankInvScriptTest {
     @Test

@@ -31,7 +31,6 @@ import org.rsmod.game.stat.PlayerStatMap
 import org.rsmod.game.type.getInvObj
 import org.rsmod.map.CoordGrid
 
-/* Obj transaction system is not thread-safe. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerSkillXP.eventBus")
 class BurnLogEventsTest {
