@@ -53,4 +53,5 @@ dependencies {
     testImplementation(projects.api.repo)
     testImplementation(projects.api.testing.testCapture)
     testImplementation(projects.api.utils.utilsLogging)
+    integrationImplementation(projects.api.invPlugin)
 }
