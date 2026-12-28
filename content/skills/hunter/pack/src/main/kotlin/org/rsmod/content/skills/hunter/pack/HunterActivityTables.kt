@@ -3,6 +3,7 @@ package org.rsmod.content.skills.hunter.pack
 import dev.openrune.definition.constants.ConstantProvider
 import dev.openrune.definition.dbtables.dbTable
 import dev.openrune.definition.util.VarType
+import org.rsmod.map.CoordGrid
 
 object HunterActivityTables {
     fun monkeyTrap() =
@@ -303,10 +304,12 @@ object HunterActivityTables {
         dbTable("dbtable.hunter_tracking_rules", serverOnly = true) {
             column("fail_levels", 0, VarType.INT)
             column("pursuit_charges", 1, VarType.INT)
+            column("boot_rate", 2, VarType.INT)
 
             row("dbrow.hunter_tracking_rules") {
                 column(0, 2)
                 column(1, 10)
+                column(2, 128)
             }
         }
 
@@ -427,10 +430,22 @@ object HunterActivityTables {
         dbTable("dbtable.hunter_falconry_rules", serverOnly = true) {
             column("leave_prey_ticks", 0, VarType.INT)
             column("kebbit_respawn_ticks", 1, VarType.INT)
+            column("perches", 2, VarType.COORDGRID)
 
             row("dbrow.hunter_falconry_rules") {
                 column(0, 100)
                 column(1, 15)
+                column(
+                    2,
+                    listOf(
+                        CoordGrid(2370, 3600, 0).packed,
+                        CoordGrid(2370, 3604, 0).packed,
+                        CoordGrid(2370, 3611, 0).packed,
+                        CoordGrid(2378, 3607, 0).packed,
+                        CoordGrid(2381, 3604, 0).packed,
+                        CoordGrid(2384, 3601, 0).packed,
+                    ),
+                )
             }
         }
 

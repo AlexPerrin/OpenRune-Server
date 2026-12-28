@@ -23,6 +23,7 @@ object HunterTrackingTable {
     const val SEGMENTS = 14
     const val SPOT_LOC = 15
     const val NOOSE_FAIL_PERMILLE = 16
+    const val SPOT_GROUND = 17
 
     private fun node(id: Int): Int = id
 
@@ -49,6 +50,7 @@ object HunterTrackingTable {
             column("segments", SEGMENTS, VarType.STRING, VarType.INT, VarType.INT, VarType.BOOLEAN, VarType.LOC)
             column("spot_loc", SPOT_LOC, VarType.LOC)
             column("noose_fail_permille", NOOSE_FAIL_PERMILLE, VarType.INT)
+            column("spot_ground", SPOT_GROUND, VarType.STRING)
 
             row("dbrow.hunter_tracking_polar") {
                 column(NAME, "polar kebbit")
@@ -59,6 +61,7 @@ object HunterTrackingTable {
                 column(FLEE_SPOTANIM, "spotanim.hunting_beastproj_polar")
                 column(SPOT_NOUN, "snowdrift")
                 column(SPOT_WHERE, "under this snowdrift")
+                column(SPOT_GROUND, "snow")
                 column(USED_VARBIT, "varbit.hunting_trails_used_polar")
                 column(ENDS_VARBIT, "varbit.hunting_trail_ends_polar")
                 column(NMIN, 3)
@@ -104,6 +107,7 @@ object HunterTrackingTable {
                 column(FLEE_SPOTANIM, "spotanim.hunting_beastproj_wood")
                 column(SPOT_NOUN, "bush")
                 column(SPOT_WHERE, "in this bush")
+                column(SPOT_GROUND, "bush")
                 column(USED_VARBIT, "varbit.hunting_trails_used35_55")
                 column(ENDS_VARBIT, "varbit.hunting_trail_ends_wood2")
                 column(NMIN, 5)
@@ -157,6 +161,7 @@ object HunterTrackingTable {
                 column(FLEE_SPOTANIM, "spotanim.hunting_beastproj_razor2")
                 column(SPOT_NOUN, "bush")
                 column(SPOT_WHERE, "in this bush")
+                column(SPOT_GROUND, "bush")
                 column(USED_VARBIT, "varbit.hunting_trails_used")
                 column(ENDS_VARBIT, "varbit.hunting_trail_state2_9")
                 column(NMIN, 5)
@@ -212,6 +217,7 @@ object HunterTrackingTable {
                 column(FLEE_SPOTANIM, "spotanim.hunting_beastproj_jungle")
                 column(SPOT_NOUN, "bush")
                 column(SPOT_WHERE, "in this bush")
+                column(SPOT_GROUND, "bush")
                 column(USED_VARBIT, "varbit.hunting_trails_used_jungle")
                 column(ENDS_VARBIT, "varbit.hunting_trail_ends_jungle")
                 column(NMIN, 5)
@@ -260,6 +266,7 @@ object HunterTrackingTable {
                 column(FLEE_SPOTANIM, "spotanim.hunting_beastproj_desert")
                 column(SPOT_NOUN, "disturbed sand")
                 column(SPOT_WHERE, "under this sand")
+                column(SPOT_GROUND, "sand")
                 column(USED_VARBIT, "varbit.hunting_trails_used_desert")
                 column(ENDS_VARBIT, "varbit.hunting_trail_ends_desert")
                 column(NMIN, 5)

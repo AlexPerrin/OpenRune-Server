@@ -11,7 +11,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
-import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.NpcList
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.inv.InvObj
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -19,13 +21,23 @@ import org.rsmod.game.inv.InvObj
 class FalconryTest {
     private val f = HunterFixture()
     private val script =
-        FalconryScript(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), f.random, MapClock(100), mockk(relaxed = true))
-    private val flights: HashMap<Player, FalconryScript.Flight> by lazy { f.field(script, "flights") }
+        FalconryScript(
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            f.random,
+            MapClock(100),
+            NpcList(),
+            HunterBones(emptySet(), mockk()),
+            mockk(relaxed = true),
+        )
+    private val flights: HashMap<PlayerUid, FalconryScript.Flight> by lazy { f.field(script, "flights") }
     private val kebbit by lazy { f.field<List<FalconryScript.Kebbit>>(script, "kebbits").first() }
-    private val falcon = mockk<Npc>(relaxed = true)
+    private val falcon by lazy { Npc(kebbit.falcon, f.player.coords) }
 
     private fun fly() {
-        flights[f.player] = FalconryScript.Flight(kebbit, mockk(relaxed = true), true, 100, 100).also { it.falcon = falcon }
+        flights[f.player.uid] =
+            FalconryScript.Flight(kebbit, NpcUid.NULL, hit = true, landCycle = 100).also { it.falcon = falcon.uid }
     }
 
     private fun loot() = kebbit.loot.distinct().sumOf { f.total(it) }
@@ -42,12 +54,12 @@ class FalconryTest {
     }
 
     @Test
-    fun `a full inventory discards the catch and ends the flight`() {
+    fun `a full inventory discards the catch and keeps what it held`() {
         fly()
         f.fill()
         f.call(script, "retrieve", falcon)
         assertEquals(0L, loot())
-        assertEquals(28L, f.total("obj.bronze_dagger"))
+        assertEquals(28L, f.total(DAGGER))
         assertTrue(flights.isEmpty())
     }
 
@@ -61,7 +73,7 @@ class FalconryTest {
     }
 
     @Test
-    fun `coins gone before the investment is paid unlock nothing`() {
+    fun `too few coins invest nothing`() {
         f.player.inv[0] = InvObj(FalconryScript.COINS, FalconryScript.INVESTMENT - 1)
         f.call(script, "payInvestment")
         assertEquals(FalconryScript.INVESTMENT - 1L, f.total(FalconryScript.COINS))
@@ -78,24 +90,37 @@ class FalconryTest {
     }
 
     @Test
-    fun `full hands and a full inventory hire nothing`() {
-        f.player.inv[0] = InvObj(FalconryScript.COINS, FalconryScript.FEE)
-        f.player.worn[Wearpos.RightHand.slot] = InvObj("obj.bronze_dagger", 1)
-        f.fill()
-        f.call(script, "takeFalcon", FalconryScript.FEE)
-        assertEquals(FalconryScript.FEE.toLong(), f.total(FalconryScript.COINS))
-        assertEquals(28L, f.total("obj.bronze_dagger"))
-        assertEquals(0L, gloves())
-    }
-
-    @Test
     fun `coins gone before the fee is paid give no glove`() {
         f.call(script, "takeFalcon", FalconryScript.FEE)
         assertEquals(0L, f.total(FalconryScript.COINS))
         assertEquals(0L, gloves())
     }
 
+    @Test
+    fun `a hire moves the wielded weapon to the inventory`() {
+        f.player.inv[0] = InvObj(FalconryScript.COINS, FalconryScript.FEE)
+        f.player.worn[Wearpos.RightHand.slot] = InvObj(DAGGER, 1)
+        f.call(script, "quickFalcon")
+        assertEquals(1, f.player.inv.count(DAGGER))
+        assertEquals(1L, f.total(DAGGER))
+        assertEquals(0L, f.total(FalconryScript.COINS))
+        assertEquals(1L, gloves())
+    }
+
+    @Test
+    fun `a full inventory hires nothing and keeps the wielded weapon`() {
+        f.player.inv[0] = InvObj(FalconryScript.COINS, FalconryScript.FEE)
+        f.player.worn[Wearpos.RightHand.slot] = InvObj(DAGGER, 1)
+        f.fill()
+        f.call(script, "quickFalcon")
+        assertEquals(FalconryScript.FEE.toLong(), f.total(FalconryScript.COINS))
+        assertEquals(28L, f.total(DAGGER))
+        assertEquals(0L, gloves())
+    }
+
     companion object {
+        private const val DAGGER = "obj.bronze_dagger"
+
         @JvmStatic
         @BeforeAll
         fun cache() = HunterFixture.cache()

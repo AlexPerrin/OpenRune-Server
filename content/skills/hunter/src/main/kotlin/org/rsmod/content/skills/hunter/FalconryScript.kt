@@ -1,6 +1,5 @@
 package org.rsmod.content.skills.hunter
 
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.util.Wearpos
@@ -15,7 +14,8 @@ import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statBase
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.player.subjectPronoun
+import org.rsmod.api.player.worn.WornUnequipResult
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
@@ -36,7 +36,10 @@ import org.rsmod.content.skills.hunter.HunterPouch.Companion.pouchHunted
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.proj.ProjAnim
 import org.rsmod.plugin.scripts.PluginScript
@@ -51,10 +54,12 @@ constructor(
     private val areas: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val npcList: NpcList,
+    private val bones: HunterBones,
     private val rumours: HunterRumours,
 ) : PluginScript() {
     private val kebbits: List<Kebbit> by lazy { HunterFalconryRow.all().map(::Kebbit) }
-    private val flights = HashMap<Player, Flight>()
+    private val flights = HashMap<PlayerUid, Flight>()
 
     override fun ScriptContext.startup() {
         for (matthias in MATTHIAS) {
@@ -72,20 +77,18 @@ constructor(
             }
             onOpNpc1(kebbit.falcon) { retrieve(it.npc) }
         }
-        for (glove in GLOVES) onOpWorn1(glove) { mes("You should speak to Matthias to get this removed safely.") }
+        for (glove in GLOVES) onOpWorn1(glove) { mes(REMOVE_MESSAGE) }
         onOpLoc1(STILE) { climbOver(it.loc) }
         onOpLoc3(STILE) { leave(it.loc) }
-        onAreaExit(AREA) { if (wearsGlove(player)) flyBack() }
+        onAreaExit(AREA) { if (wearsGlove(player) && !inArea(AREA, coords)) flyBack() }
         onPlayerSoftTimer(TIMER) { player.flightTick() }
-        onPlayerLogout { flights.remove(player)?.falcon?.let { npcRepo.del(it, Int.MAX_VALUE) } }
+        onPlayerLogout { flights.remove(player.uid)?.let { despawnFalcon(player, it) } }
     }
-
-    private fun wearsGlove(player: Player): Boolean = GLOVES.any { it in player.worn }
 
     private fun hasFalcon(player: Player): Boolean = FALCON_GLOVE in player.worn
 
     private suspend fun Dialogue.matthias() {
-        val flight = flights[player]
+        val flight = flights[player.uid]
         if (wearsGlove(player)) {
             if (flight?.state == FlightState.OnPrey) {
                 chatPlayer(neutral, "Hello again.")
@@ -99,7 +102,7 @@ constructor(
             }
             if (!hasFalcon(player) && flight == null) return falconLost()
             chatPlayer(neutral, "Hello again.")
-            chatNpc(neutral, "Ah, you're back. How are you getting along with him then?")
+            chatNpc(neutral, "Ah, you're back. How are you getting along with ${objectPronoun(player)} then?")
             chatPlayer(neutral, "It's certainly harder than it looks.")
             chatNpc(
                 neutral,
@@ -124,12 +127,11 @@ constructor(
 
     private suspend fun Dialogue.mainOptions() {
         when (
-            choice5(
+            choice4(
                 "Do you have any quests I could do?", 1,
                 "What is this place?", 2,
-                "What's this falconry thing all about then?", 3,
-                "Could I have a go with your bird?", 4,
-                "Could I invest in your setup here?", 5,
+                "Could I have a go with your bird?", 3,
+                "Could I invest in your setup here?", 4,
             )
         ) {
             1 -> quests()
@@ -138,52 +140,69 @@ constructor(
                 chatNpc(neutral, "A good question; straight and to the point.")
                 chatNpc(neutral, "My name is Matthias, I am a falconer, and this is where I train my birds.")
                 when (
-                    choice3(
+                    choice4(
                         "Do you have any quests I could do?", 1,
                         "That sounds like fun; could I have a go?", 2,
                         "That doesn't sound like my sort of thing.", 3,
+                        "What's this falconry thing all about then?", 4,
                     )
                 ) {
                     1 -> quests()
-                    2 -> {
-                        chatPlayer(happy, "That sounds like fun; could I have a go?")
-                        haveAGo()
-                    }
-                    else -> {
-                        chatPlayer(neutral, "That doesn't sound like my sort of thing.")
-                        chatNpc(
-                            neutral,
-                            "Fair enough; it does require a great deal of patience and skill, so I can understand " +
-                                "if you might feel intimidated.",
-                        )
-                    }
+                    2 -> soundsLikeFun()
+                    3 -> notMyThing()
+                    else -> aboutFalconry()
                 }
             }
             3 -> {
-                chatPlayer(quiz, "What's this falconry thing all about then?")
-                chatNpc(
-                    neutral,
-                    "Well, some people see it as a sport, although such a term does not really convey the amount " +
-                        "of patience and dedication required to be proficient at the task.",
-                )
-                chatNpc(neutral, "Putting it simply, it is the training and use of birds of prey in hunting quarry.")
-                chatPlayer(quiz, "So it's like keeping a pet then?")
-                chatNpc(
-                    neutral,
-                    "Not exactly, no. Such a bird can never really be considered tame in the same way that a dog can.",
-                )
-                chatNpc(
-                    neutral,
-                    "They can be trained to associate people or places with food though, and, as such, a good " +
-                        "falconer can get a trained bird to do as he wishes.",
-                )
-                mainOptions()
-            }
-            4 -> {
                 chatPlayer(quiz, "Could I have a go with your bird?")
                 haveAGo()
             }
             else -> invest()
+        }
+    }
+
+    private suspend fun Dialogue.soundsLikeFun() {
+        chatPlayer(happy, "That sounds like fun; could I have a go?")
+        haveAGo()
+    }
+
+    private suspend fun Dialogue.notMyThing() {
+        chatPlayer(neutral, "That doesn't sound like my sort of thing.")
+        chatNpc(
+            neutral,
+            "Fair enough; it does require a great deal of patience and skill, so I can understand if you might " +
+                "feel intimidated.",
+        )
+    }
+
+    private suspend fun Dialogue.aboutFalconry() {
+        chatPlayer(quiz, "What's this falconry thing all about then?")
+        chatNpc(
+            neutral,
+            "Well, some people see it as a sport, although such a term does not really convey the amount " +
+                "of patience and dedication required to be proficient at the task.",
+        )
+        chatNpc(neutral, "Putting it simply, it is the training and use of birds of prey in hunting quarry.")
+        chatPlayer(quiz, "So it's like keeping a pet then?")
+        chatNpc(
+            neutral,
+            "Not exactly, no. Such a bird can never really be considered tame in the same way that a dog can.",
+        )
+        chatNpc(
+            neutral,
+            "They can be trained to associate people or places with food though, and, as such, a good " +
+                "falconer can get a trained bird to do as he wishes.",
+        )
+        when (
+            choice3(
+                "Do you have any quests I could do?", 1,
+                "That sounds like fun; could I have a go?", 2,
+                "That doesn't sound like my sort of thing.", 3,
+            )
+        ) {
+            1 -> quests()
+            2 -> soundsLikeFun()
+            else -> notMyThing()
         }
     }
 
@@ -210,7 +229,8 @@ constructor(
         if (vars[INVESTED] == 1) {
             chatNpc(neutral, "Absolutely, are you ready?")
             chatPlayer(happy, "I am!")
-            if (!access.takeFalcon(fee = 0)) return handsBusy()
+            if (!access.freeHands()) return handsBusy()
+            if (!access.takeFalcon(fee = 0)) return
             mesbox("The falconer gives you a large leather glove and brings one of the smaller birds over to land on it.")
             chatNpc(neutral, "Don't worry; I'll keep an eye on you to make sure you don't upset it too much.")
             return
@@ -236,7 +256,8 @@ constructor(
             return
         }
         chatPlayer(neutral, "Ok, that seems reasonable.")
-        if (!access.takeFalcon(fee = FEE)) return handsBusy()
+        if (!access.freeHands()) return handsBusy()
+        if (!access.takeFalcon(FEE)) return
         mesbox("The falconer gives you a large leather glove and brings one of the smaller birds over to land on it.")
         chatNpc(neutral, "Don't worry; I'll keep an eye on you to make sure you don't upset it too much.")
     }
@@ -285,7 +306,7 @@ constructor(
     private fun ProtectedAccess.payInvestment() {
         if (vars[INVESTED] == 1) return
         if (invDel(inv, COINS, INVESTMENT).failure) return
-        VarPlayerIntMapSetter.set(player, INVESTED, 1)
+        vars[INVESTED] = 1
     }
 
     private suspend fun Dialogue.falconLost() {
@@ -313,18 +334,27 @@ constructor(
     }
 
     private fun ProtectedAccess.quickFalcon() {
-        if (wearsGlove(player)) return
+        if (wearsGlove(player)) {
+            if (hasFalcon(player) || flights.containsKey(player.uid)) return
+            player.swapGlove(FALCON_GLOVE)
+            mes("The falconer brings a bird over to land on your glove.")
+            return
+        }
         val fee = if (vars[INVESTED] == 1) 0 else FEE
         if (inv.count(COINS) < fee) {
             mes("You need 500 coins to hire a falcon.")
             return
         }
-        if (!takeFalcon(fee)) {
+        if (!freeHands()) {
             mes("You need to free your hands before you can take a falcon.")
             return
         }
+        if (!takeFalcon(fee)) return
         mes("The falconer gives you a large leather glove and brings one of the smaller birds over to land on it.")
     }
+
+    private fun ProtectedAccess.freeHands(): Boolean =
+        HAND_SLOTS.all { player.worn[it] == null || wornUnequip(it) is WornUnequipResult.Success }
 
     private fun ProtectedAccess.takeFalcon(fee: Int): Boolean {
         if (wearsGlove(player)) return false
@@ -357,7 +387,7 @@ constructor(
     }
 
     private fun ProtectedAccess.returnGlove() {
-        flights.remove(player)?.falcon?.let { despawnFalcon(player, it) }
+        flights.remove(player.uid)?.let { despawnFalcon(player, it) }
         for (glove in GLOVES) if (glove in player.worn) invDel(player.worn, glove)
         rebuildAppearance()
     }
@@ -368,16 +398,17 @@ constructor(
     }
 
     private fun ProtectedAccess.send(npc: Npc, kebbit: Kebbit) {
-        if (!hasFalcon(player) || flights.containsKey(player)) return
+        if (!hasFalcon(player) || flights.containsKey(player.uid)) return
         if (!npc.isSlotAssigned || !npc.isVisible) return
         faceEntitySquare(npc)
         anim(SEND_SEQ)
         player.swapGlove(EMPTY_GLOVE)
         val d = distance(player.coords, npc.coords).coerceAtLeast(1)
         val level = statBase(HUNTER)
+        val rate = SkillingSuccessRate.successRate(kebbit.low, kebbit.high, level.coerceIn(1, 99), 99)
+        val chance = (rate * 256).toInt()
         val hit =
-            level >= kebbit.level &&
-                random.of(256) < HunterOutfit.applyTo((SkillingSuccessRate.successRate(kebbit.low, kebbit.high, level.coerceIn(1, 99), 99) * 256).toInt(), player)
+            level >= kebbit.level && random.of(256) < GuildHunterOutfit.applyTo(chance, player)
         val arrive = FLIGHT_START + FLIGHT_STEP * d
         if (hit) {
             worldRepo.projAnim(
@@ -395,31 +426,34 @@ constructor(
             )
         }
         val returnCycles = if (hit) arrive else arrive + RETURN_STEP * d
-        flights[player] = Flight(kebbit, npc, hit, clock.cycle, clock.cycle + cyclesToTicks(returnCycles))
+        flights[player.uid] = Flight(kebbit, npc.uid, hit, clock.cycle + cyclesToTicks(returnCycles))
         player.softTimer(TIMER, 1)
     }
 
     private fun ProtectedAccess.retrieve(falcon: Npc) {
-        val flight = flights[player]
-        if (flight == null || flight.falcon !== falcon) {
+        val flight = flights[player.uid]
+        if (flight == null || flight.falcon != falcon.uid) {
             mes("This isn't your falcon.")
             return
         }
-        flights.remove(player)
-        despawnFalcon(player, falcon)
-        for (obj in flight.kebbit.loot) if (!pouchHunted(obj)) invAdd(inv, obj)
+        flights.remove(player.uid)
+        despawnFalcon(player, flight)
+        for (obj in flight.kebbit.loot) {
+            if (!bones.crush(player, obj) && !pouchHunted(obj)) invAdd(inv, obj)
+        }
         statAdvance(HUNTER, flight.kebbit.xp.toDouble())
         player.swapGlove(FALCON_GLOVE)
         rumours.onCatch(player, flight.kebbit.npc)
     }
 
-    private fun despawnFalcon(player: Player, falcon: Npc) {
-        if (falcon.isSlotAssigned) npcRepo.del(falcon, Int.MAX_VALUE)
+    private fun despawnFalcon(player: Player, flight: Flight) {
+        val falcon = flight.falcon ?: return
+        falcon.resolve(npcList)?.let { npcRepo.del(it, Int.MAX_VALUE) }
         MiscOutput.hintArrowReset(player)
     }
 
     private fun Player.flightTick() {
-        val flight = flights[this]
+        val flight = flights[uid]
         if (flight == null) {
             clearSoftTimer(TIMER)
             return
@@ -428,9 +462,9 @@ constructor(
         when (flight.state) {
             FlightState.Flying -> {
                 if (now < flight.landCycle) return
-                val target = flight.target
-                if (!flight.hit || !target.isSlotAssigned || !target.isVisible) {
-                    flights.remove(this)
+                val target = flight.target.resolve(npcList)
+                if (!flight.hit || target == null || !target.isVisible) {
+                    flights.remove(uid)
                     if (EMPTY_GLOVE in worn) swapGlove(FALCON_GLOVE)
                     return
                 }
@@ -439,14 +473,14 @@ constructor(
                 val falcon = Npc(flight.kebbit.falcon, coords)
                 npcRepo.add(falcon, LEAVE_PREY_TICKS + 1)
                 MiscOutput.hintArrowNpc(this, falcon.slotId)
-                flight.falcon = falcon
+                flight.falcon = falcon.uid
                 flight.state = FlightState.OnPrey
                 flight.landCycle = now
             }
             FlightState.OnPrey ->
                 if (now - flight.landCycle >= LEAVE_PREY_TICKS) {
-                    flights.remove(this)
-                    flight.falcon?.let { despawnFalcon(this, it) }
+                    flights.remove(uid)
+                    despawnFalcon(this, flight)
                     mes("Your falcon has left its prey. You see it heading back toward the falconer.")
                 }
         }
@@ -492,14 +526,14 @@ constructor(
         OnPrey,
     }
 
-    internal class Flight(val kebbit: Kebbit, val target: Npc, val hit: Boolean, val sentCycle: Int, var landCycle: Int) {
+    internal class Flight(val kebbit: Kebbit, val target: NpcUid, val hit: Boolean, var landCycle: Int) {
         var state: FlightState = FlightState.Flying
-        var falcon: Npc? = null
+        var falcon: NpcUid? = null
     }
 
     internal class Kebbit(row: HunterFalconryRow) {
-        val npc: String = RSCM.getReverseMapping(RSCMType.NPC, row.npc.id)
-        val falcon: String = RSCM.getReverseMapping(RSCMType.NPC, row.falcon.id)
+        val npc: String = row.npcGameval
+        val falcon: String = row.falconGameval
         val level: Int = row.level
         val xp: Int = row.xp
         val loot: List<String> = row.loot.map { it.internalName }
@@ -533,10 +567,20 @@ constructor(
         private val RULES by lazy { HunterFalconryRulesRow.getRow("dbrow.hunter_falconry_rules") }
         val LEAVE_PREY_TICKS: Int get() = RULES.leavePreyTicks
         val KEBBIT_RESPAWN_TICKS: Int get() = RULES.kebbitRespawnTicks
+        const val REMOVE_MESSAGE = "You should speak to Matthias to get this removed safely."
         const val CLIMB_STEP_DELAY = 30
         const val CLIMB_CROSS_DELAY = 94
         const val CLIMB_TICKS = 3
         const val FACE_NORTH = 1024
         const val FACE_SOUTH = 0
+
+        fun wearsGlove(player: Player): Boolean = GLOVES.any { it in player.worn }
+
+        fun objectPronoun(player: Player): String =
+            when (player.subjectPronoun()) {
+                "He" -> "him"
+                "She" -> "her"
+                else -> "them"
+            }
     }
 }
