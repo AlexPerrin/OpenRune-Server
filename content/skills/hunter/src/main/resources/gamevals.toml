@@ -11,6 +11,12 @@ hunter_net_traps = 65439
 hunter_deadfalls = 65438
 hunter_pitfalls = 65444
 hunter_pouches = 65474
+hunter_goat_pit = 65458
+hunter_monkey_trap = 65437
+hunter_stymphike = 65466
+hunter_crab_trap_build = 65461
+hunter_goat_lures = 65433
+hunter_crab_traps = 65435
 
 [gamevals.dbrow]
 hunter_rabbit_snare = 63520
@@ -54,17 +60,34 @@ hunter_net_trap_orange = 63408
 hunter_net_trap_red = 63407
 hunter_net_trap_black = 63399
 hunter_net_trap_mountain = 63398
+hunter_goat_pit = 63375
+hunter_monkey_trap = 63503
+hunter_stymphike = 63499
+hunter_crab_trap_build = 63494
+hunter_goat_lure_telegrab = 63458
+hunter_goat_lure_dark_lure = 63457
+hunter_crab_trap_pandemonium = 63337
+hunter_crab_trap_great_conch_north = 63336
+hunter_crab_trap_great_conch_east = 63335
+hunter_crab_trap_crown_jewel = 63334
 
 [gamevals.timer]
 hunter_traps = 436
 hunter_net_traps = 65526
 hunter_deadfalls = 65534
 hunter_pitfalls = 65532
+hunter_crab_traps = 65529
+hunter_monkey_traps = 65528
+hunter_stymphikes = -1
 
 [gamevals.enum]
 hunter_trap_limits = 65442
 hunter_trap_prohibited_areas = 65437
 hunter_pouch_contents = 65440
+hunter_goat_pit_tiles = 65444
+hunter_goat_pit_capacity = 65464
+hunter_crab_trap_limits = 65441
+hunter_stymphike_loot = 65459
 
 [gamevals.area]
 hunter_trap_blast_furnace = 32751
@@ -85,7 +108,15 @@ hunter_trap_bank = 32697
 hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
 hunter_guild_top_floor = 32754
+vampyrium_stymphikes = 32756
+kruks_dungeon_laboratory = -1
 
 [gamevals.inv]
 hunter_fur_pouch = 65534
 hunter_meat_pouch = 65533
+
+[gamevals.projanim]
+goat_lure_telegrab = 65522
+
+[gamevals.queue]
+hunter_crab_trap_rebait = -1
