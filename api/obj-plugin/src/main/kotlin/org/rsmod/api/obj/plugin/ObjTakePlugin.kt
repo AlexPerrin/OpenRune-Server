@@ -4,6 +4,7 @@ import dev.openrune.ServerCacheManager
 import jakarta.inject.Inject
 import org.rsmod.api.config.Constants
 import org.rsmod.api.invtx.invAdd
+import org.rsmod.api.player.events.interact.ObjTakenEvent
 import org.rsmod.api.player.hook.PlayerObjTakeValidator
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -39,32 +40,37 @@ constructor(
             return
         }
         player.resetAnim()
-        if (player.coords != obj.coords) {
-            takeFar(obj, internal)
-        } else {
-            soundSynth("synth.pick2")
-            player.takeClose(obj, internal)
+        val taken =
+            if (player.coords != obj.coords) {
+                takeFar(obj, internal)
+            } else {
+                soundSynth("synth.pick2")
+                player.takeClose(obj, internal)
+            }
+        if (taken) {
+            publish(ObjTakenEvent(obj))
         }
     }
 
-    private suspend fun ProtectedAccess.takeFar(obj: Obj, internal: String) {
+    private suspend fun ProtectedAccess.takeFar(obj: Obj, internal: String): Boolean {
         delay(1)
         anim("seq.human_pickuptable")
         soundSynth("synth.pick2")
-        player.takeClose(obj, internal)
+        return player.takeClose(obj, internal)
     }
 
-    private fun Player.takeClose(obj: Obj, internal: String) {
+    private fun Player.takeClose(obj: Obj, internal: String): Boolean {
         val take = transaction(obj, internal)
         if (take.failure) {
             mes(Constants.dm_take_invspace)
-            return
+            return false
         }
         if (!repo.del(obj)) {
             mes(Constants.dm_take_taken)
-            return
+            return false
         }
         take.commitAll()
+        return true
     }
 
     private fun Player.hasInvSpace(obj: Obj, internal: String): Boolean =
