@@ -49,16 +49,29 @@ valueType = "INT"
 
 [[enum]]
 isServerOnly = true
-id = "enum.birdhouse_clue_nest_weights"
+id = "enum.birdhouse_clue_nest_rates"
 keyType = "OBJ"
 valueType = "INT"
 
 [enum.values]
-"obj.wc_clue_nest_elite" = 1
-"obj.wc_clue_nest_hard" = 2
-"obj.wc_clue_nest_medium" = 3
-"obj.wc_clue_nest_easy" = 4
-"obj.wc_clue_nest_beginner" = 30
+"obj.wc_clue_nest_elite" = 1500
+"obj.wc_clue_nest_hard" = 750
+"obj.wc_clue_nest_medium" = 500
+"obj.wc_clue_nest_easy" = 375
+"obj.wc_clue_nest_beginner" = 50
+
+[[enum]]
+isServerOnly = true
+id = "enum.birdhouse_nest_weights"
+keyType = "OBJ"
+valueType = "INT"
+
+[enum.values]
+"obj.bird_nest_ring" = 32
+"obj.bird_nest_egg_red" = 1
+"obj.bird_nest_egg_green" = 1
+"obj.bird_nest_egg_blue" = 1
+"obj.bird_nest_empty" = 65
 
 [[enum]]
 isServerOnly = true

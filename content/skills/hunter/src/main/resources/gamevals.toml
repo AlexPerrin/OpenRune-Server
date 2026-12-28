@@ -359,7 +359,6 @@ herbiboar_spot_messages = 65455
 crystal_impling_npcs = 65454
 crystal_impling_spots = 65453
 birdhouse_seed_weights = 65452
-birdhouse_clue_nest_weights = 65448
 hunter_trap_limits = 65442
 hunter_crab_trap_limits = 65441
 hunter_pearl_shop_prices = 65465
@@ -372,6 +371,8 @@ herbiboar_spots = 65458
 herbiboar_tunnels = 65457
 herbiboar_tunnel_xp = 65456
 hunter_trap_prohibited_areas = 65437
+birdhouse_clue_nest_rates = 65448
+birdhouse_nest_weights = 65436
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522

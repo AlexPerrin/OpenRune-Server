@@ -10,9 +10,12 @@ dependencies {
     testImplementation(libs.mockk)
     implementation(projects.api.pluginCommons)
     implementation(projects.api.spells)
+    implementation(projects.content.drops)
     implementation(projects.content.interfaces.collectionLog)
     implementation(projects.content.other.pets)
+    implementation(projects.content.other.treasureTrails)
     implementation(projects.content.quest)
+    implementation(projects.content.skills.crafting)
     implementation(projects.api.utils.utilsSkills)
     implementation(projects.content.skills.utils)
 }

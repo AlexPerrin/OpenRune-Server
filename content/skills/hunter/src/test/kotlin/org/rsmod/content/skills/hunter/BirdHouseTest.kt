@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.hunter
 
+import dev.openrune.types.ItemServerType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
+import org.rsmod.api.market.MarketPrices
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.registry.obj.ObjRegistry
 import org.rsmod.api.registry.zone.ZoneUpdateMap
@@ -19,7 +21,7 @@ import org.rsmod.game.inv.InvObj
 class BirdHouseTest {
     private val registry = ObjRegistry(ZoneUpdateMap())
     private val f = HunterFixture()
-    private val script = BirdHouseScript(ObjRepository(MapClock(100), registry))
+    private val script = BirdHouseScript(ObjRepository(MapClock(100), registry), HIGH_PRICES)
     private val space = BirdHouseScript.SPACES.first()
     private val tier by lazy { BirdHouseScript.TIERS.first() }
 
@@ -51,12 +53,35 @@ class BirdHouseTest {
     fun `seeds added twice take ten seeds`() {
         levels()
         VarPlayerIntMapSetter.set(f.player, space.transmitVarp, tier.tier * 3 + 1)
-        val seed = BirdHouseScript.SEEDS.first { BirdHouseScript.seedWeight(it) == 1 }
-        f.player.inv[0] = InvObj(seed, 25)
-        f.run(script, "addSeeds", space, seed)
-        f.run(script, "addSeeds", space, seed)
-        assertEquals(15L, f.total(seed))
+        f.player.inv[0] = InvObj(BARLEY, 25)
+        f.run(script, "addSeeds", space, null)
+        f.run(script, "addSeeds", space, null)
+        assertEquals(15L, f.total(BARLEY))
         assertEquals(tier.tier * 3 + 3, state())
+    }
+
+    @Test
+    fun `five ranarr seeds or a mix fill a house and no seed is taken in excess`() {
+        VarPlayerIntMapSetter.set(f.player, space.transmitVarp, tier.tier * 3 + 1)
+        f.player.inv[0] = InvObj(BARLEY, 7)
+        f.player.inv[1] = InvObj(RANARR, 4)
+        f.run(script, "addSeeds", space, null)
+        assertEquals(0L, f.total(BARLEY))
+        assertEquals(2L, f.total(RANARR))
+        assertEquals(tier.tier * 3 + 3, state())
+    }
+
+    @Test
+    fun `valuable seeds dropped during the warning are not used`() {
+        VarPlayerIntMapSetter.set(f.player, space.transmitVarp, tier.tier * 3 + 1)
+        VarPlayerIntMapSetter.set(f.player, "varbit.settings_birdhouse_seed_warning_enabled", 1)
+        f.player.inv[0] = InvObj(RANARR, 5)
+        f.call(script, "addSeeds", space, null)
+        assertEquals(5L, f.total(RANARR))
+        f.player.inv[0] = InvObj(RANARR, 4)
+        f.finish()
+        assertEquals(4L, f.total(RANARR))
+        assertEquals(tier.tier * 3 + 1, state())
     }
 
     @Test
@@ -66,9 +91,9 @@ class BirdHouseTest {
         f.call(script, "empty", space)
         val feathers = f.total(BirdHouseScript.FEATHER)
         f.call(script, "empty", space)
-        assertEquals(1L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(1L, f.total(CLOCKWORK))
         assertEquals(feathers, f.total(BirdHouseScript.FEATHER))
-        assertEquals(BirdHouseScript.BIRDS.toLong(), ground(BirdHouseScript.RAW_BIRD_MEAT))
+        assertEquals(10L, ground(BirdHouseScript.RAW_BIRD_MEAT))
         assertEquals(0, state())
     }
 
@@ -78,7 +103,7 @@ class BirdHouseTest {
         seeded()
         f.fill()
         f.call(script, "empty", space)
-        assertEquals(1L, ground(BirdHouseScript.CLOCKWORK))
+        assertEquals(1L, ground(CLOCKWORK))
         assertTrue(ground(BirdHouseScript.FEATHER) > 0)
     }
 
@@ -90,29 +115,29 @@ class BirdHouseTest {
         f.call(script, "empty", space)
         assertEquals(Int.MAX_VALUE.toLong(), f.total(BirdHouseScript.FEATHER))
         assertTrue(ground(BirdHouseScript.FEATHER) > 0)
-        assertEquals(1L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(1L, f.total(CLOCKWORK))
     }
 
     @Test
     fun `a reset uses the emptied clockwork and one log`() {
         levels()
         seeded()
-        f.player.inv[0] = InvObj(BirdHouseScript.HAMMER, 1)
-        f.player.inv[1] = InvObj(BirdHouseScript.CHISEL, 1)
+        f.player.inv[0] = InvObj(HAMMER, 1)
+        f.player.inv[1] = InvObj(CHISEL, 1)
         f.player.inv[2] = InvObj(tier.logs.internalName, 1)
         f.run(script, "reset", space)
         f.run(script, "reset", space)
-        assertEquals(0L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(0L, f.total(CLOCKWORK))
         assertEquals(0L, f.total(tier.logs.internalName))
         assertEquals(tier.tier * 3 + 1, state())
     }
 
     private fun materials() {
-        f.player.inv[0] = InvObj(BirdHouseScript.HAMMER, 1)
-        f.player.inv[1] = InvObj(BirdHouseScript.CHISEL, 1)
+        f.player.inv[0] = InvObj(HAMMER, 1)
+        f.player.inv[1] = InvObj(CHISEL, 1)
         f.player.inv[2] = InvObj(tier.logs.internalName, 1)
         f.player.inv[3] = InvObj(tier.logs.internalName, 1)
-        f.player.inv[4] = InvObj(BirdHouseScript.CLOCKWORK, 1)
+        f.player.inv[4] = InvObj(CLOCKWORK, 1)
     }
 
     @Test
@@ -122,7 +147,7 @@ class BirdHouseTest {
         f.fill()
         f.run(script, "buildFromLogs", space)
         f.run(script, "buildFromLogs", space)
-        assertEquals(0L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(0L, f.total(CLOCKWORK))
         assertEquals(1L, f.total(tier.logs.internalName))
         assertEquals(0L, f.total(tier.item.internalName))
         assertEquals(tier.tier * 3 + 1, state())
@@ -136,7 +161,7 @@ class BirdHouseTest {
         f.call(script, "buildFromLogs", space)
         f.player.inv[2] = null
         f.finish()
-        assertEquals(1L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(1L, f.total(CLOCKWORK))
         assertEquals(0L, f.total(tier.item.internalName))
         assertEquals(0, state())
     }
@@ -146,7 +171,7 @@ class BirdHouseTest {
         VarPlayerIntMapSetter.set(f.player, space.transmitVarp, tier.tier * 3 + 1)
         f.run(script, "op3", space)
         f.run(script, "op3", space)
-        assertEquals(1L, f.total(BirdHouseScript.CLOCKWORK))
+        assertEquals(1L, f.total(CLOCKWORK))
         assertEquals(0, state())
     }
 
@@ -154,10 +179,10 @@ class BirdHouseTest {
     fun `a house emptied early twice in a full inventory drops one clockwork`() {
         seeded()
         f.fill()
-        f.call(script, "emptyEarly", space)
-        f.call(script, "emptyEarly", space)
-        assertEquals(1L, ground(BirdHouseScript.CLOCKWORK))
-        assertEquals(0L, f.total(BirdHouseScript.CLOCKWORK))
+        f.call(script, "dismantle", space)
+        f.call(script, "dismantle", space)
+        assertEquals(1L, ground(CLOCKWORK))
+        assertEquals(0L, f.total(CLOCKWORK))
         assertEquals(0, state())
     }
 
@@ -168,10 +193,41 @@ class BirdHouseTest {
         f.call(script, "op3", space)
         VarPlayerIntMapSetter.set(f.player, space.transmitVarp, 0)
         f.finish()
-        assertEquals(0L, f.total(BirdHouseScript.CLOCKWORK) + ground(BirdHouseScript.CLOCKWORK))
+        assertEquals(0L, f.total(CLOCKWORK) + ground(CLOCKWORK))
+    }
+
+    @Test
+    fun `one nest roll can give clues of several tiers and later rolls give none`() {
+        val clues = mapOf("obj.wc_clue_nest_easy" to 356, "obj.wc_clue_nest_hard" to 712)
+        val nests = BirdHouseScript.rollNests(tier, 99, false, clues) { 0 }
+        assertEquals(clues.keys, nests.filter { it in clues }.toSet())
+        assertEquals(1 + clues.size + 4, nests.size)
+    }
+
+    @Test
+    fun `a rabbit foot takes five empty nests out of a hundred nest rolls`() {
+        for ((size, empty) in mapOf(100 to 65, 95 to 60)) {
+            val nests =
+                (0 until size).map { roll ->
+                    BirdHouseScript.rollNests(tier, 99, size == 95, emptyMap()) { if (it == size) roll else 0 }.last()
+                }
+            assertEquals(empty, nests.count { it == BirdHouseScript.EMPTY_NEST })
+            assertEquals(32, nests.count { it == "obj.bird_nest_ring" })
+        }
     }
 
     companion object {
+        private const val CLOCKWORK = "obj.poh_clockwork_mechanism"
+        private const val HAMMER = "obj.hammer"
+        private const val CHISEL = "obj.chisel"
+        private const val BARLEY = "obj.barley_seed"
+        private const val RANARR = "obj.ranarr_seed"
+
+        private val HIGH_PRICES =
+            object : MarketPrices {
+                override fun get(type: ItemServerType): Int = 100_000
+            }
+
         @JvmStatic
         @BeforeAll
         fun cache() = HunterFixture.cache()
