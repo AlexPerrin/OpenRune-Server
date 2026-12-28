@@ -10,6 +10,7 @@ import net.rsprot.protocol.game.outgoing.social.FriendListLoaded
 import net.rsprot.protocol.game.outgoing.social.MessagePrivate
 import net.rsprot.protocol.game.outgoing.social.UpdateFriendList
 import net.rsprot.protocol.game.outgoing.social.UpdateIgnoreList
+import org.rsmod.api.net.friendchat.friendChatRankOf
 import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.game.entity.Player
 
@@ -24,7 +25,7 @@ private fun privateMessageCounterSeed(): Int {
     return (hourOfYear * 50_000) and 0xFFFFFF
 }
 
-private fun nextPrivateMessageCounter(worldId: Int): Int {
+internal fun nextPrivateMessageCounter(worldId: Int): Int {
     while (true) {
         val current = privateMessageCounter.get()
         val next = (current + 1) and 0xFFFFFF
@@ -51,10 +52,10 @@ fun Player.writeCentralSocialSnapshot(snapshot: WorldLinkFrameSpecs.CentralSocia
                     name = friend.displayName,
                     previousName = friend.previousDisplayName,
                     worldId = friend.worldId,
-                    rank = 0,
+                    rank = friendChatRankOf(friend.displayName),
                     properties = 0,
                     notes = "",
-                    worldName = "OpenRune",
+                    worldName = friend.worldName,
                     platform = OSRS_PLATFORM,
                     worldFlags = 0,
                 )
@@ -63,7 +64,7 @@ fun Player.writeCentralSocialSnapshot(snapshot: WorldLinkFrameSpecs.CentralSocia
                     added = false,
                     name = friend.displayName,
                     previousName = friend.previousDisplayName,
-                    rank = 0,
+                    rank = friendChatRankOf(friend.displayName),
                     properties = 0,
                     notes = "",
                 )
@@ -96,30 +97,36 @@ fun Player.writeCentralFriendPresence(
     push: ServerFriendPresencePayload,
     serverConfig: ServerConfig,
 ) {
+    if (push.friendWorldId <= 0) {
+        writeCentralFriendOffline(push.friendDisplayName, push.friendPreviousDisplayName)
+        return
+    }
     val friend =
-        if (push.friendWorldId > 0) {
-            UpdateFriendList.OnlineFriend(
-                added = false,
-                name = push.friendDisplayName,
-                previousName = push.friendPreviousDisplayName,
-                worldId = push.friendWorldId,
-                rank = 0,
-                properties = 0,
-                notes = "",
-                worldName = formatWorldName(push.friendWorldId, serverConfig),
-                platform = OSRS_PLATFORM,
-                worldFlags = 0,
-            )
-        } else {
-            UpdateFriendList.OfflineFriend(
-                added = false,
-                name = push.friendDisplayName,
-                previousName = push.friendPreviousDisplayName,
-                rank = 0,
-                properties = 0,
-                notes = "",
-            )
-        }
+        UpdateFriendList.OnlineFriend(
+            added = false,
+            name = push.friendDisplayName,
+            previousName = push.friendPreviousDisplayName,
+            worldId = push.friendWorldId,
+            rank = friendChatRankOf(push.friendDisplayName),
+            properties = 0,
+            notes = "",
+            worldName = formatWorldName(push.friendWorldId, serverConfig),
+            platform = OSRS_PLATFORM,
+            worldFlags = 0,
+        )
+    client.write(UpdateFriendList(listOf(friend)))
+}
+
+fun Player.writeCentralFriendOffline(name: String, previousName: String?) {
+    val friend =
+        UpdateFriendList.OfflineFriend(
+            added = false,
+            name = name,
+            previousName = previousName,
+            rank = friendChatRankOf(name),
+            properties = 0,
+            notes = "",
+        )
     client.write(UpdateFriendList(listOf(friend)))
 }
 
@@ -150,13 +157,9 @@ fun Player.writeCentralPrivateMessage(
     )
 }
 
-private fun formatWorldName(
-    worldId: Int,
-    serverConfig: ServerConfig? = null,
-): String {
+internal fun formatWorldName(worldId: Int, serverConfig: ServerConfig): String {
     val label = if (worldId > 300) worldId - 300 else worldId
-    val prefix = serverConfig?.name ?: "OpenRune"
-    return "$prefix $label"
+    return "${serverConfig.name} $label"
 }
 
 private const val OSRS_PLATFORM: Int = 8

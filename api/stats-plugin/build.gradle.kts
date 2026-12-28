@@ -11,6 +11,7 @@ kotlin {
 dependencies {
     implementation(projects.api.config)
     implementation(projects.api.generated)
+    implementation(projects.api.net)
     implementation(projects.api.player)
     implementation(projects.api.playerOutput)
     implementation(projects.api.repo)
@@ -23,6 +24,7 @@ dependencies {
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.deathPlugin)
     integrationImplementation(projects.api.hitPlugin)
+    integrationImplementation(projects.api.net)
     integrationImplementation(projects.api.serverConfig)
     integrationImplementation(projects.engine.module)
 }

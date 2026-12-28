@@ -3,6 +3,7 @@ package org.rsmod.api.net.rsprot
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelInboundHandlerAdapter
 import java.util.concurrent.TimeUnit
+import net.rsprot.protocol.ServerProtCategory
 import net.rsprot.protocol.api.NetworkService
 import net.rsprot.protocol.api.Session
 import net.rsprot.protocol.game.outgoing.info.Infos
@@ -64,6 +65,14 @@ class RspClient(private val session: Session<Player>, private val infos: Infos) 
             return
         }
         session.queue(message)
+    }
+
+    fun write(message: OutgoingGameMessage, category: ServerProtCategory) {
+        if (lingeringClose.requested) {
+            message.safeRelease()
+            return
+        }
+        session.queue(message, category)
     }
 
     override fun read(player: Player) {

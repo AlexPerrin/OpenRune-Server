@@ -13,6 +13,9 @@ import net.rsprot.protocol.game.incoming.events.EventKeyboard
 import net.rsprot.protocol.game.incoming.events.EventMouseClick
 import net.rsprot.protocol.game.incoming.events.EventMouseScroll
 import net.rsprot.protocol.game.incoming.events.EventNativeMouseClickV2
+import net.rsprot.protocol.game.incoming.friendchat.FriendChatJoinLeave
+import net.rsprot.protocol.game.incoming.friendchat.FriendChatKick
+import net.rsprot.protocol.game.incoming.friendchat.FriendChatSetRank
 import net.rsprot.protocol.game.incoming.locs.ExamineLoc
 import net.rsprot.protocol.game.incoming.locs.ExamineLocV2
 import net.rsprot.protocol.game.incoming.locs.OpLocTV2
@@ -56,6 +59,9 @@ import org.rsmod.api.net.rsprot.handlers.CloseModalHandler
 import org.rsmod.api.net.rsprot.handlers.ExamineLocHandler
 import org.rsmod.api.net.rsprot.handlers.ExamineNpcHandler
 import org.rsmod.api.net.rsprot.handlers.ExamineObjHandler
+import org.rsmod.api.net.rsprot.handlers.FriendChatJoinLeaveHandler
+import org.rsmod.api.net.rsprot.handlers.FriendChatKickHandler
+import org.rsmod.api.net.rsprot.handlers.FriendChatSetRankHandler
 import org.rsmod.api.net.rsprot.handlers.FriendListAddHandler
 import org.rsmod.api.net.rsprot.handlers.FriendListDeleteHandler
 import org.rsmod.api.net.rsprot.handlers.IdleHandler
@@ -116,6 +122,9 @@ constructor(
     private val ignoreListAdd: IgnoreListAddHandler,
     private val ignoreListDelete: IgnoreListDeleteHandler,
     private val setChatFilterSettings: SetChatFilterSettingsHandler,
+    private val friendChatJoinLeave: FriendChatJoinLeaveHandler,
+    private val friendChatKick: FriendChatKickHandler,
+    private val friendChatSetRank: FriendChatSetRankHandler,
     private val if1Button: If1ButtonHandler,
     private val if3Button: If3ButtonHandler,
     private val closeModal: CloseModalHandler,
@@ -161,6 +170,9 @@ constructor(
         builder.addListener(IgnoreListAdd::class.java, ignoreListAdd)
         builder.addListener(IgnoreListDel::class.java, ignoreListDelete)
         builder.addListener(SetChatFilterSettings::class.java, setChatFilterSettings)
+        builder.addListener(FriendChatJoinLeave::class.java, friendChatJoinLeave)
+        builder.addListener(FriendChatKick::class.java, friendChatKick)
+        builder.addListener(FriendChatSetRank::class.java, friendChatSetRank)
         builder.addListener(If1Button::class.java, if1Button)
         builder.addListener(If3Button::class.java, if3Button)
         builder.addListener(CloseModal::class.java, closeModal)
