@@ -5159,8 +5159,7 @@ wanderRange = 0
 [[npc]]
 id = "npc.tormented_demon_1"
 inherit = "npc.tormented_demon_1"
-huntMode = 6
-huntRange = 30
+respawnRate = 21
 maxRange = 30
 defaultMode = "Wander"
 [npc.params]
@@ -5184,8 +5183,7 @@ defaultMode = "Wander"
 [[npc]]
 id = "npc.tormented_demon_2"
 inherit = "npc.tormented_demon_2"
-huntMode = 6
-huntRange = 30
+respawnRate = 21
 maxRange = 30
 defaultMode = "Wander"
 [npc.params]
