@@ -264,7 +264,7 @@ constructor(
             return CentralSocialSnapshotResult.Failed("Social is not available right now.")
         }
         return when (val result = requestSocialSync(characterId)) {
-            is SocialSyncResult.Ok -> CentralSocialSnapshotResult.Ok(result.snapshot.toClientSnapshot())
+            is SocialSyncResult.Ok -> CentralSocialSnapshotResult.Ok(result.snapshot.toClientSnapshot(serverConfig))
             is SocialSyncResult.Fail ->
                 CentralSocialSnapshotResult.Failed(socialFailMessage(result.reason))
             SocialSyncResult.Unavailable ->
@@ -1135,7 +1135,9 @@ public sealed class SocialActionResult {
     public data object Unavailable : SocialActionResult()
 }
 
-private fun SocialSyncSnapshot.toClientSnapshot(): WorldLinkFrameSpecs.CentralSocialSnapshot =
+private fun SocialSyncSnapshot.toClientSnapshot(
+    serverConfig: ServerConfig
+): WorldLinkFrameSpecs.CentralSocialSnapshot =
     WorldLinkFrameSpecs.CentralSocialSnapshot(
         publicChat = publicChat,
         privateChat = privateChat,
@@ -1146,6 +1148,7 @@ private fun SocialSyncSnapshot.toClientSnapshot(): WorldLinkFrameSpecs.CentralSo
                     displayName = friend.displayName,
                     previousDisplayName = friend.previousDisplayName,
                     worldId = friend.worldId,
+                    worldName = formatWorldName(friend.worldId, serverConfig),
                 )
             },
         ignores =

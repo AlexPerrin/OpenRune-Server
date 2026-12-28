@@ -4,3 +4,15 @@ osm_hotkey_actions = 5606
 
 [gamevals.param]
 osm_hotkey_action = 1986
+
+[gamevals.varp]
+friendchat_setup = 65428
+friendchat_changes_pending = 65429
+
+[gamevals.varbit]
+friendchat_enter_option = 65393
+friendchat_talk_option = 65395
+friendchat_kick_option = 65396
+
+[gamevals.timer]
+friendchat_changes = 65525

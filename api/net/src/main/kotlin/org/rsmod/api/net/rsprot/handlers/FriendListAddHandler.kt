@@ -11,6 +11,7 @@ import org.rsmod.api.net.central.CentralSocialService
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.WorldLinkFrameSpecs
 import org.rsmod.api.net.central.writeCentralFriendOffline
+import org.rsmod.api.net.friendchat.FriendChats
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.social.writeSocialMessage
@@ -23,6 +24,7 @@ constructor(
     private val playerList: PlayerList,
     private val db: GameDbManager,
     private val social: CentralSocialService,
+    private val friendChats: FriendChats,
 ) : MessageHandler<FriendListAdd> {
     override fun handle(player: Player, message: FriendListAdd) {
         val uid = player.uid
@@ -51,10 +53,7 @@ constructor(
                     onOk = { (socialResult, friend) ->
                         when (socialResult) {
                             CentralSocialResult.Ok -> {
-                                current.mes(
-                                    "Changes will take effect on your friends channel in the next 60 seconds.",
-                                    ChatType.FriendNotification,
-                                )
+                                friendChats.changed(current)
                                 if (friend != null) {
                                     current.writeCentralFriendOffline(
                                         friend.displayName,
