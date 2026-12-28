@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.api.death)
     implementation(projects.api.utils.utilsSkills)
     implementation(projects.content.other.pets)
     implementation(projects.content.quest)
