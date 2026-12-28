@@ -35,6 +35,7 @@ constructor(
     private val mapClock: MapClock,
     private val service: NetworkService<Player>,
     private val regionReg: RegionRegistry,
+    private val worldEntities: RspWorldEntities,
     private val config: ServerConfig,
     private val openRuneCentral: OpenRuneCentralWorldLink,
     private val gameUpdate: GameUpdate,
@@ -58,6 +59,7 @@ constructor(
         onEvent<GameLifecycle.Startup> {
             centralActivityLogWriter.start()
             initService()
+            worldEntities.spawnAll()
             if (openRuneCentral.isEnabled) {
                 openRuneCentral.startInboundWatch()
             }

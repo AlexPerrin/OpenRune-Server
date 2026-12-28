@@ -55,6 +55,16 @@ public class RegionRepository @Inject constructor(private val registry: RegionRe
         return result.region
     }
 
+    public fun addWorldEntity(template: RegionTemplate): Region? {
+        val result = registry.registerWorldEntity()
+        if (!result.isSuccess()) {
+            return null
+        }
+        val region = result.region
+        registry.build(region, template.build(ZoneKey.from(region.southWest)))
+        return region
+    }
+
     public fun protect(region: Region) {
         registry.protect(region.uid)
     }

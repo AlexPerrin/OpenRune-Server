@@ -195,6 +195,10 @@ constructor(
         return validWorldEntityRegion
     }
 
+    public fun worldEntity(index: Int): Region? = worldEntityRegions[index - 1]
+
+    public fun worldEntityIndex(region: Region): Int = region.slot + 1
+
     public operator fun get(coords: CoordGrid): Region? {
         if (coords in workingAreaWorldEntity) {
             val slot = workingAreaWorldEntity.calculateSlot(coords)
