@@ -7,10 +7,11 @@ import org.rsmod.map.CoordGrid
 
 object ImplingSpawnTable {
     const val IMPLINGS = 0
+    const val PRECURSOR = 1
     const val SPOTS = 0
 
-    private fun weights(vararg entries: Pair<Int, Int>) =
-        entries.flatMap { (type, weight) -> listOf(ConstantProvider.getMapping("npc.ii_impling_type_$type"), weight) }
+    private fun weights(vararg entries: Pair<String, Int>) =
+        entries.flatMap { (type, weight) -> listOf(ConstantProvider.getMapping(type), weight) }
 
     private val GIELINOR =
         listOf(
@@ -119,18 +120,62 @@ object ImplingSpawnTable {
     fun spawnTables() =
         dbTable("dbtable.impling_spawn_tables", serverOnly = true) {
             column("implings", IMPLINGS, VarType.NPC, VarType.INT)
+            column("precursor", PRECURSOR, VarType.NPC)
 
             row("dbrow.impling_spawn_low") {
-                column(IMPLINGS, weights(1 to 20, 2 to 20, 3 to 20, 4 to 20, 5 to 10, 6 to 10))
+                column(
+                    IMPLINGS,
+                    weights(
+                        "npc.ii_impling_type_1" to 20,
+                        "npc.ii_impling_type_2" to 20,
+                        "npc.ii_impling_type_3" to 20,
+                        "npc.ii_impling_type_4" to 20,
+                        "npc.ii_impling_type_5" to 10,
+                        "npc.ii_impling_type_6" to 10,
+                    ),
+                )
+                columnRSCM(PRECURSOR, "npc.ii_common_impling_precursor")
             }
             row("dbrow.impling_spawn_mid") {
-                column(IMPLINGS, weights(3 to 10, 4 to 10, 5 to 20, 6 to 37, 7 to 20, 8 to 2, 9 to 1))
+                column(
+                    IMPLINGS,
+                    weights(
+                        "npc.ii_impling_type_3" to 10,
+                        "npc.ii_impling_type_4" to 10,
+                        "npc.ii_impling_type_5" to 20,
+                        "npc.ii_impling_type_6" to 37,
+                        "npc.ii_impling_type_7" to 20,
+                        "npc.ii_impling_type_8" to 2,
+                        "npc.ii_impling_type_9" to 1,
+                    ),
+                )
+                columnRSCM(PRECURSOR, "npc.ii_uncommon_impling_precursor")
             }
             row("dbrow.impling_spawn_high") {
-                column(IMPLINGS, weights(7 to 10, 8 to 50, 9 to 30, 10 to 10, 11 to 1))
+                column(
+                    IMPLINGS,
+                    weights(
+                        "npc.ii_impling_type_7" to 10,
+                        "npc.ii_impling_type_8" to 50,
+                        "npc.ii_impling_type_9" to 30,
+                        "npc.ii_impling_type_10" to 10,
+                        "npc.ii_impling_type_11" to 1,
+                    ),
+                )
+                columnRSCM(PRECURSOR, "npc.ii_rare_impling_precursor")
             }
             row("dbrow.impling_spawn_high_puro_puro") {
-                column(IMPLINGS, weights(7 to 150, 8 to 114, 9 to 27, 10 to 9, 11 to 1))
+                column(
+                    IMPLINGS,
+                    weights(
+                        "npc.ii_impling_type_7_maze" to 150,
+                        "npc.ii_impling_type_8_maze" to 114,
+                        "npc.ii_impling_type_9_maze" to 27,
+                        "npc.ii_impling_type_10_maze" to 9,
+                        "npc.ii_impling_type_11_maze" to 1,
+                    ),
+                )
+                columnRSCM(PRECURSOR, "npc.ii_rare_impling_precursor_maze")
             }
         }
 

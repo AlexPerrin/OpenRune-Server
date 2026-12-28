@@ -8,6 +8,7 @@ dependencies {
     testImplementation(projects.api.invStorage)
     testImplementation(projects.api.registry)
     testImplementation(libs.mockk)
+    implementation(projects.api.dropTablePlugin)
     implementation(projects.api.pluginCommons)
     implementation(projects.api.spells)
     implementation(projects.content.drops)

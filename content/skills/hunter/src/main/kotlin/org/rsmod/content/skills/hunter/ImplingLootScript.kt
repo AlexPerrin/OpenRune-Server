@@ -3,8 +3,11 @@ package org.rsmod.content.skills.hunter
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.NpcServerType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import org.rsmod.api.droptable.ClueScrollDrops
+import org.rsmod.api.droptable.ClueTier
 import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.obj.ObjRepository
@@ -13,10 +16,10 @@ import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.table.ImplingLootRow
+import org.rsmod.api.table.ImplingTypesRow
 import org.rsmod.api.table.hunter.HunterImplingRulesRow
+import org.rsmod.content.other.treasuretrails.TrailTiers
 import org.rsmod.content.quest.manager.QuestRequirements
-import org.rsmod.content.skills.hunter.HunterClues.clueReward
-import org.rsmod.game.entity.Npc
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -27,7 +30,7 @@ data class ImplingDrop(
     internal val noted: Boolean,
     internal val num: Int,
     internal val den: Int,
-    internal val clueTier: String? = null,
+    internal val clue: ClueTier? = null,
 ) {
     internal val isNothing: Boolean get() = obj == null
 
@@ -71,13 +74,39 @@ class ImplingLootScript @Inject constructor(private val objRepo: ObjRepository) 
             mes("You'll need to clear some space in your pack before looting the jar.")
             return
         }
-        val drops = rollJar(jar)
+        if (carriesBlockedClue(jar) && !confirmsWithoutClue()) return
         if (invDel(inv, jar, slot = slot).failure) return
-        if (random.of(JAR_BREAK_DEN) >= JAR_BREAK_NUM) {
-            invAdd(inv, ImplingScript.IMPLING_JAR, slot = slot)
-        }
-        give(drops)
+        give(rollJar(jar), implingOf(jar))
+        if (random.of(JAR_BREAK_DEN) >= JAR_BREAK_NUM) invAddOrDrop(objRepo, ImplingScript.IMPLING_JAR)
     }
+
+    private suspend fun ProtectedAccess.confirmsWithoutClue(): Boolean =
+        choice2(
+            "Open it. You can't get another clue of that type.",
+            true,
+            "Cancel.",
+            false,
+            title = "You're carrying a clue that this impling could have given.",
+        )
+
+    private fun ProtectedAccess.carriesBlockedClue(jar: String): Boolean {
+        val boxes = QuestRequirements.hasCompleted(player, X_MARKS_THE_SPOT)
+        val carried =
+            inv.objs.filterNotNull().mapNotNullTo(HashSet()) { obj ->
+                val type = checkNotNull(ServerCacheManager.getItem(obj.id))
+                TrailTiers.clueDifficulty(type) ?: TrailTiers.boxDifficulty(type)
+            }
+        return tables.getValue(jar).tertiary.any { drop ->
+            val difficulty = drop.clue?.difficulty
+            difficulty != null &&
+                difficulty in carried &&
+                !TrailTiers.canReceive(player, TrailTiers.tier(difficulty), boxes)
+        }
+    }
+
+    private fun implingOf(jar: String): NpcServerType =
+        ImplingTypesRow.all().firstOrNull { it.jar.internalName == jar }?.npc
+            ?: checkNotNull(ServerCacheManager.getNpc(CrystalImplingScript.NAMES.first().asRSCM(RSCMType.NPC)))
 
     internal fun ProtectedAccess.rollJar(jar: String): List<ImplingDrop> {
         val table = tables[jar] ?: return emptyList()
@@ -87,17 +116,15 @@ class ImplingLootScript @Inject constructor(private val objRepo: ObjRepository) 
 
     private var lootTrackerEventId: Int = 0
 
-    internal fun ProtectedAccess.give(drops: List<ImplingDrop>, from: Npc? = null) {
-        val eventId = from?.let { nextLootTrackerEventId() }
+    internal fun ProtectedAccess.give(drops: List<ImplingDrop>, from: NpcServerType) {
+        val eventId = nextLootTrackerEventId()
         for (drop in drops) {
             val obj = checkNotNull(drop.obj)
-            val given = drop.clueTier?.let { clueReward(it, obj) ?: continue } ?: obj
+            val given = if (drop.clue == null) obj else ClueScrollDrops.resolve(player, drop.clue) ?: continue
             val count = if (drop.max > drop.min) random.of(drop.min, drop.max) else drop.min
             val type = if (drop.noted) ocCert(given) else checkNotNull(ServerCacheManager.getItem(given.asRSCM(RSCMType.OBJ)))
             invAddOrDropType(objRepo, type, count)
-            if (from != null && eventId != null) {
-                ClientScripts.lootTrackerAddLoot(player, from.visType.id, eventId, type.id, count)
-            }
+            ClientScripts.lootTrackerAddLoot(player, from.id, eventId, type.id, count)
         }
     }
 
@@ -112,6 +139,7 @@ class ImplingLootScript @Inject constructor(private val objRepo: ObjRepository) 
         val JAR_BREAK_NUM: Int get() = RULES.jarBreakNum
         val JAR_BREAK_DEN: Int get() = RULES.jarBreakDen
         const val MONKEY_MADNESS_II = "quest_monkeymadness2"
+        const val X_MARKS_THE_SPOT = "quest_xmarksthespot"
         const val DRAGON_JAVELIN_TIPS = "obj.dragon_javelin_head"
 
         private val CLUE_NAME = Regex("clue scroll \\((\\w+)\\)")
@@ -120,7 +148,7 @@ class ImplingLootScript @Inject constructor(private val objRepo: ObjRepository) 
             val drops =
                 row.loot.groupBy({ it.t0 }) { (_, obj, min, max, noted, num, den) ->
                     val tier = CLUE_NAME.matchEntire(obj.name.lowercase())?.groupValues?.get(1)
-                    ImplingDrop(obj.internalName, min, max, noted, num, den, tier)
+                    ImplingDrop(obj.internalName, min, max, noted, num, den, tier?.let(ClueTier::parse))
                 }
             val nothing = listOfNotNull(row.nothingRate?.let { ImplingDrop.nothing(1, it) })
             return ImplingLootTable(

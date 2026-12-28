@@ -1,15 +1,19 @@
 package org.rsmod.content.skills.hunter
 
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcServerType
+import dev.openrune.types.aconverted.SpotanimType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.table.ImplingSpawnPointsRow
 import org.rsmod.api.table.ImplingSpawnTablesRow
-import org.rsmod.api.table.ImplingTypesRow
 import org.rsmod.api.table.hunter.HunterImplingRulesRow
 import org.rsmod.game.entity.Npc
 import org.rsmod.map.CoordGrid
@@ -17,81 +21,72 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 @Singleton
-class ImplingSpawns @Inject constructor(private val npcRepo: NpcRepository, private val random: GameRandom) {
-    internal class Spawn(val table: String, val coords: CoordGrid, val maze: Boolean, val due: Int)
-
-    private val pending = mutableListOf<Spawn>()
-    private val live = mutableMapOf<Npc, Spawn>()
+class ImplingSpawns
+@Inject
+constructor(
+    private val npcRepo: NpcRepository,
+    private val worldRepo: WorldRepository,
+    private val random: GameRandom,
+) : PluginScript() {
     private var tick = 0
-    private val later = mutableListOf<Pair<Int, () -> Unit>>()
 
-    private val mazeTypes: Map<Int, NpcServerType> by lazy {
-        ImplingTypesRow.all().associate { it.npc.id to it.npcPuroPuro }
+    override fun ScriptContext.startup() {
+        for (table in ImplingSpawnTablesRow.all()) onAiTimer(table.precursor) { reveal(npc, pick(table)) }
+        for (impling in GIGGLING) onAiTimer(impling) { giggle(npc) }
+        onEvent<GameLifecycle.LateCycle> { tick() }
     }
 
-    internal fun tick() {
+    private fun tick() {
         if (tick == 0) startPuroPuro()
         if (tick % CYCLE_TICKS == 0) startCycle()
-        val due = pending.filter { it.due <= tick }
-        pending.removeAll(due)
-        for (spawn in due) spawn(spawn)
-        val actions = later.filter { it.first <= tick }
-        later.removeAll(actions)
-        for ((_, action) in actions) action()
         tick++
     }
 
-    internal fun after(ticks: Int, action: () -> Unit) {
-        later += (tick + ticks) to action
-    }
-
     private fun startPuroPuro() {
-        queue(HIGH_PURO_PURO, points(PURO_PURO_HIGH), maze = true)
-        queue(MID, points(PURO_PURO_MID), maze = true)
-        queue(LOW, points(PURO_PURO_LOW), maze = true)
+        add(HIGH_PURO_PURO, points(PURO_PURO_HIGH), Int.MAX_VALUE)
+        add(MID, points(PURO_PURO_MID), Int.MAX_VALUE)
+        add(LOW, points(PURO_PURO_LOW), Int.MAX_VALUE)
     }
 
     private fun startCycle() {
-        for ((npc, spawn) in live.entries.toList()) {
-            if (spawn.maze) continue
-            live.remove(npc)
-            if (npc.isSlotAssigned) npcRepo.del(npc, Int.MAX_VALUE)
-        }
-        pending.removeAll { !it.maze }
         val spots = points(GIELINOR)
-        val n = random.of(MIN_ROLLS, MAX_ROLLS)
-        repeat(HIGH_ROLLS) { queue(HIGH, listOf(spots[random.of(spots.size)]), maze = false) }
-        repeat(n) { queue(MID, listOf(spots[random.of(spots.size)]), maze = false) }
-        repeat(n * 2) { queue(LOW, listOf(spots[random.of(spots.size)]), maze = false) }
-        queue(LOW, points(GIELINOR_LOW), maze = false)
+        val rolls = random.of(MIN_ROLLS, MAX_ROLLS)
+        add(HIGH, List(HIGH_ROLLS) { random.pick(spots) }, CYCLE_TICKS)
+        add(MID, List(rolls) { random.pick(spots) }, CYCLE_TICKS)
+        add(LOW, List(rolls * 2) { random.pick(spots) } + points(GIELINOR_LOW), CYCLE_TICKS)
     }
 
-    private fun queue(table: String, spots: List<CoordGrid>, maze: Boolean) {
-        for (coords in spots) pending += Spawn(table, coords, maze, tick + INVISIBLE_TICKS)
+    private fun add(table: String, spots: List<CoordGrid>, duration: Int) {
+        val precursor = ImplingSpawnTablesRow.getRow(table).precursor
+        for (coords in spots) {
+            val npc = Npc(precursor, coords)
+            npc.aiTimer(INVISIBLE_TICKS)
+            npcRepo.add(npc, duration)
+        }
     }
 
-    private fun spawn(spawn: Spawn) {
-        val type = pick(spawn.table)
-        val npc = Npc(if (spawn.maze) mazeTypes[type.id] ?: type else type, spawn.coords)
-        npcRepo.add(npc, Int.MAX_VALUE)
-        live[npc] = spawn
-    }
-
-    private fun pick(table: String): NpcServerType {
-        val implings = ImplingSpawnTablesRow.getRow(table).implings
-        var roll = random.of(implings.sumOf { it.t1 })
-        for ((type, weight) in implings) {
+    private fun pick(table: ImplingSpawnTablesRow): NpcServerType {
+        var roll = random.of(table.implings.sumOf { it.t1 })
+        for ((type, weight) in table.implings) {
             if (roll < weight) return type
             roll -= weight
         }
-        return implings.last().t0
+        return table.implings.last().t0
     }
 
-    internal fun caught(npc: Npc): Boolean {
-        val spawn = live.remove(npc) ?: return false
-        npcRepo.del(npc, Int.MAX_VALUE)
-        pending += Spawn(spawn.table, spawn.coords, spawn.maze, tick + INVISIBLE_TICKS)
-        return true
+    internal fun reveal(npc: Npc, impling: NpcServerType) {
+        npc.aiTimer(0)
+        npc.transmog(impling, Int.MAX_VALUE)
+        worldRepo.spotanimMap(SpotanimType(SMOKE_PUFF.asRSCM(RSCMType.SPOTANIM)), npc.coords, SMOKE_HEIGHT)
+        worldRepo.soundArea(npc, SMOKE_SYNTH, radius = SPAWN_SOUND_RADIUS)
+        worldRepo.soundArea(npc, GIGGLE_SYNTH, radius = SPAWN_SOUND_RADIUS)
+    }
+
+    private fun giggle(npc: Npc) {
+        npc.aiTimer(random.of(MIN_GIGGLE_TICKS, MAX_GIGGLE_TICKS))
+        npc.say("Tee hee!")
+        npc.anim(GIGGLE_SEQ)
+        worldRepo.soundArea(npc, GIGGLE_SYNTH, radius = GIGGLE_SOUND_RADIUS)
     }
 
     private fun points(row: String): List<CoordGrid> = ImplingSpawnPointsRow.getRow(row).spots
@@ -113,11 +108,23 @@ class ImplingSpawns @Inject constructor(private val npcRepo: NpcRepository, priv
         const val PURO_PURO_HIGH = "dbrow.impling_points_puro_puro_high"
         const val PURO_PURO_MID = "dbrow.impling_points_puro_puro_mid"
         const val PURO_PURO_LOW = "dbrow.impling_points_puro_puro_low"
-    }
-}
 
-class ImplingSpawnScript @Inject constructor(private val spawns: ImplingSpawns) : PluginScript() {
-    override fun ScriptContext.startup() {
-        onEvent<GameLifecycle.LateCycle> { spawns.tick() }
+        const val SMOKE_PUFF = "spotanim.ii_smokepuff_spotanim"
+        const val SMOKE_HEIGHT = 124
+        const val SMOKE_SYNTH = "synth.smokepuff2"
+        const val SPAWN_SOUND_RADIUS = 20
+        const val GIGGLE_SEQ = "seq.ii_impling_noise"
+        const val GIGGLE_SYNTH = "synth.ii_impling_spawn"
+        const val GIGGLE_SOUND_RADIUS = 3
+        const val MIN_GIGGLE_TICKS = 80
+        const val MAX_GIGGLE_TICKS = 109
+        val GIGGLING =
+            listOf(
+                "npc.ii_impling_type_1_maze",
+                "npc.ii_impling_type_2_maze",
+                "npc.ii_impling_type_3_maze",
+                "npc.ii_impling_type_5_maze",
+                "npc.ii_impling_type_6_maze",
+            )
     }
 }

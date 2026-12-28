@@ -16,6 +16,7 @@ import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.queue.WorldQueueList
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
@@ -23,11 +24,14 @@ class ImplingCatchTest {
     private val registry = ObjRegistry(ZoneUpdateMap())
     private val f = HunterFixture()
     private val script =
-        ImplingScript(mockk(relaxed = true), ImplingLootScript(ObjRepository(MapClock(100), registry)), mockk(relaxed = true))
+        ImplingScript(mockk(relaxed = true), ImplingLootScript(ObjRepository(MapClock(100), registry)), WorldQueueList())
+    private var caught = false
     private val npc =
         mockk<Npc>(relaxed = true) {
             every { isSlotAssigned } returns true
             every { isVisible } returns true
+            every { isNotDelayed } answers { !caught }
+            every { delay(any()) } answers { caught = true }
         }
     private val always: ProtectedAccess.(String?) -> Boolean = { true }
 

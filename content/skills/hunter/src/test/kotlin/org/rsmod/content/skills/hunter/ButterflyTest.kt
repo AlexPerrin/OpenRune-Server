@@ -11,12 +11,13 @@ import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.table.hunter.HunterButterfliesRow
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.queue.WorldQueueList
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
 class ButterflyTest {
     private val f = HunterFixture()
-    private val script = ButterflyScript(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+    private val script = ButterflyScript(mockk(relaxed = true), mockk(relaxed = true), WorldQueueList(), mockk(relaxed = true), mockk(relaxed = true))
     private val row by lazy { HunterButterfliesRow.all().first { it.mixMeats.isNotEmpty() && it.level <= 89 } }
     private val jar by lazy { row.jar.internalName }
     private val meat by lazy { row.mixMeats.first().internalName }
@@ -36,6 +37,7 @@ class ButterflyTest {
             mockk<Npc>(relaxed = true) {
                 every { isSlotAssigned } returns true
                 every { isVisible } returns true
+                every { isNotDelayed } returns true
             }
         f.player.inv[0] = InvObj(ButterflyScript.BUTTERFLY_JAR, 1)
         f.fill()

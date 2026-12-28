@@ -32,6 +32,7 @@ import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -41,7 +42,7 @@ class ButterflyScript
 constructor(
     private val npcRepo: NpcRepository,
     private val playerRepo: PlayerRepository,
-    private val spawns: ImplingSpawns,
+    private val worldQueues: WorldQueueList,
     private val areas: AreaChecker,
     internal val rumours: HunterRumours,
 ) : PluginScript() {
@@ -57,6 +58,9 @@ constructor(
             onOpHeld1(row.mixes[0]) { drink(row, row.mixes[0].internalName, row.mixes[1].internalName) }
             onOpHeld1(row.mixes[1]) { drink(row, row.mixes[1].internalName, null) }
         }
+        for (meat in rows.flatMap { it.mixMeats }.distinctBy { it.id }) {
+            onOpHeldU(meat) { mes("You need to combine this with a filled butterfly jar using a pestle and mortar.") }
+        }
     }
 
     internal fun ProtectedAccess.catch(npc: Npc, row: HunterButterfliesRow) {
@@ -69,9 +73,9 @@ constructor(
         }
         anim(CATCH_SEQ)
         if (!rollCatch(row)) return
-        caught += npc
-        spawns.after(REMOVE_TICKS) {
-            caught -= npc
+        npc.delay(REMOVE_TICKS + 1)
+        worldQueues.add(REMOVE_TICKS) {
+            if (!npc.isSlotAssigned) return@add
             if (npc.respawns) npcRepo.despawn(npc, RESPAWN_TICKS) else npcRepo.del(npc, Int.MAX_VALUE)
         }
         statAdvance(HUNTER, row.xp.toDouble())
@@ -104,10 +108,10 @@ constructor(
                 MAGIC_NET -> row.magicLow to row.magicHigh
                 else -> row.bareLow to row.bareHigh
             }
-        return random.of(256) < HunterOutfit.applyTo(catchChance256(low, high, stat(HUNTER)), player)
+        return random.of(256) < GuildHunterOutfit.applyTo(catchChance256(low, high, stat(HUNTER)), player)
     }
 
-    internal suspend fun ProtectedAccess.release(row: HunterButterfliesRow) {
+    internal fun ProtectedAccess.release(row: HunterButterfliesRow) {
         if (invReplace(inv, row.jar.internalName, 1, BUTTERFLY_JAR).failure) return
         anim(RELEASE_SEQ)
         player.applyEffect(row)
@@ -187,9 +191,7 @@ constructor(
         UpdateRun.energy(player, restored)
     }
 
-    private val caught = HashSet<Npc>()
-
-    private fun Npc.isCatchable(): Boolean = isSlotAssigned && isVisible && this !in caught
+    private fun Npc.isCatchable(): Boolean = isSlotAssigned && isVisible && isNotDelayed
 
     private fun ProtectedAccess.wieldedNet(): String? {
         val held = player.righthand ?: return null

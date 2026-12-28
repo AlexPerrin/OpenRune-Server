@@ -32,7 +32,7 @@ object HunterButterfliesTable {
     const val EFFECT_RESTORE = 2
 
     private data class Row(
-        val key: String,
+        val row: String,
         val npc: String,
         val creature: String,
         val jar: String,
@@ -46,7 +46,7 @@ object HunterButterfliesTable {
         val percent: Int,
         val hitpoints: Int,
         val name: String,
-        val mix: String,
+        val mixes: List<String>,
         val mixConstant: Int,
     )
 
@@ -69,13 +69,13 @@ object HunterButterfliesTable {
 
     private val ROWS =
         listOf(
-            Row("ruby_harvest", "npc.butterfly_ruby", "npc.butterfly_ruby", "obj.butterfly_jar_ruby", "butterfly", 15, 24, BUTTERFLY, EFFECT_BOOST, "stat.attack", 4, 15, 0, "ruby harvest", "ruby", 4),
-            Row("sapphire_glacialis", "npc.butterfly_glacialis", "npc.butterfly_glacialis", "obj.butterfly_jar_glacialis", "butterfly", 25, 34, BUTTERFLY, EFFECT_BOOST, "stat.defence", 4, 15, 0, "sapphire glacialis", "glacialis", 4),
-            Row("snowy_knight", "npc.butterfly_snowy", "npc.butterfly_snowy", "obj.butterfly_jar_snowy", "butterfly", 35, 44, BUTTERFLY, EFFECT_HEAL, "stat.hitpoints", 15, 0, 0, "snowy knight", "snowy", 8),
-            Row("black_warlock", "npc.butterfly_warlock", "npc.butterfly_warlock", "obj.butterfly_jar_warlock", "butterfly", 45, 54, BUTTERFLY, EFFECT_BOOST, "stat.strength", 4, 15, 0, "black warlock", "warlock", 4),
-            Row("sunlight_moth", "npc.moth_sunlight", "npc.moth_sunlight", "obj.butterfly_jar_sunmoth", "moth", 65, 74, SUNLIGHT, EFFECT_RESTORE, "stat.hitpoints", 6, 20, 8, "sunlight moth", "sunmoth", 6),
-            Row("moonlight_moth", "npc.moth_moonlight", "npc.moth_moonlight", "obj.butterfly_jar_moonmoth", "moth", 75, 84, MOONLIGHT, EFFECT_HEAL, "stat.prayer", 22, 0, 0, "moonlight moth", "moonmoth", 22),
-            Row("moonlight_moth_low_wander", "npc.moth_moonlight_low_wander", "npc.moth_moonlight", "obj.butterfly_jar_moonmoth", "moth", 75, 84, MOONLIGHT, EFFECT_HEAL, "stat.prayer", 22, 0, 0, "moonlight moth", "moonmoth", 22),
+            Row("dbrow.hunter_butterfly_ruby_harvest", "npc.butterfly_ruby", "npc.butterfly_ruby", "obj.butterfly_jar_ruby", "butterfly", 15, 24, BUTTERFLY, EFFECT_BOOST, "stat.attack", 4, 15, 0, "ruby harvest", listOf("obj.hunter_mix_ruby_2dose", "obj.hunter_mix_ruby_1dose"), 4),
+            Row("dbrow.hunter_butterfly_sapphire_glacialis", "npc.butterfly_glacialis", "npc.butterfly_glacialis", "obj.butterfly_jar_glacialis", "butterfly", 25, 34, BUTTERFLY, EFFECT_BOOST, "stat.defence", 4, 15, 0, "sapphire glacialis", listOf("obj.hunter_mix_glacialis_2dose", "obj.hunter_mix_glacialis_1dose"), 4),
+            Row("dbrow.hunter_butterfly_snowy_knight", "npc.butterfly_snowy", "npc.butterfly_snowy", "obj.butterfly_jar_snowy", "butterfly", 35, 44, BUTTERFLY, EFFECT_HEAL, "stat.hitpoints", 15, 0, 0, "snowy knight", listOf("obj.hunter_mix_snowy_2dose", "obj.hunter_mix_snowy_1dose"), 8),
+            Row("dbrow.hunter_butterfly_black_warlock", "npc.butterfly_warlock", "npc.butterfly_warlock", "obj.butterfly_jar_warlock", "butterfly", 45, 54, BUTTERFLY, EFFECT_BOOST, "stat.strength", 4, 15, 0, "black warlock", listOf("obj.hunter_mix_warlock_2dose", "obj.hunter_mix_warlock_1dose"), 4),
+            Row("dbrow.hunter_butterfly_sunlight_moth", "npc.moth_sunlight", "npc.moth_sunlight", "obj.butterfly_jar_sunmoth", "moth", 65, 74, SUNLIGHT, EFFECT_RESTORE, "stat.hitpoints", 6, 20, 8, "sunlight moth", listOf("obj.hunter_mix_sunmoth_2dose", "obj.hunter_mix_sunmoth_1dose"), 6),
+            Row("dbrow.hunter_butterfly_moonlight_moth", "npc.moth_moonlight", "npc.moth_moonlight", "obj.butterfly_jar_moonmoth", "moth", 75, 84, MOONLIGHT, EFFECT_HEAL, "stat.prayer", 22, 0, 0, "moonlight moth", listOf("obj.hunter_mix_moonmoth_2dose", "obj.hunter_mix_moonmoth_1dose"), 22),
+            Row("dbrow.hunter_butterfly_moonlight_moth_low_wander", "npc.moth_moonlight_low_wander", "npc.moth_moonlight", "obj.butterfly_jar_moonmoth", "moth", 75, 84, MOONLIGHT, EFFECT_HEAL, "stat.prayer", 22, 0, 0, "moonlight moth", listOf("obj.hunter_mix_moonmoth_2dose", "obj.hunter_mix_moonmoth_1dose"), 22),
         )
 
     fun hunterButterflies() =
@@ -103,7 +103,7 @@ object HunterButterfliesTable {
             column("mix_effect_constant", MIX_EFFECT_CONSTANT, VarType.INT)
 
             for (r in ROWS) {
-                row("dbrow.hunter_butterfly_${r.key}") {
+                row(r.row) {
                     columnRSCM(NPC, r.npc)
                     columnRSCM(CREATURE, r.creature)
                     columnRSCM(JAR, r.jar)
@@ -122,7 +122,7 @@ object HunterButterfliesTable {
                     column(EFFECT_PERCENT, r.percent)
                     column(HITPOINTS_HEAL, r.hitpoints)
                     column(NAME, r.name)
-                    column(MIXES, listOf("2dose", "1dose").map { ConstantProvider.getMapping("obj.hunter_mix_${r.mix}_$it") })
+                    column(MIXES, r.mixes.map { ConstantProvider.getMapping(it) })
                     column(MIX_MEATS, MIX_MEAT_OBJS.map { ConstantProvider.getMapping(it) })
                     column(MIX_EFFECT_CONSTANT, r.mixConstant)
                 }

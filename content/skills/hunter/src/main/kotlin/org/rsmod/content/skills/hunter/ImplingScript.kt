@@ -13,6 +13,7 @@ import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.table.ImplingTypesRow
 import org.rsmod.api.table.hunter.HunterImplingRulesRow
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -23,7 +24,7 @@ class ImplingScript
 constructor(
     private val npcRepo: NpcRepository,
     private val loot: ImplingLootScript,
-    private val spawns: ImplingSpawns,
+    private val worldQueues: WorldQueueList,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         for (impling in ImplingTypesRow.all()) {
@@ -60,9 +61,10 @@ constructor(
             mes("You need a Hunter level of at least $required to catch this impling$barehanded.")
             return
         }
+        val type = npc.visType
         repeat(MAX_ATTEMPTS) { attempt ->
             delay(if (attempt == 0) 1 else ATTEMPT_TICKS)
-            if (!npc.isCatchable() || !canCatch(jarRequired)) return
+            if (!npc.isCatchable() || npc.visType != type || !canCatch(jarRequired)) return
             faceEntitySquare(npc)
             anim(catchSeq(net))
             if (!roll(net)) return@repeat
@@ -75,15 +77,12 @@ constructor(
                 mes("You manage to catch the impling and acquire some loot.", ChatType.Spam)
             }
             npc.anim(CAUGHT_SEQ)
-            if (!jarred) with(loot) { give(rollJar(jar), npc) }
+            if (!jarred) with(loot) { give(rollJar(jar), type) }
             soundSynth(CAUGHT_SYNTH)
             statAdvance(HUNTER, xp.toDouble())
             npc.hideAllOps()
-            caught += npc
-            spawns.after(CAUGHT_TICKS) {
-                caught -= npc
-                onCaught()
-            }
+            npc.delay(CAUGHT_TICKS + 1)
+            worldQueues.add(CAUGHT_TICKS) { if (npc.isSlotAssigned) onCaught() }
             return
         }
     }
@@ -101,9 +100,7 @@ constructor(
         return true
     }
 
-    private val caught = HashSet<Npc>()
-
-    private fun Npc.isCatchable(): Boolean = isSlotAssigned && isVisible && this !in caught
+    private fun Npc.isCatchable(): Boolean = isSlotAssigned && isVisible && isNotDelayed
 
     private fun catchSeq(net: String?): String =
         when (net) {
@@ -118,12 +115,13 @@ constructor(
     }
 
     private fun removeCaught(npc: Npc, impling: ImplingTypesRow) {
-        npc.showAllOps()
-        if (spawns.caught(npc)) return
-        if (npc.respawns) {
-            npcRepo.despawn(npc, impling.respawnTicks)
-        } else {
-            npcRepo.del(npc, Int.MAX_VALUE)
+        when {
+            npc.transmog != null -> {
+                npc.aiTimer(ImplingSpawns.INVISIBLE_TICKS)
+                npcRepo.despawn(npc, PRECURSOR_RESPAWN_TICKS)
+            }
+            npc.respawns -> npcRepo.despawn(npc, impling.respawnTicks)
+            else -> npcRepo.del(npc, Int.MAX_VALUE)
         }
     }
 
@@ -143,6 +141,7 @@ constructor(
         val BAREHANDED_EXTRA_LEVELS: Int get() = RULES.barehandedExtraLevels
         const val ATTEMPT_TICKS = 2
         const val CAUGHT_TICKS = 2
+        const val PRECURSOR_RESPAWN_TICKS = 1
         val MAX_ATTEMPTS: Int get() = RULES.maxAttempts
 
         fun inPuroPuro(coords: CoordGrid): Boolean = coords.x in 2560..2623 && coords.z in 4288..4351

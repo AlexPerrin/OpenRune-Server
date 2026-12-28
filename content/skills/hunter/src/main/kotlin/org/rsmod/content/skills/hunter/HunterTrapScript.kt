@@ -156,13 +156,27 @@ constructor(
         anim(LAY_SEQ)
         soundSynth(SynthType(kind.laySynth))
         delay(LAY_TICKS)
-        if (traps.containsKey(tile) || !objRepo.del(laid, Int.MAX_VALUE)) return
+        if (traps.containsKey(tile) || !takeLaid(kind, laid)) return
         anim(LAY_SEQ)
         val loc = placeLoc(tile, kind.setLoc)
         val trap = Trap(player.uid, kind, tile, loc, TrapState.Set, null, clock.cycle, smoked = salted)
         traps[tile] = trap
         player.overlay(trap, SET_COLOUR)
         player.softTimer(TIMER, 1)
+    }
+
+    private fun ProtectedAccess.takeLaid(kind: TrapKind, laid: Obj): Boolean {
+        val dropped = objRepo.findAll(laid.coords).toList()
+        val stack =
+            dropped.firstOrNull { it === laid }
+                ?: dropped.firstOrNull {
+                    kind.itemType.isStackable && it.type == laid.type && it.isVisibleTo(player) && it.isOriginalOwner(player)
+                }
+                ?: return false
+        val left = stack.count - 1
+        if (!objRepo.del(stack, Int.MAX_VALUE)) return false
+        if (left > 0) objRepo.add(kind.item, stack.coords, OBJ_DURATION, player, left, OBJ_DURATION)
+        return true
     }
 
     private suspend fun ProtectedAccess.dismantle(coords: CoordGrid) {
