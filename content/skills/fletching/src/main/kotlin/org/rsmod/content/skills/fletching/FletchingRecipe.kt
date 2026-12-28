@@ -3,6 +3,7 @@ package org.rsmod.content.skills.fletching
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.StatType
 import org.rsmod.api.table.Tuple2
+import org.rsmod.api.utils.format.addArticle
 import org.rsmod.content.skills.Material
 import org.rsmod.game.inv.Inventory
 
@@ -80,6 +81,15 @@ data class FletchingRecipe(
     fun repeatTicks(made: Int, fletchingKnife: Boolean): Int {
         val after = knifeAfter
         return if (fletchingKnife && after != null && made >= after) ticks - 1 else ticks
+    }
+
+    fun productName(): String {
+        val name = output.name.removeSuffix(" (u)").lowercase()
+        return when {
+            outputAmount == 1 -> name.addArticle()
+            name.endsWith("s") || name.endsWith("kindling") -> name
+            else -> "${name}s"
+        }
     }
 
     val toolOptions: Set<String>
