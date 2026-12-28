@@ -13,6 +13,8 @@ clan_permission_categories = 3825
 [gamevals.param]
 clan_permission_name = 1251
 clan_permission_minrank = 1253
+clan_permission_parent = 1254
+clan_permission_not_rank = 1255
 clan_permission_allownobody = 1292
 
 [gamevals.struct]

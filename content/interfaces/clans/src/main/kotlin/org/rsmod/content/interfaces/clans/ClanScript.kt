@@ -38,7 +38,6 @@ private const val ASSIGN_RANKS = "struct.clan_permission_assign_ranks"
 private const val EDIT_RANK_TITLES = "struct.clan_permission_edit_titles"
 private const val EXPEL_MEMBERS = "struct.clan_permission_expel"
 private const val ICONS = "struct.clan_permission_icons"
-private const val NOBODY = 128
 private const val HOME_WORLD_SETTING = 6
 private const val INTERESTS_SETTING = 10
 private const val OUTFIT_SETTING = 11
@@ -114,7 +113,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
 
         onIfModalButton("component.clans_permissions:exit") { openInfo() }
         onIfModalButton("component.clans_permissions:list_contents") {
-            permissionAt(it.comsub)?.let { permission -> editPermission(permission) }
+            clanPermissions().getOrNull(it.comsub)?.let { permission -> editPermission(permission) }
         }
 
         onIfModalButton("component.clans_ranktitles:cancel") { openInfo() }
@@ -330,36 +329,17 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
     private fun ProtectedAccess.openPermissions() {
         clan() ?: return
         ifOpenMainModal("interface.clans_permissions", -1, -2)
-        ifSetEvents("component.clans_permissions:list_contents", 0..PERMISSION_SLOTS, IfEvent.Op1)
+        ifSetEvents("component.clans_permissions:list_contents", clanPermissions().indices, IfEvent.Op1)
         ifSetEvents("component.clans_permissions:exit", -1..-1, IfEvent.Op1)
-    }
-
-    private fun permissionAt(slot: Int): Int? {
-        if (slot == 0) {
-            return PERMISSION_ACCESS.struct()
-        }
-        var index = 1
-        for (category in cacheEnum("enum.clan_permission_categories").values) {
-            val structs = cacheEnum(category as Int)
-            val last = structs.size - 1
-            for ((key, struct) in structs) {
-                if (key < 0 || key >= last) {
-                    continue
-                }
-                if (index == slot) {
-                    return struct as Int
-                }
-                index++
-            }
-        }
-        return null
     }
 
     private suspend fun ProtectedAccess.editPermission(permission: Int) {
         val clan = clan() ?: return
         val setting = PERMISSION_SETTINGS[permission] ?: return
         val rank = clan.rankOf(player)
-        if (rank < clan.permission(PERMISSION_ACCESS) || !rank.canEdit(clan.permissionRank(permission))) {
+        val current = clan.permissionRank(permission)
+        val editable = setting == GUESTS_LISTEN_KEY || current == NOBODY || rank >= current
+        if (rank < clan.permission(PERMISSION_ACCESS) || !editable) {
             mes("You do not have permission to change this setting.")
             return
         }
@@ -367,18 +347,15 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
             toggleGuestsListen()
             return
         }
-        val struct = ServerCacheManager.getStruct(permission)
-        val params = struct?.params.orEmpty()
-        val name = params["param.clan_permission_name".asRSCM(RSCMType.PARAM)] as? String ?: ""
-        val min = params["param.clan_permission_minrank".asRSCM(RSCMType.PARAM)] as? Int ?: ClanRank.GUEST
-        val allowNobody = params["param.clan_permission_allownobody".asRSCM(RSCMType.PARAM)] == 1
-        val current = clan.permissionRank(permission)
+        val name = permissionParam(permission, "param.clan_permission_name") as? String ?: ""
+        val min = clan.permissionFloor(permission)
+        val allowNobody = allowsNobody(permission)
         val onInfo = player.ui.containsModal("interface.clans_info")
         val target = if (onInfo) "component.clans_info:popup" else "component.clans_permissions:popup"
         val title = name.replace("<br>", " ").replace(Regex("<[^>]*>"), "")
         val chosen = rankPopup(target, title, current, min, rank, allowNobody) ?: return
         val valid = chosen in clanRanks() && chosen in min..rank || allowNobody && chosen == NOBODY
-        if (!valid || chosen == current) {
+        if (!valid || chosen == clan.storedPermissionRank(setting)) {
             return
         }
         delay(1)
@@ -609,8 +586,6 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
 
     private fun Clan.permission(permission: String): Int = permissionRank(permission.struct())
 
-    private fun Int.canEdit(current: Int): Boolean = this == ClanRank.OWNER || this >= current
-
     private fun Player.totalLevel(): Int =
         ServerCacheManager.getStats().values.sumOf {
             val stat = dev.openrune.rscm.RSCM.getReverseMapping(RSCMType.STAT, it.id)
@@ -626,7 +601,6 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         const val GUESTS_LISTEN_KEY = -3
         const val WIPE_OP = 10
         const val MAX_MEMBERS = 500
-        const val PERMISSION_SLOTS = 50
         const val INTEREST_BITS = 16
 
         fun editingVarbit(rank: Int): String = "varbit.clan_editing_ranktitle_%03d".format(rank)
@@ -635,6 +609,7 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
 
 private const val TALK_RANK_KEY = -1
 private const val KICK_RANK_KEY = -2
+private const val NOBODY = 128
 
 private val PERMISSION_SETTINGS: Map<Int, Int> by lazy {
     cacheEnum("enum.clan_permission_settings").mapValues { it.value as Int }
@@ -642,12 +617,49 @@ private val PERMISSION_SETTINGS: Map<Int, Int> by lazy {
 
 internal fun String.struct(): Int = asRSCM(RSCMType.STRUCT)
 
-internal fun Clan.permissionRank(permission: Int): Int {
-    val setting = PERMISSION_SETTINGS[permission] ?: return ClanRank.OWNER
-    return when (setting) {
+internal fun clanPermissions(): List<Int> =
+    listOf(PERMISSION_ACCESS.struct()) +
+        cacheEnum("enum.clan_permission_categories").values.flatMap { category ->
+            cacheEnum(category as Int).filter { (key, struct) -> key >= 0 && struct != -1 }.values.map { it as Int }
+        }
+
+internal fun rankPermissions(): List<Int> =
+    clanPermissions().filter { permissionParam(it, "param.clan_permission_not_rank") != 1 }
+
+private fun permissionParam(permission: Int, param: String): Any? =
+    ServerCacheManager.getStruct(permission)?.params?.get(param.asRSCM(RSCMType.PARAM))
+
+private fun minRank(permission: Int): Int = permissionParam(permission, "param.clan_permission_minrank") as? Int ?: 0
+
+private fun allowsNobody(permission: Int): Boolean =
+    permissionParam(permission, "param.clan_permission_allownobody") == 1
+
+private fun Clan.storedPermissionRank(setting: Int?): Int? =
+    when (setting) {
+        null -> null
         TALK_RANK_KEY -> talkRank()
         KICK_RANK_KEY -> kickRank()
-        else -> intSettings[setting]?.minus(2) ?: ClanRank.OWNER
+        else -> intSettings[setting]?.minus(2)
+    }
+
+private fun Clan.permissionFloor(permission: Int): Int {
+    val parent = permissionParam(permission, "param.clan_permission_parent") as? Int
+    val min = minRank(permission)
+    return if (parent == null || parent == -1) min else maxOf(min, permissionRank(parent))
+}
+
+internal fun Clan.permissionRank(permission: Int): Int {
+    val stored = storedPermissionRank(PERMISSION_SETTINGS[permission])
+    val nobody = allowsNobody(permission)
+    val valid =
+        stored != null &&
+            stored in clanRanks() &&
+            stored >= minOf(0, minRank(permission)) &&
+            (stored <= ClanRank.OWNER || stored == NOBODY && nobody)
+    return when {
+        valid -> maxOf(stored, permissionFloor(permission))
+        nobody -> NOBODY
+        else -> ClanRank.OWNER
     }
 }
 
