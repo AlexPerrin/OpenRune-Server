@@ -115,7 +115,7 @@ constructor(
         return random.of(256) < GuildHunterOutfit.applyTo(catchChance256(low, high, stat(HUNTER)), player)
     }
 
-    internal fun ProtectedAccess.letGo(row: HunterButterfliesRow) {
+    internal fun ProtectedAccess.release(row: HunterButterfliesRow) {
         if (invReplace(inv, row.jar.internalName, 1, BUTTERFLY_JAR).failure) return
         anim(RELEASE_SEQ)
         player.applyEffect(row)
