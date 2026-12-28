@@ -1,8 +1,8 @@
 package org.rsmod.content.interfaces.prayer.tab.util
 
-import dev.openrune.types.varp.isType
 import org.rsmod.api.config.constants
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.startHealthRegenTimer
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.content.interfaces.prayer.tab.Prayer
 import org.rsmod.game.entity.Player
@@ -16,7 +16,7 @@ internal fun ProtectedAccess.enablePrayerStatRegen(prayer: Prayer) {
         }
 
         prayer.enabled == "varbit.prayer_rapidheal" -> {
-            softTimer("timer.health_regen", constants.health_regen_interval / 2)
+            player.startHealthRegenTimer(constants.health_regen_interval / 2)
         }
 
         prayer.enabled == "varbit.prayer_preserve" -> {
@@ -33,7 +33,7 @@ internal fun ProtectedAccess.disablePrayerStatRegen(prayer: Prayer) {
         }
 
         prayer.enabled == "varbit.prayer_rapidheal" -> {
-            softTimer("timer.health_regen", constants.health_regen_interval)
+            player.startHealthRegenTimer()
         }
 
         prayer.enabled == "varbit.prayer_preserve" -> {

@@ -10,6 +10,7 @@ import org.rsmod.api.enums.ItemsEnums.zarosian_items
 import org.rsmod.api.player.bonus.WornBonuses
 import org.rsmod.api.player.output.UpdateRun
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.restoreSpecialEnergy
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onOpLoc1
@@ -71,7 +72,7 @@ constructor(private val specials: NexSpecials, private val bonuses: WornBonuses)
         statRestore("stat.hitpoints")
         player.runEnergy = constants.run_max_energy
         UpdateRun.energy(player, constants.run_max_energy)
-        vars["varp.sa_energy"] = MAX_SPECIAL_ENERGY
+        player.restoreSpecialEnergy(constants.sa_max_energy)
         spam("Your affinity to the Empty Lord energizes you further.")
     }
 
@@ -90,7 +91,6 @@ private const val ALTAR_DELAY_TICKS = "varp.godwars_altar_delay_ticks"
 private const val ALTAR_TIMER = "timer.godwars_altar_delay"
 private const val ALTAR_DELAY_MINUTES = 10
 private const val TICKS_PER_MINUTE = 100
-private const val MAX_SPECIAL_ENERGY = 1000
 
 private val SALAMANDERS =
     listOf(
