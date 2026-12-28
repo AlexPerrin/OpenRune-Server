@@ -78,12 +78,12 @@ constructor(
     private val areas: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val rumours: HunterRumours,
     private val pets: PetRewards,
     private val limits: HunterTrapLimits,
     private val places: HunterTrapPlaces,
     private val playerRepo: PlayerRepository,
     private val npcList: NpcList,
-    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, Trap>()
     private val kinds: List<TrapKind> by lazy { loadKinds() }

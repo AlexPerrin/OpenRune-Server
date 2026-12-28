@@ -214,13 +214,10 @@ constructor(
         clear(trap)
         invAddOrDrop(objRepo, loot)
         statAdvance(HUNTER, trap.def.xp)
-        if (trap.def.npc == TECU) {
-            mes("The salamander that pops out of the net doesn't look to be fully grown.", ChatType.Spam)
-            mes("You dismantle the trap.", ChatType.Spam)
-        } else {
-            mes("You dismantle the trap.", ChatType.Spam)
-            mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
-        }
+        val young = trap.def.npc == TECU
+        if (young) mes("The salamander that pops out of the net doesn't look to be fully grown.", ChatType.Spam)
+        mes("You dismantle the trap.", ChatType.Spam)
+        if (!young) mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
         rumours.onCatch(player, trap.def.npc)
         return true
     }

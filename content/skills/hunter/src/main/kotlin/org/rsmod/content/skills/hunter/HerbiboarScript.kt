@@ -33,8 +33,8 @@ constructor(
     private val objRepo: ObjRepository,
     private val npcRepo: NpcRepository,
     private val random: GameRandom,
-    private val pets: PetRewards,
     private val rumours: HunterRumours,
+    private val pets: PetRewards,
 ) : PluginScript() {
     private val legs: List<Leg> by lazy { loadLegs() }
     private val trails: List<String> by lazy { legs.map { it.trail }.distinct() }
@@ -158,10 +158,10 @@ constructor(
         burrowing?.spotanim(ESCAPE_SPOTANIM)
         soundSynth(ESCAPE_SYNTH)
         val harvested = vars[HARVESTED] + 1
-        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
         mes("You harvest herbs from the herbiboar, whereupon it escapes.")
         mes("Your herbiboar harvest count is: <col=ff0000>$harvested</col>.")
         giveHerbs()
+        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
         rumours.onCatch(player, HERBIBOAR)
         if (random.of(HERBI_RATE) == 0) pets.give(player, HERBI)
         longQueueAccelerate(BURROWED_QUEUE, ESCAPE_TICKS)

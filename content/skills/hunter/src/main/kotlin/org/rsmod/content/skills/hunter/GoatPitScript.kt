@@ -48,11 +48,11 @@ constructor(
     private val npcRepo: NpcRepository,
     private val routes: RouteFactory,
     private val collision: CollisionFlagMap,
+    private val rumours: HunterRumours,
     private val pets: PetRewards,
     private val spells: MagicSpellRegistry,
     private val runes: MagicRuneManager,
     private val worldRepo: WorldRepository,
-    private val rumours: HunterRumours,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpLoc1(PIT) { pitOp() }
