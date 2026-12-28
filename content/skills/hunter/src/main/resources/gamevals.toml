@@ -78,7 +78,7 @@ hunter_deadfalls = 65534
 hunter_pitfalls = 65532
 hunter_crab_traps = 65529
 hunter_monkey_traps = 65528
-hunter_stymphikes = -1
+hunter_stymphikes = 65521
 
 [gamevals.enum]
 hunter_trap_limits = 65442
@@ -109,7 +109,7 @@ hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
 hunter_guild_top_floor = 32754
 vampyrium_stymphikes = 32756
-kruks_dungeon_laboratory = -1
+kruks_dungeon_laboratory = 32693
 
 [gamevals.inv]
 hunter_fur_pouch = 65534
@@ -119,4 +119,4 @@ hunter_meat_pouch = 65533
 goat_lure_telegrab = 65522
 
 [gamevals.queue]
-hunter_crab_trap_rebait = -1
+hunter_crab_trap_rebait = 65508
