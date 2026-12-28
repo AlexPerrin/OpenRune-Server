@@ -16,6 +16,7 @@ import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.ui.ifCloseSub
+import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.ui.ifSetHide
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
@@ -66,6 +67,10 @@ class ClanScript @Inject constructor(private val clans: Clans, private val event
         onPlayerSoftTimer("timer.clan_info_refresh") { player.refreshInfo() }
 
         onIfOpen("interface.clans_sidepanel") {
+            if (clans.isFounding(player)) {
+                player.ifOpenOverlay("interface.clans_creation_sidepanel", "component.side_channels:contents", eventBus)
+                return@onIfOpen
+            }
             for (button in listOf("chat", "info", "refresh")) {
                 player.ifSetEvents("component.clans_sidepanel:$button", -1..-1, IfEvent.Op1)
             }

@@ -53,11 +53,7 @@ constructor(
                     onOk = { (socialResult, friend) ->
                         when (socialResult) {
                             CentralSocialResult.Ok -> {
-                                friendChats.socialChanged(current, notify = false)
-                                current.mes(
-                                    "Changes will take effect on your friends channel in the next 60 seconds.",
-                                    ChatType.FriendNotification,
-                                )
+                                friendChats.changed(current)
                                 if (friend != null) {
                                     current.writeCentralFriendOffline(
                                         friend.displayName,

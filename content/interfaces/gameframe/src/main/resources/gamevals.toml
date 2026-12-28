@@ -1,3 +1,6 @@
+[gamevals.enum]
+toplevel_stone_ops=64440
+
 [gamevals.varp]
 friendchat_setup = 65430
 friendchat_changes_pending = 65429
@@ -9,6 +12,3 @@ friendchat_kick_option = 65397
 
 [gamevals.timer]
 friendchat_changes = 65525
-
-[gamevals.enum]
-toplevel_stone_ops=64440

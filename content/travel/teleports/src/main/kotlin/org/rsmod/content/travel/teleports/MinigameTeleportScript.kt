@@ -9,6 +9,7 @@ import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.clearMapFlag
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfOpen
@@ -16,14 +17,17 @@ import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.table.MinigameTeleportRow
 import org.rsmod.api.utils.time.epochMinute
+import org.rsmod.events.EventBus
+import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * The Grouping minigame teleport.
+ * The channels side tab and the Grouping minigame teleport.
  *
- * Picking a minigame is client-side (`grouping_viewchannel` stores it in a varc), and the client then rebuilds the
+ * Each channels tab opens its panel into `side_channels:contents`. In Grouping, picking a minigame
+ * is client-side (`grouping_viewchannel` stores it in a varc), and the client then rebuilds the
  * Teleport button as `grouping:teleport` with the minigame's id as its subcomponent, so the click
  * carries the id of the `minigame_teleport` row. Landing tiles are the `minigame` rows of
  * `teleport_destination`, matched by name.
@@ -33,6 +37,7 @@ class MinigameTeleportScript
 constructor(
     private val teleportValidator: PlayerTeleportValidator,
     private val areaChecker: AreaChecker,
+    private val eventBus: EventBus,
 ) : PluginScript() {
     private val landings: Map<Int, TeleportDestination> by lazy {
         val byName = TeleportNetworks.of(NETWORK).associateBy { it.name }
@@ -42,9 +47,11 @@ constructor(
     }
 
     override fun ScriptContext.startup() {
-        onIfOpen("interface.grouping") {
-            player.ifSetEvents(TELEPORT_BUTTON, 0..MAX_GAME_ID, IfEvent.Op1)
-            player.ifSetEvents("component.grouping:dropdown_contents", 0..MAX_GAME_ID, IfEvent.Op1)
+        onIfOpen("interface.side_channels") {
+            TAB_PANELS.getOrNull(player.vars[SELECTED_TAB])?.let { player.openPanel(it) }
+        }
+        for ((tab, panel) in TAB_PANELS.withIndex()) {
+            onIfOverlayButton("component.side_channels:tab_$tab") { openTab(tab, panel) }
         }
         onIfOverlayButton(TELEPORT_BUTTON) { teleport(it.comsub) }
         for (spell in SPELLS) {
@@ -72,6 +79,19 @@ constructor(
         val rows = ServerCacheManager.getEnum(LIST_ROWS)?.values ?: return -1
         val row = (rows[tile - 1] as? Number)?.toInt() ?: return -1
         return MinigameTeleportRow.getRow(row).id
+    }
+
+    private fun ProtectedAccess.openTab(tab: Int, panel: String) {
+        vars[SELECTED_TAB] = tab
+        player.openPanel(panel)
+    }
+
+    private fun Player.openPanel(panel: String) {
+        ifOpenOverlay(panel, CONTENTS, eventBus)
+        if (panel == GROUPING) {
+            ifSetEvents(TELEPORT_BUTTON, 0..MAX_GAME_ID, IfEvent.Op1)
+            ifSetEvents("component.grouping:dropdown_contents", 0..MAX_GAME_ID, IfEvent.Op1)
+        }
     }
 
     /**
@@ -162,6 +182,9 @@ constructor(
 
     private companion object {
         private const val NETWORK = "minigame"
+        private const val SELECTED_TAB = "varbit.side_channels_tab_selected"
+        private const val CONTENTS = "component.side_channels:contents"
+        private const val GROUPING = "interface.grouping"
         private const val TELEPORT_BUTTON = "component.grouping:teleport"
         private const val MAX_GAME_ID = 40
         private const val LIST = "interface.minigames"
@@ -172,6 +195,15 @@ constructor(
             listOf("standard", "ancient", "lunar", "arceuus").map {
                 "component.magic_spellbook:teleport_minigame_$it"
             }
+
+        /** Chat-channel, Your Clan, View another clan, Grouping: `enum_3839` order. */
+        private val TAB_PANELS =
+            listOf(
+                "interface.chatchannel_current",
+                "interface.clans_sidepanel",
+                "interface.clans_guest_sidepanel",
+                GROUPING,
+            )
 
         private const val QUEUE = "queue.minigame_teleport"
         private const val TIMER = "varp.slug2_regionuid"

@@ -55,7 +55,7 @@ fun Player.writeCentralSocialSnapshot(snapshot: WorldLinkFrameSpecs.CentralSocia
                     rank = friendChatRankOf(friend.displayName),
                     properties = 0,
                     notes = "",
-                    worldName = "OpenRune",
+                    worldName = friend.worldName,
                     platform = OSRS_PLATFORM,
                     worldFlags = 0,
                 )
@@ -157,13 +157,9 @@ fun Player.writeCentralPrivateMessage(
     )
 }
 
-internal fun formatWorldName(
-    worldId: Int,
-    serverConfig: ServerConfig? = null,
-): String {
+internal fun formatWorldName(worldId: Int, serverConfig: ServerConfig): String {
     val label = if (worldId > 300) worldId - 300 else worldId
-    val prefix = serverConfig?.name ?: "OpenRune"
-    return "$prefix $label"
+    return "${serverConfig.name} $label"
 }
 
 private const val OSRS_PLATFORM: Int = 8

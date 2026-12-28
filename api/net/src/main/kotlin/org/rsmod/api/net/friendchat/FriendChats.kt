@@ -74,6 +74,7 @@ private const val MAX_RANKED = 400
 private const val MAX_RANKED_FREE = 200
 private const val MAX_BANS = 400
 private const val MAX_BANS_FREE = 100
+private const val ON_LOGOUT_VARBIT = "varbit.chatchannel_on_logout"
 private const val BLOCKED_VARBIT = "varbit.chatchannel_blocked"
 private const val BLOCKED_BELOW_TOTAL_LEVEL = 150
 
@@ -137,12 +138,17 @@ constructor(
 
     public fun login(player: Player) {
         updateBlocked(player)
+        VarPlayerIntMapSetter.set(player, ON_LOGOUT_VARBIT, 0)
+        val rejoin = joined[player]?.ownerName ?: player.attr[FRIEND_CHAT_LAST]
+        player.attr.remove(FRIEND_CHAT_LAST)
+        leave(player, explicit = false)
+        rejoin?.let {
+            player.runClientScript(JOIN_CHAT_LOGIN_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), it)
+        }
         player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
         channels[nameKey(player.chatName)]?.let { channel ->
             loadSocial(player.characterId, channel) { update(channel, ChannelSettings.of(player)) }
         }
-        val last = player.attr[FRIEND_CHAT_LAST] ?: return
-        player.runClientScript(JOIN_CHAT_LOGIN_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), last)
     }
 
     public fun logout(player: Player) {
@@ -150,10 +156,11 @@ constructor(
         if (player.vars[CHANGES_PENDING_VARP] == 1) {
             applyChanges(player)
         }
-        if (player in joined) {
-            VarPlayerIntMapSetter.set(player, "varbit.chatchannel_on_logout", 1)
-            leave(player, explicit = false)
+        joined[player]?.let { channel ->
+            VarPlayerIntMapSetter.set(player, ON_LOGOUT_VARBIT, 1)
+            player.attr[FRIEND_CHAT_LAST] = channel.ownerName
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
+            leave(player, explicit = false, category = GameServerProtCategory.HIGH_PRIORITY_PROT)
         }
     }
 
@@ -165,14 +172,17 @@ constructor(
         leave(player, explicit = false)
     }
 
-    public fun leave(player: Player, explicit: Boolean) {
+    private fun leave(
+        player: Player,
+        explicit: Boolean,
+        category: GameServerProtCategory = GameServerProtCategory.LOW_PRIORITY_PROT,
+    ) {
         val channel = joined.remove(player) ?: return
         channel.members.remove(player)
         if (explicit) {
-            player.attr.remove(FRIEND_CHAT_LAST)
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
         }
-        player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
+        player.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate), category)
         if (channel.members.isEmpty()) {
             channels.remove(channel.ownerKey)
             return
@@ -212,10 +222,8 @@ constructor(
         if (channel.bans.size < if (channel.ownerMembers) MAX_BANS else MAX_BANS_FREE) {
             channel.bans[nameKey(target.chatName)] = mapClock.cycle + KICK_BAN_CYCLES
         }
-        target.attr.remove(FRIEND_CHAT_LAST)
         val notice = MessageGame(ChatType.FriendsChatNotification.id, "You have been kicked from the channel.")
-        (target.client as? RspClient)?.write(notice, GameServerProtCategory.LOW_PRIORITY_PROT)
-            ?: target.client.write(notice)
+        target.write(notice, GameServerProtCategory.LOW_PRIORITY_PROT)
         leave(target, explicit = false)
     }
 
@@ -241,22 +249,19 @@ constructor(
         socialChanged(owner)
     }
 
-    public fun socialChanged(owner: Player, notify: Boolean = true) {
+    public fun socialChanged(owner: Player) {
         if (owner.attr[FRIEND_CHAT_NAME] != null) {
-            changed(owner, notify)
+            changed(owner)
         }
     }
 
-    public fun changed(owner: Player, notify: Boolean = true) {
+    public fun changed(owner: Player) {
         channels[nameKey(owner.chatName)]?.let { loadSocial(owner.characterId, it) }
         if (owner.vars[CHANGES_PENDING_VARP] == 1) {
             return
         }
         VarPlayerIntMapSetter.set(owner, CHANGES_PENDING_VARP, 1)
         owner.softTimer(FRIEND_CHAT_CHANGES_TIMER, CHANGES_DELAY_CYCLES)
-        if (!notify) {
-            return
-        }
         owner.mes(
             "Changes will take effect on your friends channel in the next 60 seconds.",
             ChatType.FriendNotification,
@@ -428,7 +433,6 @@ constructor(
         }
         channel.members += player
         joined[player] = channel
-        player.attr[FRIEND_CHAT_LAST] = channel.ownerName
         channel.sendFull(player)
         channel.members.filter { it !== player }.forEach { channel.sendUserTo(it, player) }
         player.mes("Now talking in chat-channel ${channel.name}", ChatType.FriendsChatNotification)
@@ -501,6 +505,13 @@ constructor(
             names("character_friends", "friend_character_id"),
             names("character_ignores", "ignored_character_id"),
         )
+    }
+
+    private fun Player.write(
+        message: net.rsprot.protocol.message.OutgoingGameMessage,
+        category: GameServerProtCategory,
+    ) {
+        (client as? RspClient)?.write(message, category) ?: client.write(message)
     }
 
     private fun Channel.removeIfEmpty() {
