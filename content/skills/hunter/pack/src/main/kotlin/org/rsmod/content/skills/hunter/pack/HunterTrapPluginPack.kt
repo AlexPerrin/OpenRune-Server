@@ -26,5 +26,6 @@ class HunterTrapPluginPack : PluginPack() {
             HunterActivityTables.crystalImpling(),
             HunterActivityTables.butterflyRules(),
             HunterActivityTables.implingRules(),
+            HunterActivityTables.herbiboar(),
         )
 }
