@@ -12,6 +12,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.api.table.QuestRow
+import org.rsmod.api.utils.format.addArticle
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.Material
 import org.rsmod.content.skills.SkillMultiConfig
@@ -32,12 +33,6 @@ fun ScriptContext.registerFletchingQueue(xpMods: XpModifiers) {
     onPlayerQueueWithArgs<FletchingTask>(FLETCH_QUEUE) { processFletchTick(it.args, xpMods) }
 }
 
-/**
- * Silent requirement check used to build the candidate list for the make-X menu.
- * [meetsRequirements] below shows a message box on failure, which is only appropriate for the
- * single recipe the player actually chose - running it over every candidate here would fire a
- * blocking dialog for each recipe the player doesn't yet qualify for.
- */
 private fun ProtectedAccess.hasRequirements(recipe: FletchingRecipe): Boolean =
     hasStatReqs(recipe) && hasSlayerUnlock(recipe) && hasReachedQuest(recipe)
 
@@ -71,7 +66,12 @@ private suspend fun ProtectedAccess.meetsStatReqs(recipe: FletchingRecipe): Bool
         val level = req.t1
         if (levelFor(recipe, stat) < level) {
             val name = stat.displayName.ifEmpty { stat.internalName.removePrefix("stat.") }
-            mesbox("You need a $name level of $level.")
+            val skill = name.replaceFirstChar(Char::uppercase).addArticle()
+            doubleobjbox(
+                recipe.inputs.first().internal,
+                recipe.output.internalName,
+                "You need $skill level of at least $level to make ${recipe.productName()}.",
+            )
             return false
         }
     }
@@ -136,11 +136,6 @@ suspend fun ProtectedAccess.startFletching(
     weakQueue(FLETCH_QUEUE, recipe.firstTicks.coerceAtLeast(1), FletchingTask(recipe, capped, 0))
 }
 
-/**
- * Opens the standard make-X menu for whichever recipes the player can currently make, and starts
- * the chosen one. Every fletching flow funnels through here; a recipe with no `menu` column crafts
- * straight away instead, which is how darts, bolts and the one-off assemblies behave in game.
- */
 suspend fun ProtectedAccess.openFletchMenu(
     recipes: List<FletchingRecipe>,
     xpMods: XpModifiers,
@@ -152,8 +147,9 @@ suspend fun ProtectedAccess.openFletchMenu(
     val held = recipes.map { it.withHeldFeather(inv, preferredFeather) }
     val affordable =
         held
-            .filter { hasRequirements(it) && it.craftsAvailable(inv, spoolSupply()) > 0 }
-            .sortedWith(compareBy({ it.menuSlot }, { it.fletchingLevel() }))
+            .filter { hasSlayerUnlock(it) && hasReachedQuest(it) }
+            .filter { it.craftsAvailable(inv, spoolSupply()) > 0 }
+            .sortedWith(compareBy({ it.menu }, { it.menuSlot }, { it.fletchingLevel() }))
     val candidates = affordable.filter { it.hasTool(inv) }
     if (candidates.isEmpty()) {
         // Nothing can be offered, but the player still clicked two things that go together. Run
@@ -171,7 +167,7 @@ suspend fun ProtectedAccess.openFletchMenu(
     }
 
     val single = candidates.singleOrNull()
-    if (single != null && single.menu == null) {
+    if (single != null && (single.menu == null || !hasStatReqs(single))) {
         startFletching(single, 1, xpMods)
         return
     }
