@@ -7,8 +7,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.game.MapClock
-import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocEntity
@@ -28,12 +29,13 @@ class MonkeyTrapTest {
             f.random,
             MapClock(100),
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
     private val traps: HashMap<CoordGrid, MonkeyTrapScript.MonkeyTrap> by lazy { f.field(script, "traps") }
     private val boulder = LocInfo(0, CoordGrid(3223, 3222, 0), LocEntity(0))
 
     private fun place() =
-        MonkeyTrapScript.MonkeyTrap(f.player, boulder, 1, 1).also {
+        MonkeyTrapScript.MonkeyTrap(f.player.uid, boulder, 100, 1, 1).also {
             it.state = MonkeyTrapScript.State.Full
             traps[boulder.coords] = it
         }
@@ -73,7 +75,9 @@ class MonkeyTrapTest {
         val bound = BoundLocInfo(boulder.coords, boulder.entity, boulder.layer, 1, 1, 0)
         f.player.statMap.setBaseLevel("stat.hunter", 99)
         f.player.statMap.setCurrentLevel("stat.hunter", 99)
-        f.field<HashSet<Player>>(script, "mounted").add(f.player)
+        f.field<HashSet<PlayerUid>>(script, "mounted").add(f.player.uid)
+        f.player.worn[3] = InvObj(MonkeyTrapScript.GREEGREE, 1)
+        VarPlayerIntMapSetter.set(f.player, MonkeyTrapScript.MM2_PROGRESS, MonkeyTrapScript.MM2_COMPLETE)
         f.player.inv[0] = InvObj(MonkeyTrapScript.BANANA, 1)
         f.call(script, "set", bound)
         f.player.inv[0] = null

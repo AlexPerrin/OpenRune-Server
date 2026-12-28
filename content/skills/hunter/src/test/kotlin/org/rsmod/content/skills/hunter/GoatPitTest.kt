@@ -24,7 +24,6 @@ class GoatPitTest {
             mockk(relaxed = true),
             mockk(relaxed = true),
             mockk(relaxed = true),
-            mockk(relaxed = true),
         )
 
     private fun goats(count: Int) {
@@ -32,6 +31,9 @@ class GoatPitTest {
         f.player.statMap.setCurrentLevel("stat.hunter", 99)
         VarPlayerIntMapSetter.set(f.player, GoatPitScript.IN_PIT, count)
     }
+
+    private fun quest() =
+        VarPlayerIntMapSetter.set(f.player, GoatPitScript.SHEEP_HERDER_PROGRESS, GoatPitScript.SHEEP_HERDER_COMPLETE)
 
     private fun loot() = f.total(GoatPitScript.HORN) + f.total(GoatPitScript.FUR)
 
@@ -64,7 +66,22 @@ class GoatPitTest {
     }
 
     @Test
+    fun `a pit lined twice takes one set of spikes, and none once they are gone`() {
+        goats(0)
+        quest()
+        f.player.inv[0] = InvObj(GoatPitScript.SPIKES, 1)
+        f.call(script, "line")
+        f.player.inv[0] = null
+        f.finish()
+        assertEquals(GoatPitScript.EMPTY, f.player.vars[GoatPitScript.STATE])
+        repeat(2) { f.player.inv[it] = InvObj(GoatPitScript.SPIKES, 1) }
+        repeat(2) { f.run(script, "line") }
+        assertEquals(1L, f.total(GoatPitScript.SPIKES))
+    }
+
+    @Test
     fun `spikes are taken only into free slots and every take adds up`() {
+        quest()
         f.fill()
         f.run(script, "takeSpikes", 5)
         assertEquals(0L, f.total(GoatPitScript.SPIKES))
@@ -75,6 +92,7 @@ class GoatPitTest {
 
     @Test
     fun `a cattleprod is taken once, never onto a full inventory or a worn one`() {
+        quest()
         f.fill()
         f.run(script, "takeProd")
         assertEquals(0L, f.total(GoatPitScript.PROD))

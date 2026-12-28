@@ -14,6 +14,7 @@ import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.route.RouteFactory
 import org.rsmod.api.route.walkTo
+import org.rsmod.api.script.onAreaExit
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
@@ -25,7 +26,10 @@ import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocEntity
 import org.rsmod.game.loc.LocInfo
@@ -46,10 +50,11 @@ constructor(
     private val collision: CollisionFlagMap,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val npcList: NpcList,
     private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, MonkeyTrap>()
-    private val mounted = HashSet<Player>()
+    private val mounted = HashSet<PlayerUid>()
     private val regrowing = ArrayList<Regrowth>()
 
     override fun ScriptContext.startup() {
@@ -59,10 +64,11 @@ constructor(
         onOpLoc1(SET) { own(it.loc.coords)?.let { trap -> dismantle(trap) } }
         onOpLoc2(SET) { own(it.loc.coords)?.let { mes("This monkey trap hasn't caught anything yet.") } }
         for (full in FULL) onOpLoc1(full) { own(it.loc.coords)?.let { trap -> check(trap) } }
+        onAreaExit(LABORATORY) { dismount() }
         onPlayerSoftTimer(TIMER) { player.tick() }
         onPlayerLogout {
-            mounted.remove(player)
-            traps.values.filter { it.owner == player }.forEach { clear(it) }
+            mounted.remove(player.uid)
+            traps.values.filter { it.owner == player.uid }.forEach { clear(it) }
         }
     }
 
@@ -72,17 +78,17 @@ constructor(
             return
         }
         transmog(PLAYER_GORILLA)
-        mounted += player
+        mounted += player.uid
     }
 
     private fun ProtectedAccess.dismount() {
-        if (!mounted.remove(player)) return
+        if (!mounted.remove(player.uid)) return
         resetTransmog()
     }
 
     private fun ProtectedAccess.own(coords: CoordGrid): MonkeyTrap? {
         val trap = traps[coords] ?: return null
-        if (trap.owner != player) {
+        if (trap.owner != player.uid) {
             mes("This isn't your trap.")
             return null
         }
@@ -92,15 +98,19 @@ constructor(
     private suspend fun ProtectedAccess.set(bound: BoundLocInfo) {
         val boulder = LocInfo(bound.layer, bound.coords, bound.entity)
         if (traps.containsKey(boulder.coords)) return
-        if (statBase(HUNTER) < LEVEL || !QuestRequirements.hasCompleted(player, MM2)) {
+        if (!QuestRequirements.hasReached(player, MM2, MM2_PROGRESS, MM2_COMPLETE)) {
+            mes("You need to have completed Monkey Madness II to set a trap for the monkeys.")
+            return
+        }
+        if (statBase(HUNTER) < LEVEL) {
             mes("You need a Hunter level of $LEVEL to set a trap for the monkeys.")
             return
         }
-        if (player !in mounted) {
+        if (GREEGREE !in player.worn || player.uid !in mounted) {
             mes("You'll need to be riding one of the gorillas to set this trap.")
             return
         }
-        if (traps.values.any { it.owner == player }) {
+        if (traps.values.any { it.owner == player.uid }) {
             mes("You can only have one monkey trap set up at a time.")
             return
         }
@@ -108,9 +118,10 @@ constructor(
             mes("You need a banana to bait the monkey trap.")
             return
         }
-        val trap = MonkeyTrap(player, boulder, bound.adjustedWidth, bound.adjustedLength)
+        val trap = MonkeyTrap(player.uid, boulder, clock.cycle, bound.adjustedWidth, bound.adjustedLength)
         traps[boulder.coords] = trap
         replace(trap, SETTING)
+        player.softTimer(TIMER, 1)
         anim(SET_SEQ)
         delay(SET_TICKS)
         if (traps[boulder.coords] !== trap || invDel(inv, BANANA).failure) {
@@ -121,14 +132,15 @@ constructor(
         mes("You set up the monkey trap.", ChatType.Spam)
         trap.state = State.Set
         trap.stateCycle = clock.cycle
-        player.softTimer(TIMER, 1)
     }
 
     private suspend fun ProtectedAccess.dismantle(trap: MonkeyTrap) {
         if (trap.state != State.Set) return
+        hold(trap)
         replace(trap, UNSETTING)
         anim(DISMANTLE_SEQ)
         delay(SET_TICKS)
+        if (traps[trap.boulder.coords] !== trap) return
         clear(trap)
         mes("You dismantle the trap.", ChatType.Spam)
     }
@@ -140,10 +152,16 @@ constructor(
             mes("You don't have enough inventory space.")
             return
         }
+        hold(trap)
         replace(trap, if (trap.mirrored) CHECKING[1] else CHECKING[0])
         anim(CHECK_SEQ)
         delay(SET_TICKS)
-        if (traps[trap.boulder.coords] !== trap || invAdd(inv, tail).failure) return
+        if (traps[trap.boulder.coords] !== trap) return
+        if (invAdd(inv, tail).failure) {
+            mes("You don't have enough inventory space.")
+            settle(trap, State.Full, if (trap.mirrored) FULL[1] else FULL[0])
+            return
+        }
         clear(trap)
         statAdvance(HUNTER, XP)
         rumours.onCatch(player, MONKEY)
@@ -155,25 +173,32 @@ constructor(
         }
     }
 
+    private fun hold(trap: MonkeyTrap) {
+        trap.state = State.Held
+        trap.stateCycle = clock.cycle
+        trap.lure = null
+    }
+
+    private fun settle(trap: MonkeyTrap, state: State, loc: String) {
+        replace(trap, loc)
+        trap.state = state
+        trap.stateCycle = clock.cycle
+    }
+
     private fun Player.tick() {
         val now = clock.cycle
         for (growth in regrowing.toList()) {
             if (now < growth.next) continue
-            val npc = growth.npc
-            if (!npc.isSlotAssigned) {
-                regrowing.remove(growth)
-                continue
-            }
+            val npc = growth.npc.resolve(npcList)
             growth.stage++
-            if (growth.stage >= SANS_TAIL.size) {
-                npc.resetTransmog()
+            if (npc?.transmog == null || growth.stage >= SANS_TAIL.size) {
                 regrowing.remove(growth)
             } else {
-                npc.transmog(npcType(SANS_TAIL[growth.stage]), Int.MAX_VALUE)
+                shedTail(npc, growth.stage)
                 growth.next = now + REGROW_TICKS
             }
         }
-        val own = traps.values.filter { it.owner == this }
+        val own = traps.values.filter { it.owner == uid }
         if (own.isEmpty() && regrowing.isEmpty()) {
             clearSoftTimer(TIMER)
             return
@@ -181,7 +206,7 @@ constructor(
         for (trap in own) {
             val age = now - trap.stateCycle
             when (trap.state) {
-                State.Setting -> {}
+                State.Setting, State.Held -> if (age > COLLAPSE_TICKS) clear(trap)
                 State.Set -> {
                     val lure = trap.lure
                     when {
@@ -193,11 +218,7 @@ constructor(
                         age >= ATTEMPT_START -> lure(trap)
                     }
                 }
-                State.Trapping -> if (age >= SETTLE_TICKS) {
-                    replace(trap, if (trap.mirrored) FULL[1] else FULL[0])
-                    trap.state = State.Full
-                    trap.stateCycle = now
-                }
+                State.Trapping -> if (age >= SETTLE_TICKS) settle(trap, State.Full, if (trap.mirrored) FULL[1] else FULL[0])
                 State.Failing -> if (age >= SETTLE_TICKS) clear(trap)
                 State.Full -> if (age >= COLLAPSE_TICKS) clear(trap)
             }
@@ -206,20 +227,21 @@ constructor(
 
     private fun lure(trap: MonkeyTrap) {
         val center = trap.boulder.coords
+        val monkey = MONKEY.asRSCM(RSCMType.NPC)
         val npc =
             npcRepo
                 .findAll(ZoneKey.from(center), zoneRadius = 1)
-                .filter { it.type.internalName == MONKEY_NAME && it.transmog == null && it.isSlotAssigned && it.isVisible }
-                .filter { distance(it.coords, center) <= LURE_RANGE && traps.values.none { t -> t.lure?.npc === it } }
+                .filter { it.id == monkey && it.transmog == null && it.isSlotAssigned && it.isVisible }
+                .filter { distance(it.coords, center) <= LURE_RANGE && traps.values.none { t -> t.lure?.npc == it.uid } }
                 .minByOrNull { distance(it.coords, center) } ?: return
         val side = sideTiles(trap).filter { !collision.isWalkBlocked(it) }.minByOrNull { distance(it, npc.coords) } ?: return
-        trap.lure = Lure(npc, side, clock.cycle)
+        trap.lure = Lure(npc.uid, side, clock.cycle)
         npc.walkTo(routes, side)
     }
 
     private fun Player.approach(trap: MonkeyTrap, lure: Lure, now: Int) {
-        val npc = lure.npc
-        if (!npc.isSlotAssigned) {
+        val npc = lure.npc.resolve(npcList)
+        if (npc == null || !npc.isVisible) {
             trap.lure = null
             return
         }
@@ -235,15 +257,15 @@ constructor(
         }
         if (now - lure.ready < 1) return
         trap.lure = null
-        val chance = HunterOutfit.applyTo(catchChance256(LOW, HIGH, statBase(HUNTER)), this)
+        val chance = GuildHunterOutfit.applyTo(catchChance256(LOW, HIGH, statBase(HUNTER)), this)
         trap.stateCycle = now
         if (random.of(256) < chance) {
             trap.mirrored = if (trap.width >= trap.length) lure.side.z < trap.boulder.coords.z else lure.side.x < trap.boulder.coords.x
             replace(trap, if (trap.mirrored) TRAPPING[1] else TRAPPING[0])
             trap.state = State.Trapping
             npc.anim(EAT_AND_PANIC_SEQ)
-            npc.transmog(npcType(SANS_TAIL[0]), Int.MAX_VALUE)
-            regrowing += Regrowth(npc, now + REGROW_TICKS)
+            shedTail(npc, 0)
+            regrowing += Regrowth(npc.uid, now + REGROW_TICKS)
         } else {
             replace(trap, FAILING)
             trap.state = State.Failing
@@ -258,6 +280,10 @@ constructor(
         } else {
             (0 until trap.length).flatMap { listOf(c.translate(trap.width, it), c.translate(-1, it)) }
         }
+    }
+
+    private fun shedTail(npc: Npc, stage: Int) {
+        npc.transmog(npcType(SANS_TAIL[stage]), REGROW_TICKS * (SANS_TAIL.size - stage))
     }
 
     private fun npcType(name: String) = ServerCacheManager.getNpc(name.asRSCM(RSCMType.NPC))!!
@@ -276,22 +302,28 @@ constructor(
     internal enum class State {
         Setting,
         Set,
+        Held,
         Trapping,
         Full,
         Failing,
     }
 
-    internal class Lure(val npc: Npc, val side: CoordGrid, val started: Int) {
+    internal class Lure(val npc: NpcUid, val side: CoordGrid, val started: Int) {
         var ready: Int = 0
     }
 
-    internal class Regrowth(val npc: Npc, var next: Int) {
+    internal class Regrowth(val npc: NpcUid, var next: Int) {
         var stage: Int = 0
     }
 
-    internal class MonkeyTrap(val owner: Player, val boulder: LocInfo, val width: Int, val length: Int) {
+    internal class MonkeyTrap(
+        val owner: PlayerUid,
+        val boulder: LocInfo,
+        var stateCycle: Int,
+        val width: Int,
+        val length: Int,
+    ) {
         var state: State = State.Setting
-        var stateCycle: Int = 0
         var lure: Lure? = null
         var mirrored: Boolean = false
     }
@@ -301,13 +333,15 @@ constructor(
         const val HUNTER = "stat.hunter"
         const val TIMER = "timer.hunter_monkey_traps"
         const val MM2 = "quest_monkeymadness2"
+        const val MM2_PROGRESS = "varbit.mm2_progress"
+        const val MM2_COMPLETE = 195
+        const val LABORATORY = "area.kruks_dungeon_laboratory"
         const val GORILLA = "npc.mm2_tortured_gorilla_small"
         const val PLAYER_GORILLA = "npc.mm2_player_gorilla"
         const val DISMOUNT = "loc.mm2_lab_dismount"
         const val GREEGREE = "obj.mm2_kruk_greegree"
         const val BANANA = "obj.banana"
         const val MONKEY = "npc.hunting_monkey"
-        const val MONKEY_NAME = "hunting_monkey"
         val SANS_TAIL = listOf("npc.hunting_monkey_sans_tail_1", "npc.hunting_monkey_sans_tail_2", "npc.hunting_monkey_sans_tail_3")
         const val UNSET = "loc.hunting_monkeytrap_unset"
         const val SETTING = "loc.hunting_monkeytrap_setting"

@@ -171,13 +171,14 @@ object HunterActivityTables {
                 column(
                     2,
                     listOf(
-                            "obj.nails_bronze",
-                            "obj.nails_iron",
-                            "obj.nails",
-                            "obj.nails_black",
-                            "obj.nails_mithril",
-                            "obj.nails_adamant",
+                            "obj.nails_dragon",
                             "obj.nails_rune",
+                            "obj.nails_adamant",
+                            "obj.nails_mithril",
+                            "obj.nails_black",
+                            "obj.nails",
+                            "obj.nails_iron",
+                            "obj.nails_bronze",
                         )
                         .map { ConstantProvider.getMapping(it) },
                 )

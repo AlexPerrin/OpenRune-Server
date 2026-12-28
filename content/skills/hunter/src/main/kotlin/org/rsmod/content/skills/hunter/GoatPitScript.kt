@@ -18,7 +18,6 @@ import org.rsmod.api.player.righthand
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.worn.HeldEquipResult
 import org.rsmod.api.repo.npc.NpcRepository
-import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.route.RouteFactory
 import org.rsmod.api.route.walkTo
@@ -35,6 +34,7 @@ import org.rsmod.api.table.hunter.HunterGoatPitRow
 import org.rsmod.content.other.pets.PetRewards
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.hunter.HunterPouch.Companion.pouchHunted
+import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.map.collision.isWalkBlocked
 import org.rsmod.map.CoordGrid
@@ -46,7 +46,6 @@ class GoatPitScript
 @Inject
 constructor(
     private val npcRepo: NpcRepository,
-    private val objRepo: ObjRepository,
     private val routes: RouteFactory,
     private val collision: CollisionFlagMap,
     private val rumours: HunterRumours,
@@ -56,7 +55,7 @@ constructor(
     private val worldRepo: WorldRepository,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
-        onOpLoc1(PIT) { pitOp(it.loc.coords) }
+        onOpLoc1(PIT) { pitOp() }
         onOpLoc2(PIT) { inspect() }
         onOpNpc1(GOAT) { prod(it.npc) }
         onOpLoc1(SPIKES_SUPPLY) { takeSpikes(1) }
@@ -118,7 +117,7 @@ constructor(
             quiz,
             "Hrm... ye are an outsider... but ye do have a look about ye. Tell me, d'y'ave experience herdin' goats?",
         )
-        if (!QuestRequirements.hasCompleted(player, SHEEP_HERDER)) {
+        if (!QuestRequirements.hasReached(player, SHEEP_HERDER, SHEEP_HERDER_PROGRESS, SHEEP_HERDER_COMPLETE)) {
             chatPlayer(confused, "Uh... no?")
             chatNpc(
                 sad,
@@ -181,7 +180,7 @@ constructor(
     }
 
     private fun ProtectedAccess.questDone(): Boolean {
-        if (QuestRequirements.hasCompleted(player, SHEEP_HERDER)) return true
+        if (QuestRequirements.hasReached(player, SHEEP_HERDER, SHEEP_HERDER_PROGRESS, SHEEP_HERDER_COMPLETE)) return true
         mes("You must complete the Sheep Herder quest to use the Wyrmscraig Goat Pit.")
         return false
     }
@@ -203,7 +202,7 @@ constructor(
         }
     }
 
-    private suspend fun ProtectedAccess.pitOp(coords: CoordGrid) {
+    private suspend fun ProtectedAccess.pitOp() {
         when (vars[STATE]) {
             EMPTY -> line()
             SPIKED -> inspect()
@@ -310,7 +309,7 @@ constructor(
             queue(DARK_LURE_COOLDOWN_QUEUE, DARK_LURE_COOLDOWN_TICKS)
         }
         delay(maxOf(1, proj.durations.serverDelay))
-        if (!goat.isSlotAssigned) return
+        if (!goat.isSlotAssigned || !goat.isVisible) return
         if (lure.impactSynth == null) goat.spotanim(lure.impact, height = lure.impactHeight)
         val dx = (player.coords.x - goat.coords.x).sign
         val dz = (player.coords.z - goat.coords.z).sign
@@ -334,7 +333,7 @@ constructor(
         if (target != goat.coords) goat.walkTo(routes, target)
         if (!intoPit) return
         delay(maxOf(1, distance(goat.coords, target)))
-        if (!goat.isSlotAssigned || !canTakeGoat()) return
+        if (!goat.isSlotAssigned || !goat.isVisible || !canTakeGoat()) return
         goat.anim(jumpSeq)
         npcRepo.despawn(goat, GOAT_RESPAWN_TICKS)
         setInPit(vars[IN_PIT] + 1)
@@ -361,13 +360,13 @@ constructor(
 
     private fun inPit(coords: CoordGrid): Boolean = coords in PIT_TILES
 
-    private fun distance(a: CoordGrid, b: CoordGrid): Int = maxOf(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.z - b.z))
-
     internal companion object {
         const val HUNTER = "stat.hunter"
         private val RULES by lazy { HunterGoatPitRow.getRow("dbrow.hunter_goat_pit") }
         val LEVEL: Int get() = RULES.level
         const val SHEEP_HERDER = "quest_sheepherder"
+        const val SHEEP_HERDER_PROGRESS = "varp.sheepherderquest"
+        const val SHEEP_HERDER_COMPLETE = 3
         const val PIT = "loc.goat_pit"
         const val SPIKES_SUPPLY = "loc.goat_pit_spikes"
         const val PROD_SUPPLY = "loc.goat_pit_prod"

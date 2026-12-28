@@ -318,6 +318,7 @@ hunter_aerial_fishing = 65531
 hunter_aerial_spot_move = 65530
 hunter_crab_traps = 65529
 hunter_monkey_traps = 65528
+hunter_stymphikes = 65521
 
 [gamevals.currency]
 molch_pearl = 65532
@@ -349,6 +350,7 @@ hunter_trap_bank = 32697
 hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
 entrana = 32694
+kruks_dungeon_laboratory = 32693
 
 [gamevals.category]
 hunting_antler_bolts = 584
@@ -387,6 +389,7 @@ goat_lure_telegrab = 65522
 hunter_aerial_return = 65510
 hunter_aerial_cut = 65512
 herbiboar_burrowed = 65509
+hunter_crab_trap_rebait = 65508
 
 [gamevals.param]
 hunter_custom_fur = 733
