@@ -74,6 +74,7 @@ private const val MAX_RANKED = 400
 private const val MAX_RANKED_FREE = 200
 private const val MAX_BANS = 400
 private const val MAX_BANS_FREE = 100
+private const val ON_LOGOUT_VARBIT = "varbit.chatchannel_on_logout"
 private const val BLOCKED_VARBIT = "varbit.chatchannel_blocked"
 private const val BLOCKED_BELOW_TOTAL_LEVEL = 150
 
@@ -137,7 +138,11 @@ constructor(
 
     public fun login(player: Player) {
         updateBlocked(player)
-        player.attr[FRIEND_CHAT_LAST]?.let {
+        VarPlayerIntMapSetter.set(player, ON_LOGOUT_VARBIT, 0)
+        val rejoin = joined[player]?.ownerName ?: player.attr[FRIEND_CHAT_LAST]
+        player.attr.remove(FRIEND_CHAT_LAST)
+        leave(player, explicit = false)
+        rejoin?.let {
             player.runClientScript(JOIN_CHAT_LOGIN_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), it)
         }
         player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
@@ -151,8 +156,9 @@ constructor(
         if (player.vars[CHANGES_PENDING_VARP] == 1) {
             applyChanges(player)
         }
-        if (player in joined) {
-            VarPlayerIntMapSetter.set(player, "varbit.chatchannel_on_logout", 1)
+        joined[player]?.let { channel ->
+            VarPlayerIntMapSetter.set(player, ON_LOGOUT_VARBIT, 1)
+            player.attr[FRIEND_CHAT_LAST] = channel.ownerName
             leave(player, explicit = false)
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
         }
@@ -170,7 +176,6 @@ constructor(
         val channel = joined.remove(player) ?: return
         channel.members.remove(player)
         if (explicit) {
-            player.attr.remove(FRIEND_CHAT_LAST)
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
         }
         player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
@@ -213,7 +218,6 @@ constructor(
         if (channel.bans.size < if (channel.ownerMembers) MAX_BANS else MAX_BANS_FREE) {
             channel.bans[nameKey(target.chatName)] = mapClock.cycle + KICK_BAN_CYCLES
         }
-        target.attr.remove(FRIEND_CHAT_LAST)
         val notice = MessageGame(ChatType.FriendsChatNotification.id, "You have been kicked from the channel.")
         (target.client as? RspClient)?.write(notice, GameServerProtCategory.LOW_PRIORITY_PROT)
             ?: target.client.write(notice)
@@ -426,7 +430,6 @@ constructor(
         }
         channel.members += player
         joined[player] = channel
-        player.attr[FRIEND_CHAT_LAST] = channel.ownerName
         channel.sendFull(player)
         channel.members.filter { it !== player }.forEach { channel.sendUserTo(it, player) }
         player.mes("Now talking in chat-channel ${channel.name}", ChatType.FriendsChatNotification)
