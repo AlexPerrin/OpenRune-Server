@@ -77,21 +77,18 @@ constructor(
 
     override suspend fun signalShutdown() {
         shutdownSignaled.set(true)
-        process.preShutdown()
+        try {
+            process.preShutdown()
+        } finally {
+            process.shutdown()
+        }
     }
 
     override suspend fun startup() {}
 
     override suspend fun shutdown() {
-        logger.info { "Attempting to shut down game service." }
-        try {
-            process.shutdown()
-            logger.info { "Game service successfully shut down." }
-        } catch (t: Throwable) {
-            logger.error(t) { "Game service failed to shut down." }
-        } finally {
-            ExternalPluginLoader.releaseAllClassLoaders()
-        }
+        ExternalPluginLoader.releaseAllClassLoaders()
+        logger.info { "Game service successfully shut down." }
     }
 
     private companion object {
