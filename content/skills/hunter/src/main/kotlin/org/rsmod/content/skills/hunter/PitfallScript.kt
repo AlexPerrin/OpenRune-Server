@@ -172,8 +172,8 @@ constructor(
         for ((obj, count) in loot) if (!pouchHunted(obj, count)) invAdd(inv, obj, count)
         statAdvance(HUNTER, creature.xp.toDouble())
         mes("You've caught ${creature.article} ${creature.name}!", ChatType.Spam)
-        soundSynth(DISMANTLE_SYNTH)
         rumours.onCatch(player, creature.npc)
+        soundSynth(DISMANTLE_SYNTH)
     }
 
     private fun ProtectedAccess.rollLoot(creature: Creature): List<Pair<String, Int>> {
