@@ -1,21 +1,25 @@
 package org.rsmod.api.game.process.npc
 
+import dev.openrune.definition.EntityOpsBuilder
 import dev.openrune.types.NpcMode
 import org.junit.jupiter.api.Test
 import org.rsmod.api.combat.commons.npc.queueCombatRetaliate
+import org.rsmod.api.death.plugin.DeathDropHooksModule
 import org.rsmod.api.death.plugin.NpcDeathScript
 import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.factory.npcTypeFactory
+import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.game.hit.HitType
 import org.rsmod.map.CoordGrid
 
 class NpcQueueProcessorTest {
     @Test
     fun GameTestState.`no death queue speed-up if last hit kills npc`() =
-        runGameTest(NpcHitScript::class, NpcDeathScript::class) {
+        runDeathTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 0, 0), man)
             player.placeAt(npc.coords.translateZ(1))
+            player.observerUUID = 1L
 
             npc.queueCombatRetaliate(player, delay = 1)
             npc.queueHit(player, delay = 1, HitType.Melee, damage = 5)
@@ -38,9 +42,10 @@ class NpcQueueProcessorTest {
 
     @Test
     fun GameTestState.`trigger death queue speed-up if first hit kills npc`() =
-        runGameTest(NpcHitScript::class, NpcDeathScript::class) {
+        runDeathTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 0, 0), man)
             player.placeAt(npc.coords.translateZ(1))
+            player.observerUUID = 1L
 
             npc.queueCombatRetaliate(player, delay = 1)
             npc.queueHit(player, delay = 1, HitType.Melee, damage = 7)
@@ -62,11 +67,21 @@ class NpcQueueProcessorTest {
             assertEquals(NpcMode.None, npc.mode)
         }
 
+    private fun GameTestState.runDeathTest(test: GameTestScope.() -> Unit) =
+        runInjectedGameTest(
+            GameTestScope::class,
+            DeathDropHooksModule(),
+            NpcHitScript::class,
+            NpcDeathScript::class,
+        ) {
+            test()
+        }
+
     private companion object {
         private val man =
             npcTypeFactory.create {
                 name = "Man"
-                op[1] = "Attack"
+                actions = EntityOpsBuilder().op(1, "Attack").build()
                 size = 1
                 hitpoints = 7
                 defaultMode = NpcMode.None

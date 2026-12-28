@@ -1,49 +1,40 @@
 package org.rsmod.api.invtx
 
-import dev.openrune.types.ItemServerType
-import dev.openrune.types.obj.Dummyitem
-import dev.openrune.types.obj.Wearpos
+import dev.openrune.util.Dummyitem
+import dev.openrune.util.Wearpos
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
-import org.rsmod.api.config.refs.invs
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.assertions.assertNotNullContract
 import org.rsmod.api.testing.assertions.assertTrueContract
+import org.rsmod.api.testing.factory.itemType
 import org.rsmod.api.testing.params.TestArgs
 import org.rsmod.api.testing.params.TestArgsProvider
 import org.rsmod.api.testing.params.TestWithArgs
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.inv.isType
 import org.rsmod.objtx.TransactionResult
 import org.rsmod.objtx.isOk
 
-/**
- * The transaction system uses a shared list in the backend for performance enhancements. Due to
- * this, we require thread-safety and set the execution mode to fit that requirement.
- *
- * @see [org.rsmod.objtx.TransactionInventory.reusableIndexList]
- */
-@Execution(ExecutionMode.SAME_THREAD)
 class InvTransactionsTest {
     @Test
     fun GameTestState.`add obj successfully`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             check(inv.isEmpty())
             invAdd(inv, "obj.abyssal_whip", count = 2, slot = 3)
-            assertEquals("obj.abyssal_whip".id, inv[3]?.id)
-            assertEquals("obj.abyssal_whip".id, inv[4]?.id)
+            assertEquals(InvObj("obj.abyssal_whip"), inv[3])
+            assertEquals(InvObj("obj.abyssal_whip"), inv[4])
             assertEquals(2, inv.occupiedSpace())
         }
     }
 
     @Test
     fun GameTestState.`delete obj successfully`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             inv[5] = InvObj("obj.tzhaar_cape_fire")
             val transaction = invDel(inv, "obj.tzhaar_cape_fire", count = 2, strict = false).single()
             assertTrueContract(transaction.isOk())
@@ -58,7 +49,7 @@ class InvTransactionsTest {
     fun GameTestState.`swap inv objs`() = runBasicGameTest {
         val fromSlot = 10
         val toSlot = 4
-        withPlayerInit {
+        withPlayer {
             check(inv.isEmpty())
             inv[fromSlot] = InvObj("obj.coins", 100_000)
             val transaction = invSwap(inv, fromSlot = fromSlot, intoSlot = toSlot).single()
@@ -73,9 +64,9 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`insert obj into bank`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             check(inv.isEmpty())
-            val bank = invMap.getOrPut(cacheTypes.invs[invs.bank])
+            val bank = invMap.getOrPut("inv.bank")
             inv[0] = InvObj("obj.abyssal_whip")
             inv[1] = InvObj("obj.abyssal_whip")
             val transaction = invTransfer(inv, fromSlot = 0, count = 2, into = bank).single()
@@ -91,10 +82,10 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`withdraw obj from bank with placeholder`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             check(inv.isEmpty())
-            val placeholder = cacheTypes.objs["obj.abyssal_whip"].placeholderlink
-            val bank = invMap.getOrPut(cacheTypes.invs[invs.bank])
+            val placeholder = itemType("obj.abyssal_whip").placeholderLink
+            val bank = invMap.getOrPut("inv.bank")
             bank[0] = InvObj("obj.rune_arrow", 500)
             bank[1] = InvObj("obj.abyssal_whip")
             val transaction =
@@ -111,7 +102,7 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`equip stackable obj in worn with overflow leftover`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             check(worn.isEmpty())
             check(inv.isEmpty())
             val addArrows = InvObj("obj.rune_arrow", 5000)
@@ -137,7 +128,7 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`swap inv obj slots`() = runBasicGameTest {
-        withPlayerInit {
+        withPlayer {
             check(inv.isEmpty())
             val item1 = InvObj("obj.berzerker_ring")
             val item2 = InvObj("obj.coins", 100_000)
@@ -158,13 +149,11 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`fail to add GraphicOnly dummyitem`() = runGameTest {
-        val graphicOnly =
-            objTypes.values.firstOrNull { it.resolvedDummyitem == Dummyitem.GraphicOnly }
-        checkNotNull(graphicOnly) { "Cannot find valid `GraphicOnly` dummyitem." }
+        val graphicOnly = firstObjType { it.resolvedDummyitem == Dummyitem.GraphicOnly }
 
         player.clearAllInvs()
 
-        val transaction = player.invAdd(player.inv, graphicOnly)
+        val transaction = player.invAdd(player.inv, graphicOnly.id, count = 1)
         assertInstanceOf<TransactionResult.RestrictedDummyitem>(transaction.err)
         assertEquals(0, player.inv.occupiedSpace())
     }
@@ -172,13 +161,13 @@ class InvTransactionsTest {
     @TestWithArgs(WearposProvider::class)
     fun `equip obj in wearpos`(
         wearpos: Wearpos,
-        type: ItemServerType,
+        type: String,
         count: Int,
         test: GameTestState,
     ) =
         test.runBasicGameTest {
             val invSlot = 5
-            withPlayerInit {
+            withPlayer {
                 check(worn.isEmpty())
                 check(inv.isEmpty())
                 inv[invSlot] = InvObj(type, count)
@@ -196,7 +185,7 @@ class InvTransactionsTest {
                 assertTrue(transaction.fullSuccess)
                 assertEquals(0, inv.occupiedSpace())
                 assertEquals(1, worn.occupiedSpace())
-                assertEquals(type.id, worn[wearpos.slot]?.id)
+                assertTrue(worn[wearpos.slot].isType(type))
                 assertEquals(count, worn[wearpos.slot]?.count)
             }
         }

@@ -1,6 +1,7 @@
 package org.rsmod.api.testing.factory
 
 import org.rsmod.api.testing.factory.entity.TestPathingEntityFactory
+import org.rsmod.api.testing.factory.loc.TestLocTypeFactory
 import org.rsmod.api.testing.factory.map.TestCollisionFactory
 import org.rsmod.api.testing.factory.npc.TestNpcFactory
 import org.rsmod.api.testing.factory.npc.TestNpcTypeFactory
@@ -9,6 +10,9 @@ import org.rsmod.api.testing.factory.player.TestPlayerFactory
 /* Entity factory properties */
 public val entityFactory: TestPathingEntityFactory
     get() = TestPathingEntityFactory()
+
+public val locTypeFactory: TestLocTypeFactory
+    get() = TestLocTypeFactory()
 
 /* Map factory properties */
 public val collisionFactory: TestCollisionFactory

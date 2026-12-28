@@ -1,5 +1,6 @@
 package org.rsmod.api.repo.region
 
+import dev.openrune.definition.EntityOpsBuilder
 import org.junit.jupiter.api.Test
 import org.rsmod.api.npc.isValidTarget
 import org.rsmod.api.testing.GameTestState
@@ -67,7 +68,7 @@ class RegionRepositoryTest {
         private val man =
             npcTypeFactory.create {
                 name = "Man"
-                op[1] = "Attack"
+                actions = EntityOpsBuilder().op(1, "Attack").build()
                 size = 1
                 hitpoints = 10
                 wanderRange = 0
