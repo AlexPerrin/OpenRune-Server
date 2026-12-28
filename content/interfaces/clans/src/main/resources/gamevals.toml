@@ -38,7 +38,7 @@ clan_info_refresh = -1
 clan_login = -1
 
 [gamevals.area]
-clan_hub = -1
+clan_hub = 32755
 
 [gamevals.queue]
 clan_recruit_invite = -1
