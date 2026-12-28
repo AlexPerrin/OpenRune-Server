@@ -1,6 +1,7 @@
 package org.rsmod.api.player.stat
 
 import dev.openrune.ServerCacheManager
+import kotlin.math.max
 import kotlin.math.min
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.player.events.PlayerXpEvents
@@ -84,10 +85,14 @@ public object PlayerSkillXP {
             val newLevel = min(stat.maxLevel, PlayerSkillXPTable.getLevelFromXP(currentXp))
             statMap.setBaseLevel(internal, newLevel.toByte())
 
-            val setCurrLevel = stat(internal) == baseLevel
-            if (setCurrLevel) {
-                statMap.setCurrentLevel(internal, newLevel.toByte())
-            }
+            val currentLevel = stat(internal)
+            val raisedLevel =
+                if (currentLevel <= baseLevel) {
+                    currentLevel + (newLevel - baseLevel)
+                } else {
+                    max(currentLevel, newLevel)
+                }
+            statMap.setCurrentLevel(internal, raisedLevel.toByte())
 
             engineQueueChangeStat(stat)
             if (source == XpSource.Natural) {
