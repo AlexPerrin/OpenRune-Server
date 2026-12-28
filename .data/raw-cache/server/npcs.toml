@@ -1736,6 +1736,7 @@ huntMode = 8
 huntRange = 20
 wanderRange = 5
 maxRange = 20
+respawnRate = 29
 [npc.params]
 "param.elemental_weakness_type"=3
 "param.elemental_weakness_percent"=30
