@@ -13,6 +13,7 @@ import org.rsmod.api.player.output.UpdateRun
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.resetPrayersAndTimersOnDeath
+import org.rsmod.api.player.restoreSpecialEnergy
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.stat.statRestore
@@ -189,13 +190,11 @@ internal fun Player.toaBossRestore() {
     }
     runEnergy = constants.run_max_energy
     UpdateRun.energy(this, runEnergy)
-    specialAttackEnergy = constants.sa_max_energy
+    restoreSpecialEnergy(constants.sa_max_energy)
     specialAttackType = 0
 }
 
 private var Player.specialAttackType by intVarp("varp.sa_attack")
-
-private var Player.specialAttackEnergy by intVarp("varp.sa_energy")
 
 private var Player.trackingDeaths by intVarp("varp.tracking_deaths")
 

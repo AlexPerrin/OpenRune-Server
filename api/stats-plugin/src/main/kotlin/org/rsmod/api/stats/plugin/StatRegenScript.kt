@@ -4,9 +4,15 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.util.Wearpos
 import org.rsmod.api.config.constants
 import org.rsmod.api.player.hands
+import org.rsmod.api.player.healthRegenInterval
 import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.rapidHeal
+import org.rsmod.api.player.resumeHitpointsCapeRegenTimer
+import org.rsmod.api.player.startHealthRegenTimer
+import org.rsmod.api.player.startHitpointsCapeRegenTimer
 import org.rsmod.api.player.stat.StatBoostDecayPrevention
 import org.rsmod.api.player.stat.baseHitpointsLvl
 import org.rsmod.api.player.stat.hitpoints
@@ -16,6 +22,8 @@ import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.stat.statHeal
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.player.vars.intVarp
+import org.rsmod.api.player.wearsHitpointsCape
+import org.rsmod.api.script.onPlayerEquip
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.game.entity.Player
@@ -32,7 +40,17 @@ public class StatRegenScript : PluginScript() {
             player.advanceStatCycles()
             player.sendRestoreTimers()
         }
-        onPlayerSoftTimer("timer.health_regen") { player.healthRegen() }
+        onPlayerSoftTimer("timer.health_regen") {
+            player.healthRegen()
+            player.startHealthRegenTimer(player.healthRegenInterval)
+        }
+
+        onPlayerEquip {
+            if (wearpos == Wearpos.Back && player.wearsHitpointsCape) {
+                player.resumeHitpointsCapeRegenTimer()
+            }
+        }
+        onPlayerSoftTimer("timer.hitpoints_cape_regen") { player.hitpointsCapeRegen() }
 
         onPlayerSoftTimer("timer.rapidrestore_regen") { player.statRegen() }
     }
@@ -40,8 +58,18 @@ public class StatRegenScript : PluginScript() {
     private fun Player.initRegenTimers() {
         softTimer("timer.stat_boost_restore", constants.stat_boost_restore_interval)
         softTimer("timer.stat_regen", STAT_CYCLE_SEGMENT)
-        softTimer("timer.health_regen", constants.health_regen_interval)
         sendRestoreTimers()
+    }
+
+    private fun Player.hitpointsCapeRegen() {
+        if (!wearsHitpointsCape) {
+            clearSoftTimer("timer.hitpoints_cape_regen")
+            return
+        }
+        if (!rapidHeal) {
+            healthRegen()
+        }
+        startHitpointsCapeRegenTimer()
     }
 
     private fun Player.sendRestoreTimers() {
