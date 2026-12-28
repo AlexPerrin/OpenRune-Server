@@ -159,8 +159,8 @@ constructor(
         joined[player]?.let { channel ->
             VarPlayerIntMapSetter.set(player, ON_LOGOUT_VARBIT, 1)
             player.attr[FRIEND_CHAT_LAST] = channel.ownerName
-            leave(player, explicit = false)
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
+            leave(player, explicit = false, category = GameServerProtCategory.HIGH_PRIORITY_PROT)
         }
     }
 
@@ -172,13 +172,17 @@ constructor(
         leave(player, explicit = false)
     }
 
-    public fun leave(player: Player, explicit: Boolean) {
+    private fun leave(
+        player: Player,
+        explicit: Boolean,
+        category: GameServerProtCategory = GameServerProtCategory.LOW_PRIORITY_PROT,
+    ) {
         val channel = joined.remove(player) ?: return
         channel.members.remove(player)
         if (explicit) {
             player.mes("You have left the channel.", ChatType.FriendsChatNotification)
         }
-        player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
+        player.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate), category)
         if (channel.members.isEmpty()) {
             channels.remove(channel.ownerKey)
             return
@@ -219,8 +223,7 @@ constructor(
             channel.bans[nameKey(target.chatName)] = mapClock.cycle + KICK_BAN_CYCLES
         }
         val notice = MessageGame(ChatType.FriendsChatNotification.id, "You have been kicked from the channel.")
-        (target.client as? RspClient)?.write(notice, GameServerProtCategory.LOW_PRIORITY_PROT)
-            ?: target.client.write(notice)
+        target.write(notice, GameServerProtCategory.LOW_PRIORITY_PROT)
         leave(target, explicit = false)
     }
 
@@ -502,6 +505,13 @@ constructor(
             names("character_friends", "friend_character_id"),
             names("character_ignores", "ignored_character_id"),
         )
+    }
+
+    private fun Player.write(
+        message: net.rsprot.protocol.message.OutgoingGameMessage,
+        category: GameServerProtCategory,
+    ) {
+        (client as? RspClient)?.write(message, category) ?: client.write(message)
     }
 
     private fun Channel.removeIfEmpty() {
