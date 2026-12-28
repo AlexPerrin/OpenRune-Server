@@ -12,6 +12,11 @@ private const val HEALTH_REGEN_TIMER = "timer.health_regen"
 private const val SPEC_REGEN_TIMER = "timer.spec_regen"
 private const val HITPOINTS_CAPE_REGEN_TIMER = "timer.hitpoints_cape_regen"
 
+private const val HEALTH_REGEN_ORB = "clientscript.[clientscript,health_regen_timer]"
+private const val SPEC_REGEN_ORB = "clientscript.[clientscript,spec_regen_timer]"
+private const val HITPOINTS_CAPE_REGEN_ORB = "clientscript.[clientscript,script6048]"
+private const val HITPOINTS_CAPE_REGEN_ORB_EQUIP = "clientscript.[clientscript,script6054]"
+
 private var Player.specialEnergy by intVarp("varp.sa_energy")
 
 public val Player.specRegenInterval: Int
@@ -25,7 +30,7 @@ public val Player.specRegenInterval: Int
 public fun Player.startHealthRegenTimer(interval: Int = constants.health_regen_interval) {
     softTimer(HEALTH_REGEN_TIMER, interval)
     runClientScript(
-        "clientscript.[clientscript,health_regen_timer]".asRSCM(RSCMType.CLIENTSCRIPT),
+        HEALTH_REGEN_ORB.asRSCM(RSCMType.CLIENTSCRIPT),
         interval,
         currentMapClock,
     )
@@ -35,7 +40,7 @@ public fun Player.startSpecRegenTimer() {
     val interval = specRegenInterval
     softTimer(SPEC_REGEN_TIMER, interval)
     runClientScript(
-        "clientscript.[clientscript,spec_regen_timer]".asRSCM(RSCMType.CLIENTSCRIPT),
+        SPEC_REGEN_ORB.asRSCM(RSCMType.CLIENTSCRIPT),
         interval,
         currentMapClock,
     )
@@ -44,7 +49,7 @@ public fun Player.startSpecRegenTimer() {
 public fun Player.startHitpointsCapeRegenTimer() {
     softTimer(HITPOINTS_CAPE_REGEN_TIMER, constants.health_regen_interval)
     runClientScript(
-        "clientscript.[clientscript,hitpoints_cape_regen_timer]".asRSCM(RSCMType.CLIENTSCRIPT),
+        HITPOINTS_CAPE_REGEN_ORB.asRSCM(RSCMType.CLIENTSCRIPT),
         constants.health_regen_interval,
         currentMapClock,
     )
@@ -57,8 +62,7 @@ public fun Player.resumeHitpointsCapeRegenTimer() {
         return
     }
     runClientScript(
-        "clientscript.[clientscript,hitpoints_cape_regen_timer_equip]"
-            .asRSCM(RSCMType.CLIENTSCRIPT),
+        HITPOINTS_CAPE_REGEN_ORB_EQUIP.asRSCM(RSCMType.CLIENTSCRIPT),
         constants.health_regen_interval,
     )
 }
