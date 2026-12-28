@@ -305,6 +305,8 @@ herbiboar_fossil_small_unid = 63384
 herbiboar_fossil_medium_unid = 63383
 herbiboar_fossil_large_unid = 63382
 herbiboar_fossil_rare_unid = 63381
+herbiboar_leg_46 = 63369
+herbiboar_leg_47 = 63312
 
 [gamevals.timer]
 hunter_traps = 436
@@ -373,6 +375,8 @@ herbiboar_tunnel_xp = 65456
 hunter_trap_prohibited_areas = 65437
 birdhouse_clue_nest_rates = 65448
 birdhouse_nest_weights = 65436
+herbiboar_burrowing = 65435
+fossil_herbiboar_tunnels = 4595
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
@@ -380,3 +384,4 @@ goat_lure_telegrab = 65522
 [gamevals.queue]
 hunter_aerial_return = 65510
 hunter_aerial_cut = 65512
+herbiboar_burrowed = 65509

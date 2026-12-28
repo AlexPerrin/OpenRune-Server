@@ -7,111 +7,377 @@ object HerbiboarLegsTable {
     const val FROM_LOC = 0
     const val TRAIL = 1
     const val DIR = 2
-    const val TO_GROUP = 3
+    const val TO_LOCS = 3
     const val END_TUNNEL = 4
 
-    const val NO_GROUP = -1
+    private const val A_MUSHROOM = "loc.hunting_trail_clue9_1"
+    private const val A_PATCH = "loc.hunting_trail_clue10_5"
+    private const val B_SEAWEED = "loc.hunting_trail_clue9_4"
+    private const val C_MUSHROOM = "loc.hunting_trail_clue10_4"
+    private const val C_PATCH = "loc.hunting_trail_clue9_0"
+    private const val D_PATCH = "loc.hunting_trail_clue9_3"
+    private const val D_SEAWEED = "loc.hunting_trail_clue11_0"
+    private const val E_MUSHROOM = "loc.hunting_trail_clue9_6"
+    private const val E_PATCH = "loc.hunting_trail_clue10_8"
+    private const val F_MUSHROOM = "loc.hunting_trail_clue9_2"
+    private const val F_PATCH = "loc.hunting_trail_clue10_1"
+    private const val G_MUSHROOM = "loc.hunting_trail_clue9_8"
+    private const val G_PATCH = "loc.hunting_trail_clue10_0"
+    private const val H_SEAWEED_EAST = "loc.hunting_trail_clue9_9"
+    private const val H_SEAWEED_WEST = "loc.hunting_trail_clue10_9"
+    private const val I_MUSHROOM = "loc.hunting_trail_clue9_7"
+    private const val I_PATCH = "loc.hunting_trail_clue10_6"
+    private const val J_PATCH = "loc.hunting_trail_clue10_3"
+    private const val K_PATCH = "loc.hunting_trail_clue10_2"
+    private const val START_MIDDLE = "loc.hunting_trail_spawn_fossil1"
+    private const val START_GHOST_MUSHROOM = "loc.hunting_trail_spawn_fossil2"
+    private const val START_CAMP_ENTRANCE = "loc.hunting_trail_spawn_fossil3"
+    private const val START_LEPRECHAUN = "loc.hunting_trail_spawn_fossil4"
+    private const val START_DRIFTWOOD = "loc.hunting_trail_spawn_fossil5"
 
-    private data class Leg(val from: String, val trail: String, val dir: Int, val to: Char?, val endTunnel: Int)
+    private val AREA_A = listOf(A_MUSHROOM, A_PATCH)
+    private val AREA_C = listOf(C_MUSHROOM, C_PATCH)
+    private val AREA_D = listOf(D_PATCH, D_SEAWEED)
+    private val AREA_E = listOf(E_MUSHROOM, E_PATCH)
+    private val AREA_F = listOf(F_MUSHROOM, F_PATCH)
+    private val AREA_G = listOf(G_MUSHROOM, G_PATCH)
+    private val AREA_H = listOf(H_SEAWEED_EAST, H_SEAWEED_WEST)
+    private val AREA_I = listOf(I_MUSHROOM, I_PATCH)
 
-    private val GROUP_TUNNELS = mapOf('C' to 5, 'D' to 4, 'F' to 9, 'J' to 6, 'K' to 2)
-
-    private fun leg(from: String, trail: String, dir: Int, to: Char) = Leg(from, trail, dir, to, GROUP_TUNNELS[to] ?: 0)
-
-    private fun last(from: String, trail: String, dir: Int, tunnel: Int) = Leg(from, trail, dir, null, tunnel)
+    private data class Leg(
+        val row: String,
+        val from: String,
+        val trail: String,
+        val dir: Int,
+        val to: List<String>,
+        val endTunnel: Int,
+    )
 
     private val LEGS =
         listOf(
-            leg("a_mushroom", "9_5", 1, 'B'),
-            leg("a_mushroom", "9_6", 1, 'E'),
-            last("a_patch", "9_1", 2, 8),
-            leg("b_seaweed", "9_4", 2, 'C'),
-            leg("b_seaweed", "9_5", 2, 'A'),
-            last("b_seaweed", "10_1", 1, 5),
-            leg("b_seaweed", "10_2", 1, 'D'),
-            last("c_mushroom", "9_0", 2, 8),
-            leg("c_patch", "9_3", 1, 'D'),
-            leg("c_patch", "9_4", 1, 'B'),
-            leg("d_patch", "9_9", 1, 'H'),
-            leg("d_patch", "10_0", 1, 'G'),
-            leg("d_seaweed", "9_3", 2, 'C'),
-            leg("d_seaweed", "10_2", 2, 'B'),
-            leg("e_mushroom", "10_3", 1, 'F'),
-            leg("e_mushroom", "10_4", 1, 'I'),
-            leg("e_patch", "9_6", 2, 'A'),
-            leg("f_mushroom", "9_7", 1, 'I'),
-            leg("f_mushroom", "9_8", 1, 'G'),
-            leg("f_mushroom", "10_3", 2, 'E'),
-            last("f_patch", "9_2", 2, 8),
-            leg("g_mushroom", "10_0", 2, 'D'),
-            last("g_mushroom", "10_7", 1, 3),
-            leg("g_patch", "9_8", 2, 'F'),
-            leg("h_seaweed_east", "10_8", 1, 'J'),
-            last("h_seaweed_east", "10_9", 1, 7),
-            leg("h_seaweed_west", "9_9", 2, 'D'),
-            leg("h_seaweed_west", "11_0", 1, 'G'),
-            leg("i_mushroom", "10_5", 1, 'K'),
-            last("i_mushroom", "10_6", 1, 1),
-            leg("i_patch", "9_7", 2, 'F'),
-            leg("i_patch", "10_4", 2, 'E'),
-            leg("j_patch", "10_8", 2, 'H'),
-            leg("j_patch", "11_3", 1, 'D'),
-            leg("k_patch", "10_5", 2, 'I'),
-            last("k_patch", "11_1", 1, 1),
-            leg("k_patch", "11_2", 1, 'J'),
-            leg("start_middle", "9_0", 1, 'C'),
-            leg("start_middle", "9_1", 1, 'A'),
-            leg("start_middle", "9_2", 1, 'F'),
-            leg("start_ghost_mushroom", "11_1", 2, 'K'),
-            leg("start_ghost_mushroom", "10_6", 2, 'I'),
-            leg("start_camp_entrance", "10_5", 2, 'I'),
-            leg("start_camp_entrance", "11_2", 1, 'J'),
-            leg("start_leprechaun", "10_7", 2, 'G'),
-            leg("start_driftwood", "10_9", 2, 'H'),
-        )
-
-    private val FROM_LOCS =
-        mapOf(
-            "a_mushroom" to "loc.hunting_trail_clue9_1",
-            "a_patch" to "loc.hunting_trail_clue10_5",
-            "b_seaweed" to "loc.hunting_trail_clue9_4",
-            "c_mushroom" to "loc.hunting_trail_clue10_4",
-            "c_patch" to "loc.hunting_trail_clue9_0",
-            "d_patch" to "loc.hunting_trail_clue9_3",
-            "d_seaweed" to "loc.hunting_trail_clue11_0",
-            "e_mushroom" to "loc.hunting_trail_clue9_6",
-            "e_patch" to "loc.hunting_trail_clue10_8",
-            "f_mushroom" to "loc.hunting_trail_clue9_2",
-            "f_patch" to "loc.hunting_trail_clue10_1",
-            "g_mushroom" to "loc.hunting_trail_clue9_8",
-            "g_patch" to "loc.hunting_trail_clue10_0",
-            "h_seaweed_east" to "loc.hunting_trail_clue9_9",
-            "h_seaweed_west" to "loc.hunting_trail_clue10_9",
-            "i_mushroom" to "loc.hunting_trail_clue9_7",
-            "i_patch" to "loc.hunting_trail_clue10_6",
-            "j_patch" to "loc.hunting_trail_clue10_3",
-            "k_patch" to "loc.hunting_trail_clue10_2",
-            "start_middle" to "loc.hunting_trail_spawn_fossil1",
-            "start_ghost_mushroom" to "loc.hunting_trail_spawn_fossil2",
-            "start_camp_entrance" to "loc.hunting_trail_spawn_fossil3",
-            "start_leprechaun" to "loc.hunting_trail_spawn_fossil4",
-            "start_driftwood" to "loc.hunting_trail_spawn_fossil5",
+            Leg(
+                "dbrow.herbiboar_leg_0",
+                A_MUSHROOM,
+                "varbit.hunting_trail_state9_5",
+                1,
+                listOf(B_SEAWEED),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_1",
+                A_MUSHROOM,
+                "varbit.hunting_trail_state9_6",
+                1,
+                listOf(E_MUSHROOM),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_2",
+                A_PATCH,
+                "varbit.hunting_trail_state9_1",
+                2,
+                emptyList(),
+                8,
+            ),
+            Leg("dbrow.herbiboar_leg_3", B_SEAWEED, "varbit.hunting_trail_state9_4", 2, AREA_C, 5),
+            Leg("dbrow.herbiboar_leg_4", B_SEAWEED, "varbit.hunting_trail_state9_5", 2, AREA_A, 0),
+            Leg(
+                "dbrow.herbiboar_leg_5",
+                B_SEAWEED,
+                "varbit.hunting_trail_state10_1",
+                1,
+                emptyList(),
+                5,
+            ),
+            Leg("dbrow.herbiboar_leg_6", B_SEAWEED, "varbit.hunting_trail_state10_2", 1, AREA_D, 4),
+            Leg(
+                "dbrow.herbiboar_leg_7",
+                C_MUSHROOM,
+                "varbit.hunting_trail_state9_0",
+                2,
+                emptyList(),
+                8,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_8",
+                C_PATCH,
+                "varbit.hunting_trail_state9_3",
+                1,
+                listOf(D_PATCH),
+                4,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_9",
+                C_PATCH,
+                "varbit.hunting_trail_state9_4",
+                1,
+                listOf(B_SEAWEED),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_10",
+                D_PATCH,
+                "varbit.hunting_trail_state9_9",
+                1,
+                listOf(H_SEAWEED_EAST),
+                0,
+            ),
+            Leg("dbrow.herbiboar_leg_11", D_PATCH, "varbit.hunting_trail_state10_0", 1, AREA_G, 0),
+            Leg("dbrow.herbiboar_leg_12", D_SEAWEED, "varbit.hunting_trail_state9_3", 2, AREA_C, 5),
+            Leg(
+                "dbrow.herbiboar_leg_13",
+                D_SEAWEED,
+                "varbit.hunting_trail_state10_2",
+                2,
+                listOf(B_SEAWEED),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_14",
+                E_MUSHROOM,
+                "varbit.hunting_trail_state10_3",
+                1,
+                AREA_F,
+                9,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_15",
+                E_MUSHROOM,
+                "varbit.hunting_trail_state10_4",
+                1,
+                listOf(I_MUSHROOM),
+                0,
+            ),
+            Leg("dbrow.herbiboar_leg_16", E_PATCH, "varbit.hunting_trail_state9_6", 2, AREA_A, 0),
+            Leg(
+                "dbrow.herbiboar_leg_17",
+                F_MUSHROOM,
+                "varbit.hunting_trail_state9_7",
+                1,
+                AREA_I,
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_18",
+                F_MUSHROOM,
+                "varbit.hunting_trail_state9_8",
+                1,
+                listOf(G_MUSHROOM),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_19",
+                F_MUSHROOM,
+                "varbit.hunting_trail_state10_3",
+                2,
+                AREA_E,
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_20",
+                F_PATCH,
+                "varbit.hunting_trail_state9_2",
+                2,
+                emptyList(),
+                8,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_21",
+                G_MUSHROOM,
+                "varbit.hunting_trail_state10_0",
+                2,
+                AREA_D,
+                4,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_22",
+                G_MUSHROOM,
+                "varbit.hunting_trail_state10_7",
+                1,
+                emptyList(),
+                3,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_23",
+                G_PATCH,
+                "varbit.hunting_trail_state9_8",
+                2,
+                listOf(F_MUSHROOM),
+                9,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_24",
+                H_SEAWEED_EAST,
+                "varbit.hunting_trail_state10_8",
+                1,
+                listOf(J_PATCH),
+                6,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_25",
+                H_SEAWEED_EAST,
+                "varbit.hunting_trail_state10_9",
+                1,
+                emptyList(),
+                7,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_26",
+                H_SEAWEED_WEST,
+                "varbit.hunting_trail_state9_9",
+                2,
+                AREA_D,
+                4,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_27",
+                H_SEAWEED_WEST,
+                "varbit.hunting_trail_state11_0",
+                1,
+                AREA_G,
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_28",
+                I_MUSHROOM,
+                "varbit.hunting_trail_state10_5",
+                1,
+                listOf(K_PATCH),
+                2,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_29",
+                I_MUSHROOM,
+                "varbit.hunting_trail_state10_6",
+                1,
+                emptyList(),
+                1,
+            ),
+            Leg("dbrow.herbiboar_leg_30", I_PATCH, "varbit.hunting_trail_state9_7", 2, AREA_F, 9),
+            Leg("dbrow.herbiboar_leg_31", I_PATCH, "varbit.hunting_trail_state10_4", 2, AREA_E, 0),
+            Leg("dbrow.herbiboar_leg_32", J_PATCH, "varbit.hunting_trail_state10_8", 2, AREA_H, 0),
+            Leg("dbrow.herbiboar_leg_33", J_PATCH, "varbit.hunting_trail_state11_3", 1, AREA_D, 4),
+            Leg(
+                "dbrow.herbiboar_leg_34",
+                K_PATCH,
+                "varbit.hunting_trail_state10_5",
+                2,
+                listOf(I_PATCH),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_35",
+                K_PATCH,
+                "varbit.hunting_trail_state11_1",
+                1,
+                emptyList(),
+                1,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_36",
+                K_PATCH,
+                "varbit.hunting_trail_state11_2",
+                1,
+                listOf(J_PATCH),
+                6,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_37",
+                START_MIDDLE,
+                "varbit.hunting_trail_state9_0",
+                1,
+                listOf(C_PATCH),
+                5,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_38",
+                START_MIDDLE,
+                "varbit.hunting_trail_state9_1",
+                1,
+                listOf(A_MUSHROOM),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_39",
+                START_MIDDLE,
+                "varbit.hunting_trail_state9_2",
+                1,
+                listOf(F_MUSHROOM),
+                9,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_40",
+                START_GHOST_MUSHROOM,
+                "varbit.hunting_trail_state11_1",
+                2,
+                listOf(K_PATCH),
+                2,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_41",
+                START_GHOST_MUSHROOM,
+                "varbit.hunting_trail_state10_6",
+                2,
+                listOf(I_PATCH),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_42",
+                START_CAMP_ENTRANCE,
+                "varbit.hunting_trail_state10_5",
+                2,
+                listOf(I_PATCH),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_43",
+                START_CAMP_ENTRANCE,
+                "varbit.hunting_trail_state11_2",
+                1,
+                listOf(J_PATCH),
+                6,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_44",
+                START_LEPRECHAUN,
+                "varbit.hunting_trail_state10_7",
+                2,
+                AREA_G,
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_45",
+                START_DRIFTWOOD,
+                "varbit.hunting_trail_state10_9",
+                2,
+                listOf(H_SEAWEED_WEST),
+                0,
+            ),
+            Leg(
+                "dbrow.herbiboar_leg_46",
+                C_MUSHROOM,
+                "varbit.hunting_trail_state10_1",
+                2,
+                listOf(B_SEAWEED),
+                0,
+            ),
+            Leg("dbrow.herbiboar_leg_47", G_PATCH, "varbit.hunting_trail_state11_0", 2, AREA_H, 0),
         )
 
     fun herbiboarLegs() =
         dbTable("dbtable.herbiboar_legs", serverOnly = true) {
             column("from_loc", FROM_LOC, VarType.LOC)
-            column("trail", TRAIL, VarType.INT)
+            column("trail", TRAIL, VarType.STRING)
             column("dir", DIR, VarType.INT)
-            column("to_group", TO_GROUP, VarType.INT)
+            column("to_locs", TO_LOCS, VarType.LOC)
             column("end_tunnel", END_TUNNEL, VarType.INT)
 
-            LEGS.forEachIndexed { index, leg ->
-                row("dbrow.herbiboar_leg_$index") {
-                    columnRSCM(FROM_LOC, checkNotNull(FROM_LOCS[leg.from]) { leg.from })
-                    columnRSCM(TRAIL, "varbit.hunting_trail_state${leg.trail}")
+            for (leg in LEGS) {
+                row(leg.row) {
+                    columnRSCM(FROM_LOC, leg.from)
+                    column(TRAIL, leg.trail)
                     column(DIR, leg.dir)
-                    column(TO_GROUP, leg.to?.let { it - 'A' } ?: NO_GROUP)
+                    if (leg.to.isNotEmpty()) columnRSCM(TO_LOCS, *leg.to.toTypedArray())
                     column(END_TUNNEL, leg.endTunnel)
                 }
             }
@@ -123,21 +389,23 @@ object HerbiboarHerbsTable {
     const val LOW = 1
     const val HIGH = 2
 
+    private data class Herb(val row: String, val obj: String, val low: Int, val high: Int)
+
     private val HERBS =
         listOf(
-            Triple("ranarr", -10, 20),
-            Triple("torstol", -70, 20),
-            Triple("snapdragon", -60, 20),
-            Triple("dwarf_weed", -50, 30),
-            Triple("lantadyme", -30, 40),
-            Triple("cadantine", -10, 50),
-            Triple("kwuarm", 10, 60),
-            Triple("avantoe", 20, 60),
-            Triple("irit", 30, 70),
-            Triple("tarromin", 70, -20),
-            Triple("harralander", 100, -30),
-            Triple("marentill", 170, -40),
-            Triple("guam", 256, 256),
+            Herb("dbrow.herbiboar_herb_ranarr", "obj.unidentified_ranarr", -10, 20),
+            Herb("dbrow.herbiboar_herb_torstol", "obj.unidentified_torstol", -70, 20),
+            Herb("dbrow.herbiboar_herb_snapdragon", "obj.unidentified_snapdragon", -60, 20),
+            Herb("dbrow.herbiboar_herb_dwarf_weed", "obj.unidentified_dwarf_weed", -50, 30),
+            Herb("dbrow.herbiboar_herb_lantadyme", "obj.unidentified_lantadyme", -30, 40),
+            Herb("dbrow.herbiboar_herb_cadantine", "obj.unidentified_cadantine", -10, 50),
+            Herb("dbrow.herbiboar_herb_kwuarm", "obj.unidentified_kwuarm", 10, 60),
+            Herb("dbrow.herbiboar_herb_avantoe", "obj.unidentified_avantoe", 20, 60),
+            Herb("dbrow.herbiboar_herb_irit", "obj.unidentified_irit", 30, 70),
+            Herb("dbrow.herbiboar_herb_tarromin", "obj.unidentified_tarromin", 70, -20),
+            Herb("dbrow.herbiboar_herb_harralander", "obj.unidentified_harralander", 100, -30),
+            Herb("dbrow.herbiboar_herb_marentill", "obj.unidentified_marentill", 170, -40),
+            Herb("dbrow.herbiboar_herb_guam", "obj.unidentified_guam", 256, 256),
         )
 
     fun herbiboarHerbs() =
@@ -146,9 +414,9 @@ object HerbiboarHerbsTable {
             column("low", LOW, VarType.INT)
             column("high", HIGH, VarType.INT)
 
-            for ((herb, low, high) in HERBS) {
-                row("dbrow.herbiboar_herb_$herb") {
-                    columnRSCM(HERB, "obj.unidentified_$herb")
+            for ((row, obj, low, high) in HERBS) {
+                row(row) {
+                    columnRSCM(HERB, obj)
                     column(LOW, low)
                     column(HIGH, high)
                 }
@@ -162,15 +430,21 @@ object HerbiboarFossilsTable {
     const val MIN = 2
     const val MAX = 3
 
-    private data class Fossil(val name: String, val weight: Int, val min: Int, val max: Int)
+    private data class Fossil(
+        val row: String,
+        val obj: String,
+        val weight: Int,
+        val min: Int,
+        val max: Int,
+    )
 
     private val FOSSILS =
         listOf(
-            Fossil("numulite", 1260, 5, 24),
-            Fossil("small_unid", 70, 1, 1),
-            Fossil("medium_unid", 35, 1, 1),
-            Fossil("large_unid", 28, 1, 1),
-            Fossil("rare_unid", 7, 1, 1),
+            Fossil("dbrow.herbiboar_fossil_numulite", "obj.fossil_numulite", 1260, 5, 24),
+            Fossil("dbrow.herbiboar_fossil_small_unid", "obj.fossil_small_unid", 70, 1, 1),
+            Fossil("dbrow.herbiboar_fossil_medium_unid", "obj.fossil_medium_unid", 35, 1, 1),
+            Fossil("dbrow.herbiboar_fossil_large_unid", "obj.fossil_large_unid", 28, 1, 1),
+            Fossil("dbrow.herbiboar_fossil_rare_unid", "obj.fossil_rare_unid", 7, 1, 1),
         )
 
     fun herbiboarFossils() =
@@ -181,8 +455,8 @@ object HerbiboarFossilsTable {
             column("max", MAX, VarType.INT)
 
             for (fossil in FOSSILS) {
-                row("dbrow.herbiboar_fossil_${fossil.name}") {
-                    columnRSCM(FOSSIL, "obj.fossil_${fossil.name}")
+                row(fossil.row) {
+                    columnRSCM(FOSSIL, fossil.obj)
                     column(WEIGHT, fossil.weight)
                     column(MIN, fossil.min)
                     column(MAX, fossil.max)

@@ -1,7 +1,6 @@
 package org.rsmod.content.skills.hunter
 
-import dev.openrune.ServerCacheManager
-import dev.openrune.definition.type.VarBitType
+import dev.openrune.types.NpcServerType
 import dev.openrune.types.ObjectServerType
 import dev.openrune.types.enums.enum
 import jakarta.inject.Inject
@@ -11,11 +10,11 @@ import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
-import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onPlayerQueue
 import org.rsmod.api.table.HerbiboarFossilsRow
 import org.rsmod.api.table.HerbiboarHerbsRow
 import org.rsmod.api.table.HerbiboarLegsRow
@@ -24,6 +23,7 @@ import org.rsmod.content.other.pets.PetRewards
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
+import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -32,51 +32,51 @@ class HerbiboarScript
 constructor(
     private val objRepo: ObjRepository,
     private val npcRepo: NpcRepository,
-    private val worldRepo: WorldRepository,
     private val random: GameRandom,
     private val rumours: HunterRumours,
     private val pets: PetRewards,
 ) : PluginScript() {
     private val legs: List<Leg> by lazy { loadLegs() }
-    private val spots by lazy { enum<ObjectServerType, Int>("herbiboar_spots") }
-    private val spotGroups: Map<Int, Int?> by lazy { spots.backing.mapKeys { it.key.id } }
-    private val tunnels by lazy { enum<Int, CoordGrid>("herbiboar_tunnels") }
-
-    private val spotMessages: Map<Int, String?> by lazy {
-        enum<ObjectServerType, String>("herbiboar_spot_messages").backing.mapKeys { it.key.id }
-    }
-    private val trailVarbits: List<VarBitType> by lazy { legs.map { it.trail }.distinctBy { it.id } }
+    private val trails: List<String> by lazy { legs.map { it.trail }.distinct() }
+    private val spots by lazy { enum<ObjectServerType, String>("herbiboar_spot_messages") }
+    private val spotMessages by lazy { spots.backing.mapKeys { it.key.id } }
+    private val tunnels by lazy { enum<Int, CoordGrid>("fossil_herbiboar_tunnels") }
+    private val burrowing by lazy { enum<Int, NpcServerType>("herbiboar_burrowing") }
 
     override fun ScriptContext.startup() {
         for (start in START_LOCS) {
             onOpLoc1(start) { inspectStart(it.loc.id) }
-            onOpLoc2(start) { mes("You have harvested ${vars[HARVESTED]} Herbiboars.") }
+            onOpLoc2(start) { checkCount() }
             onOpLoc3(start) { toggleWarning() }
         }
         for (spot in spots.keys) {
-            onOpLoc1(spot.internalName) { inspectSpot(it.loc.id) }
+            onOpLoc1(spot) { inspectSpot(it.loc.id) }
         }
         onOpLoc1(TUNNEL) { attackTunnel(it.loc.coords) }
         onOpLoc2(TUNNEL) { attackTunnel(it.loc.coords) }
         onOpNpc1(HERBIBOAR) { harvest(it.npc) }
+        onPlayerQueue(BURROWED_QUEUE) { VarPlayerIntMapSetter.set(player, ANIM, 0) }
     }
 
     internal suspend fun ProtectedAccess.inspectStart(loc: Int) {
+        arriveDelay()
         if (stat(HUNTER) < LEVEL) {
             mes("You need a Hunter level of $LEVEL to track a herbiboar.")
             return
         }
         if (RING_OF_PURSUIT in player.worn) {
-            mes("Hmm, seems my ring of pursuit doesn't work here. Must be the magic of these mushrooms.")
+            mes(
+                "Hmm, seems my ring of pursuit doesn't work here. " +
+                    "Must be the magic of these mushrooms."
+            )
         }
         if (vars[VISIBLE] != 0 && vars[IGNORE_WARNING] == 0) {
             val title = "Start a new track? Your caught herbiboar will escape."
             if (!choice2("Yes.", true, "No.", false, title)) return
         }
-        anim(INSPECT_SEQ)
-        delay(INSPECT_TICKS)
+        search()
         reset(player)
-        val first = legs.filter { it.from == loc }.randomOrNull(random) ?: return
+        val first = legs.filter { it.from == loc }.randomOrNull() ?: return
         VarPlayerIntMapSetter.set(player, ROUTE_LENGTH, random.of(MIN_LEGS, MAX_LEGS))
         reveal(player, first)
         mes("Closer inspection reveals tracks leading away from you.")
@@ -84,8 +84,8 @@ constructor(
     }
 
     internal suspend fun ProtectedAccess.inspectSpot(loc: Int) {
-        anim(INSPECT_SEQ)
-        delay(INSPECT_TICKS)
+        arriveDelay()
+        search()
         val leg = legs.firstOrNull { it.from == loc && player.vars[it.trail] == it.dir }
         if (leg == null) {
             mes("Nothing seems to be out of place here.")
@@ -93,7 +93,7 @@ constructor(
         }
         reveal(player, leg)
         VarPlayerIntMapSetter.set(player, STARTED, 1)
-        mes(checkNotNull(spotMessages[loc]), ChatType.Spam)
+        mes(spotMessages.getValue(loc)!!, ChatType.Spam)
         if (isLast(player, leg)) {
             VarPlayerIntMapSetter.set(player, ENDS, leg.endTunnel)
             return
@@ -103,75 +103,109 @@ constructor(
         if (!continueFrom(player, leg)) confuse()
     }
 
+    private suspend fun ProtectedAccess.search() {
+        delay(1)
+        anim(INSPECT_SEQ)
+        delay(ACTION_TICKS)
+    }
+
     internal suspend fun ProtectedAccess.attackTunnel(coords: CoordGrid) {
+        arriveDelay()
         val index = tunnels.backing.entries.firstOrNull { it.value == coords }?.key ?: return
         if (vars[ENDS] != index) {
             mes("Nothing seems to be hiding in this tunnel.")
             return
         }
+        soundSynth(SWING_SYNTH)
+        delay(1)
         anim(KICK_SEQ)
-        soundSynth(KICK_SYNTH)
+        soundSynth(APPEAR_SYNTH)
         VarPlayerIntMapSetter.set(player, ANIM, index)
-        herbiboarAt(coords)?.anim(APPEAR_SEQ)
-        delay(INSPECT_TICKS)
-        if (vars[ENDS] != index) return
+        burrowingAt(coords, index)?.anim(APPEAR_SEQ)
+        delay(ACTION_TICKS)
         VarPlayerIntMapSetter.set(player, ANIM, 0)
-        VarPlayerIntMapSetter.set(player, VISIBLE, index)
+        if (vars[ENDS] != index) return
         mes("You stun the creature.")
         reset(player)
         VarPlayerIntMapSetter.set(player, VISIBLE, index)
         statAdvance(HUNTER, tunnelXp(statBase(HUNTER)).toDouble())
     }
 
-    private fun herbiboarAt(coords: CoordGrid): Npc? =
-        npcRepo.findAll(org.rsmod.map.zone.ZoneKey.from(coords), zoneRadius = 1)
-            .filter { it.type.internalName.startsWith(HERBIBOAR_PREFIX) }
-            .minByOrNull { HunterTrapScript.distance(it.coords, coords) }
+    private fun burrowingAt(coords: CoordGrid, index: Int): Npc? {
+        val type = burrowing[index] ?: return null
+        return npcRepo.findAll(ZoneKey.from(coords), zoneRadius = 1).firstOrNull {
+            it.id == type.id
+        }
+    }
 
     internal suspend fun ProtectedAccess.harvest(npc: Npc) {
-        val index = vars[VISIBLE]
-        if (index == 0) return
+        arriveDelay()
         if (stat(HERBLORE) < HERBLORE_LEVEL) {
             mes("You need a Herblore level of $HERBLORE_LEVEL to harvest from the herbiboar.")
             return
         }
+        delay(1)
+        val index = vars[VISIBLE]
+        if (index == 0) return
         anim(HARVEST_SEQ)
         npc.anim(HARVEST_NPC_SEQ)
-        delay(INSPECT_TICKS)
+        delay(ACTION_TICKS)
         if (vars[VISIBLE] != index) return
-        val secateurs = SECATEURS in inv || SECATEURS in player.worn
-        val count = random.of(1, 3) + if (secateurs) 1 else 0
-        VarPlayerIntMapSetter.set(player, VISIBLE, 0)
         VarPlayerIntMapSetter.set(player, ANIM, index)
-        npc.anim(ESCAPE_NPC_SEQ)
-        npc.spotanim(ESCAPE_SPOTANIM)
-        worldRepo.soundArea(npc.coords, ESCAPE_SYNTH)
-        repeat(count) { invAddOrDrop(objRepo, rollHerb(stat(HERBLORE)) { random.of(it) }) }
-        if (count > 1) statAdvance(HERBLORE, HERB_XP * (count - 1))
-        if (HORN_OF_PLENTY in player.worn && vars[HORN_CHARGES] > 0 && random.of(HORN_CHANCE) == 0) {
-            VarPlayerIntMapSetter.set(player, HORN_CHARGES, vars[HORN_CHARGES] - 1)
-            repeat(random.of(1, 3) + if (secateurs) 1 else 0) {
-                invAddOrDrop(objRepo, rollHerb(stat(HERBLORE)) { random.of(it) })
-            }
-        }
+        VarPlayerIntMapSetter.set(player, VISIBLE, 0)
+        val burrowing = burrowingAt(npc.coords, index)
+        burrowing?.anim(ESCAPE_NPC_SEQ)
+        burrowing?.spotanim(ESCAPE_SPOTANIM)
+        soundSynth(ESCAPE_SYNTH)
         val harvested = vars[HARVESTED] + 1
         VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
         rumours.onCatch(player, HERBIBOAR)
         mes("You harvest herbs from the herbiboar, whereupon it escapes.")
         mes("Your herbiboar harvest count is: <col=ff0000>$harvested</col>.")
+        giveHerbs()
         if (random.of(HERBI_RATE) == 0) pets.give(player, HERBI)
-        delay(ESCAPE_TICKS)
-        if (vars[ANIM] == index) VarPlayerIntMapSetter.set(player, ANIM, 0)
+        longQueueAccelerate(BURROWED_QUEUE, ESCAPE_TICKS)
     }
 
-    private fun ProtectedAccess.toggleWarning() {
+    private fun ProtectedAccess.giveHerbs() {
+        val secateurs = SECATEURS in inv || SECATEURS in player.worn
+        val count = random.of(1, 3) + if (secateurs) 1 else 0
+        var multiplier = 1
+        repeat(count) {
+            if (hornDoubles()) multiplier *= 2
+            val herb = rollHerb(stat(HERBLORE)) { random.of(it) }
+            repeat(multiplier) { invAddOrDrop(objRepo, herb) }
+        }
+        if (count > 1) statAdvance(HERBLORE, HERB_XP * (count - 1))
+    }
+
+    private fun ProtectedAccess.hornDoubles(): Boolean {
+        val charges = vars[HORN_CHARGES]
+        if (HORN_OF_PLENTY !in player.worn || charges == 0) return false
+        if (random.of(HORN_CHANCE) == 0) {
+            VarPlayerIntMapSetter.set(player, HORN_CHARGES, charges - 1)
+            return true
+        }
+        val catches = (vars[HORN_CATCHES] + 1) % HORN_CHARGE_CATCHES
+        VarPlayerIntMapSetter.set(player, HORN_CATCHES, catches)
+        if (catches == 0) VarPlayerIntMapSetter.set(player, HORN_CHARGES, charges - 1)
+        return false
+    }
+
+    private suspend fun ProtectedAccess.checkCount() {
+        arriveDelay()
+        objbox("obj.huntguide_herbiboar", "You have harvested ${vars[HARVESTED]} Herbiboars.")
+    }
+
+    private suspend fun ProtectedAccess.toggleWarning() {
+        arriveDelay()
         val ignore = vars[IGNORE_WARNING] == 0
         VarPlayerIntMapSetter.set(player, IGNORE_WARNING, if (ignore) 1 else 0)
-        if (ignore) {
-            mes("You will no longer be warned if you try to track a second herbiboar before harvesting a caught one.")
-        } else {
-            mes("You will now be warned if you try to track a second herbiboar before harvesting a caught one.")
-        }
+        val now = if (ignore) "no longer" else "now"
+        mes(
+            "You will $now be warned if you try to track a second herbiboar " +
+                "before harvesting a caught one."
+        )
     }
 
     private fun ProtectedAccess.confuse() {
@@ -188,70 +222,78 @@ constructor(
         for (fossil in HerbiboarFossilsRow.all()) {
             edge += fossil.weight
             if (roll < edge) {
-                invAddOrDrop(objRepo, fossil.fossil.internalName, random.of(fossil.min, fossil.max))
+                invAddOrDrop(objRepo, fossil.fossilGameval, random.of(fossil.min, fossil.max))
                 return
             }
         }
     }
 
     private fun continueFrom(player: Player, leg: Leg): Boolean {
-        val group = leg.toGroup ?: return true
-        val used = trailVarbits.filter { player.vars[it] != 0 }.map { it.id }.toSet()
-        val candidates =
-            legs.filter { spotGroups[it.from] == group && it.trail.id !in used && it.trail.id != leg.trail.id }
-        if (candidates.isEmpty()) return false
-        val revealed = revealedCount(player)
-        val wantEnd = revealed + 1 >= player.vars[ROUTE_LENGTH]
-        val preferred = candidates.filter { (it.endTunnel > 0) == wantEnd }.ifEmpty { candidates }
-        val next = preferred.randomOrNull(random) ?: return false
+        val spot = leg.to.randomOrNull() ?: return true
+        val unused = legs.filter { it.from == spot && player.vars[it.trail] == 0 }
+        val ending = revealedCount(player) + 1 >= player.vars[ROUTE_LENGTH]
+        val preferred = unused.filter { (it.endTunnel > 0) == ending }.ifEmpty { unused }
+        val next = preferred.randomOrNull() ?: return false
         VarPlayerIntMapSetter.set(player, next.trail, next.dir)
         return true
     }
 
     private fun isLast(player: Player, leg: Leg): Boolean =
-        leg.toGroup == null || (leg.endTunnel > 0 && revealedCount(player) >= player.vars[ROUTE_LENGTH])
+        leg.to.isEmpty() ||
+            (leg.endTunnel > 0 && revealedCount(player) >= player.vars[ROUTE_LENGTH])
 
-    private fun revealedCount(player: Player): Int = trailVarbits.count { player.vars[it] >= REVEALED }
+    private fun revealedCount(player: Player): Int = trails.count { player.vars[it] >= REVEALED }
 
     private fun reveal(player: Player, leg: Leg) {
         VarPlayerIntMapSetter.set(player, leg.trail, leg.dir + 2)
     }
 
     private fun reset(player: Player) {
-        for (varbit in trailVarbits) VarPlayerIntMapSetter.set(player, varbit, 0)
+        for (trail in trails) VarPlayerIntMapSetter.set(player, trail, 0)
         VarPlayerIntMapSetter.set(player, ENDS, 0)
         VarPlayerIntMapSetter.set(player, STARTED, 0)
         VarPlayerIntMapSetter.set(player, VISIBLE, 0)
     }
 
-    private fun <T> List<T>.randomOrNull(random: GameRandom): T? = if (isEmpty()) null else this[random.of(size)]
+    private fun <T> List<T>.randomOrNull(): T? = if (isEmpty()) null else this[random.of(size)]
 
-    internal data class Leg(val from: Int, val trail: VarBitType, val dir: Int, val toGroup: Int?, val endTunnel: Int)
+    internal data class Leg(
+        val from: Int,
+        val trail: String,
+        val dir: Int,
+        val to: List<Int>,
+        val endTunnel: Int,
+    )
 
     private fun loadLegs(): List<Leg> =
-        HerbiboarLegsRow.all().map {
-            Leg(
-                from = it.fromLoc.id,
-                trail = checkNotNull(ServerCacheManager.getVarbit(it.trail)) { "Missing trail varbit ${it.trail}" },
-                dir = it.dir,
-                toGroup = it.toGroup.takeIf { group -> group >= 0 },
-                endTunnel = it.endTunnel,
-            )
+        HerbiboarLegsRow.all().map { row ->
+            Leg(row.fromLoc.id, row.trail, row.dir, row.toLocs.map { it.id }, row.endTunnel)
         }
 
     internal companion object {
         private val ROW by lazy { HunterHerbiboarRow.getRow("dbrow.hunter_herbiboar") }
         const val HUNTER = "stat.hunter"
         const val HERBLORE = "stat.herblore"
-        val LEVEL: Int get() = ROW.level
-        val HERBLORE_LEVEL: Int get() = ROW.herbLevel
-        val INSPECT_XP: Double get() = ROW.inspectXpTenths / 10.0
-        val HERB_XP: Double get() = ROW.herbXpTenths / 10.0
-        val MIN_LEGS: Int get() = ROW.minLegs
-        val MAX_LEGS: Int get() = ROW.maxLegs
+        val LEVEL: Int
+            get() = ROW.level
+
+        val HERBLORE_LEVEL: Int
+            get() = ROW.herbLevel
+
+        val INSPECT_XP: Double
+            get() = ROW.inspectXpTenths / 10.0
+
+        val HERB_XP: Double
+            get() = ROW.herbXpTenths / 10.0
+
+        val MIN_LEGS: Int
+            get() = ROW.minLegs
+
+        val MAX_LEGS: Int
+            get() = ROW.maxLegs
+
         const val REVEALED = 3
-        const val FADED = 5
-        private const val INSPECT_TICKS = 2
+        private const val ACTION_TICKS = 2
 
         const val TUNNEL = "loc.hunting_trail_end_fossil"
         const val HERBIBOAR = "npc.fossil_herbiboar_visible"
@@ -269,21 +311,37 @@ constructor(
         private const val HARVEST_NPC_SEQ = "seq.fossil_npc_herbiboar_wake"
         private const val ESCAPE_NPC_SEQ = "seq.fossil_npc_herbiboar_burrow"
         private const val ESCAPE_SPOTANIM = "spotanim.misty"
-        private const val KICK_SYNTH = "synth.mole_burrow_up"
+        private const val SWING_SYNTH = "synth.unarmed_punch"
+        private const val APPEAR_SYNTH = "synth.mole_burrow_up"
         private const val ESCAPE_SYNTH = "synth.mole_burrow_down"
-        private const val ESCAPE_TICKS = 3
+        private const val ESCAPE_TICKS = 4
+        private const val BURROWED_QUEUE = "queue.herbiboar_burrowed"
         const val ANIM = "varbit.fossil_herbiboar_anim"
         const val RING_OF_PURSUIT = "obj.ring_of_pursuit"
         const val HORN_OF_PLENTY = "obj.horn_of_plenty"
-        const val HORN_CHARGES = "varbit.horn_of_plenty_counter"
-        val HORN_CHANCE: Int get() = ROW.hornChance
+        const val HORN_CHARGES = "varbit.charges_horn_of_plenty_quantity"
+        const val HORN_CATCHES = "varbit.horn_of_plenty_counter"
+        val HORN_CHANCE: Int
+            get() = ROW.hornChance
+
+        val HORN_CHARGE_CATCHES: Int
+            get() = ROW.hornChargeCatches
+
         const val HERBI = "obj.herbiboarpet"
-        val HERBI_RATE: Int get() = ROW.petRate
-        const val HERBIBOAR_PREFIX = "fossil_herbiboar"
+        val HERBI_RATE: Int
+            get() = ROW.petRate
 
-        val START_LOCS = (1..5).map { "loc.hunting_trail_spawn_fossil$it" }
+        val START_LOCS =
+            listOf(
+                "loc.hunting_trail_spawn_fossil1",
+                "loc.hunting_trail_spawn_fossil2",
+                "loc.hunting_trail_spawn_fossil3",
+                "loc.hunting_trail_spawn_fossil4",
+                "loc.hunting_trail_spawn_fossil5",
+            )
 
-        private val FOSSIL_ROLL: Int get() = ROW.fossilRate
+        private val FOSSIL_ROLL: Int
+            get() = ROW.fossilRate
 
         private val TUNNEL_XP by lazy { enum<Int, Int>("herbiboar_tunnel_xp") }
 
@@ -296,9 +354,9 @@ constructor(
         fun rollHerb(level: Int, nextInt: (Int) -> Int): String {
             val rows = HerbiboarHerbsRow.all()
             for (row in rows) {
-                if (nextInt(256) < herbChance(level, row.low, row.high)) return row.herb.internalName
+                if (nextInt(256) < herbChance(level, row.low, row.high)) return row.herbGameval
             }
-            return rows.last().herb.internalName
+            return rows.last().herbGameval
         }
     }
 }

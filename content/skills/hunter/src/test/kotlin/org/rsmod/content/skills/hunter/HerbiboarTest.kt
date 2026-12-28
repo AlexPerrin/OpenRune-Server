@@ -34,15 +34,14 @@ class HerbiboarTest {
         HerbiboarScript(
             ObjRepository(MapClock(100), registry),
             mockk(relaxed = true),
-            mockk(relaxed = true),
             fixed,
             mockk(relaxed = true),
             mockk(relaxed = true),
         )
     private val npc = mockk<Npc>(relaxed = true)
-    private val herbs by lazy { HerbiboarHerbsRow.all().map { InvObj(it.herb.internalName, 1).id }.toSet() }
-    private val fossils by lazy { HerbiboarFossilsRow.all().map { InvObj(it.fossil.internalName, 1).id }.toSet() }
-    private val leg by lazy { f.field<List<HerbiboarScript.Leg>>(script, "legs").first { it.toGroup != null } }
+    private val herbs by lazy { HerbiboarHerbsRow.all().map { InvObj(it.herbGameval, 1).id }.toSet() }
+    private val fossils by lazy { HerbiboarFossilsRow.all().map { InvObj(it.fossilGameval, 1).id }.toSet() }
+    private val leg by lazy { f.field<List<HerbiboarScript.Leg>>(script, "legs").first { it.to.isNotEmpty() } }
 
     private fun caught() {
         for (stat in listOf("stat.hunter", "stat.herblore")) {
@@ -109,15 +108,16 @@ class HerbiboarTest {
     }
 
     @Test
-    fun `the horn of plenty spends each charge once`() {
+    fun `the horn of plenty doubles the herbs from each proc on and spends its charges once`() {
         f.player.worn[5] = InvObj(HerbiboarScript.HORN_OF_PLENTY, 1)
-        VarPlayerIntMapSetter.set(f.player, HerbiboarScript.HORN_CHARGES, 1)
-        repeat(100) {
-            caught()
-            f.run(script, "harvest", npc)
-        }
+        VarPlayerIntMapSetter.set(f.player, HerbiboarScript.HORN_CHARGES, 2)
+        caught()
+        f.run(script, "harvest", npc)
         assertEquals(0, f.player.vars[HerbiboarScript.HORN_CHARGES])
-        assertEquals(101 * HERBS, held() + ground())
+        assertEquals(2 + 4 + 4, held() + ground())
+        caught()
+        f.run(script, "harvest", npc)
+        assertEquals(2 + 4 + 4 + HERBS, held() + ground())
     }
 
     @Test

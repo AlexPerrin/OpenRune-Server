@@ -120,10 +120,11 @@ object HunterActivityTables {
             column("inspect_xp_tenths", 2, VarType.INT)
             column("herb_xp_tenths", 3, VarType.INT)
             column("horn_chance", 4, VarType.INT)
-            column("pet_rate", 5, VarType.INT)
-            column("fossil_rate", 6, VarType.INT)
-            column("min_legs", 7, VarType.INT)
-            column("max_legs", 8, VarType.INT)
+            column("horn_charge_catches", 5, VarType.INT)
+            column("pet_rate", 6, VarType.INT)
+            column("fossil_rate", 7, VarType.INT)
+            column("min_legs", 8, VarType.INT)
+            column("max_legs", 9, VarType.INT)
 
             row("dbrow.hunter_herbiboar") {
                 column(0, 80)
@@ -131,10 +132,11 @@ object HunterActivityTables {
                 column(2, 500)
                 column(3, 250)
                 column(4, 10)
-                column(5, 6500)
-                column(6, 3500)
-                column(7, 3)
-                column(8, 6)
+                column(5, 25)
+                column(6, 6500)
+                column(7, 3500)
+                column(8, 3)
+                column(9, 7)
             }
         }
 
