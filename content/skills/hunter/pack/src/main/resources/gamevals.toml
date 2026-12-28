@@ -30,3 +30,6 @@ hunter_rumour_last = 63783
 hunter_rumour_torn_blueprints = 65466
 hunter_rumour_reshuffled = 65432
 hunter_rumour_part_source = 65434
+
+[gamevals.varbit]
+hunter_cape_guild_unlocked = 65391

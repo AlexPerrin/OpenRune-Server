@@ -348,6 +348,7 @@ hunter_trap_soft_ground = 32745
 hunter_trap_bank = 32697
 hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
+entrana = 32694
 
 [gamevals.category]
 hunting_antler_bolts = 584
@@ -377,6 +378,7 @@ birdhouse_clue_nest_rates = 65448
 birdhouse_nest_weights = 65436
 herbiboar_burrowing = 65435
 fossil_herbiboar_tunnels = 4595
+hunter_custom_furs = 1559
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
@@ -385,3 +387,10 @@ goat_lure_telegrab = 65522
 hunter_aerial_return = 65510
 hunter_aerial_cut = 65512
 herbiboar_burrowed = 65509
+
+[gamevals.param]
+hunter_custom_fur = 733
+hunter_custom_fur_perfect = 734
+hunter_custom_fur_count = 735
+hunter_custom_fur_fee = 736
+hunter_custom_fur_garment = 737

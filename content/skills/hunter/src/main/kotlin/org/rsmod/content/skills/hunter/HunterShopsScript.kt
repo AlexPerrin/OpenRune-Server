@@ -7,7 +7,6 @@ import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpNpc5
 import org.rsmod.api.shops.Shops
-import org.rsmod.content.skills.hunter.HunterCapeScript.Companion.GUILD_LEVEL
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
@@ -75,10 +74,11 @@ class HunterShopsScript @Inject constructor(private val shops: Shops) : PluginSc
         openImia(player, npc)
     }
 
-    private companion object {
-        const val ALECK = "npc.hunting_shop_owner_yanille"
-        const val ARTIMEUS = "npc.hunting_shop_owner_nardah"
-        const val STROM = "npc.tortugan_strom_2ops"
-        const val IMIA = "npc.hg_mixedhide_seller"
+    internal companion object {
+        const val GUILD_LEVEL = 46
+        private const val ALECK = "npc.hunting_shop_owner_yanille"
+        private const val ARTIMEUS = "npc.hunting_shop_owner_nardah"
+        private const val STROM = "npc.tortugan_strom_2ops"
+        private const val IMIA = "npc.hg_mixedhide_seller"
     }
 }

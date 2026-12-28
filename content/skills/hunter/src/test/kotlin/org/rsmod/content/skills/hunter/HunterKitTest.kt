@@ -1,7 +1,5 @@
 package org.rsmod.content.skills.hunter
 
-import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,14 +18,13 @@ import org.rsmod.game.inv.InvObj
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
 class HunterKitTest {
-    private val script = HunterKitScript(mockk(relaxed = true), mockk(relaxed = true))
+    private val script = HunterKitScript(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
     private val contents by lazy { hunter_kit_contents.values.filterNotNull().map { it.internalName } }
 
     private fun caster(f: HunterFixture): HunterKitScript {
         val spell = mockk<MagicSpell>(relaxed = true)
-        every { spell.component.packed } returns SPELL.asRSCM(RSCMType.COMPONENT)
         val spells = mockk<MagicSpellRegistry>()
-        every { spells.allSpells() } returns listOf(spell)
+        every { spells.getObjSpell(any()) } returns spell
         val runes = mockk<MagicRuneManager>(relaxed = true)
         every { runes.attemptCast(any(), any(), any()) } answers {
             val rune = f.player.inv[RUNE_SLOT]
@@ -38,7 +35,7 @@ class HunterKitTest {
                 CastResult.Success.AllUnlimited
             }
         }
-        return HunterKitScript(spells, runes)
+        return HunterKitScript(spells, runes, mockk(relaxed = true))
     }
 
     @Test
@@ -92,7 +89,6 @@ class HunterKitTest {
 
     companion object {
         private const val KIT = "obj.dream_hunter_box"
-        private const val SPELL = "component.magic_spellbook:hunter_kit"
         private const val RUNE = "obj.earthrune"
         private const val RUNE_SLOT = 27
 

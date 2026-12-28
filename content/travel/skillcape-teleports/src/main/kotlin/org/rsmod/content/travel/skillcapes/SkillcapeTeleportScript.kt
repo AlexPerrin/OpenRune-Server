@@ -6,6 +6,8 @@ import jakarta.inject.Inject
 import org.rsmod.api.player.hook.ItemTeleportCaster
 import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeldSubOp
@@ -14,10 +16,14 @@ import org.rsmod.api.script.onOpWorn4
 import org.rsmod.api.script.onOpWorn5
 import org.rsmod.api.script.onOpWornSubOp
 import org.rsmod.api.table.SkillcapeTeleportDestinationsRow
-import org.rsmod.api.utils.time.epochMinute
+import org.rsmod.api.utils.time.runeday
+import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.Inventory
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+
+private var Player.hunterTeleports by intVarBit("varbit.chinchompa_teleports")
+private var Player.hunterTeleportDay by intVarp("varp.hunter_cape_teleport_day")
 
 class SkillcapeTeleportScript @Inject constructor(private val caster: ItemTeleportCaster) :
     PluginScript() {
@@ -96,22 +102,15 @@ class SkillcapeTeleportScript @Inject constructor(private val caster: ItemTelepo
             return
         }
         if (!isUnlocked(row)) return
-        val unlock = row.unlockVarp?.let { RSCM.getReverseMapping(RSCMType.VARP, it) }
-        if (unlock != null && vars[unlock] == 0) {
-            mes("Your cape cannot take you there yet.")
-            return
-        }
         val limit = row.dailyLimit
-        if (limit != null && dailyUsed(row) >= limit) {
-            mes("You have used all of your cape's teleports there for today.")
-            return
-        }
+        if (limit != null && !hasTeleportsLeft(limit)) return
         with(caster) {
             cast(TeleportType.Standard, row.coords) {
                 if (container[slot] != selected || !isUnlocked(row)) return@cast false
                 if (limit != null) {
-                    val used = RSCM.getReverseMapping(RSCMType.VARBIT, checkNotNull(row.dailyVarbit))
-                    vars[used] = dailyUsed(row) + 1
+                    if (!hasTeleportsLeft(limit)) return@cast false
+                    player.hunterTeleports++
+                    mes("You have ${limit - player.hunterTeleports} teleports remaining today.")
                 }
                 true
             }
@@ -125,19 +124,18 @@ class SkillcapeTeleportScript @Inject constructor(private val caster: ItemTelepo
         return false
     }
 
-    private fun ProtectedAccess.dailyUsed(row: SkillcapeTeleportDestinationsRow): Int {
-        val used = RSCM.getReverseMapping(RSCMType.VARBIT, checkNotNull(row.dailyVarbit))
-        val day = RSCM.getReverseMapping(RSCMType.VARP, checkNotNull(row.dailyDayVarp))
-        val today = epochMinute() / MINUTES_PER_DAY
-        if (vars[day] != today) {
-            vars[day] = today
-            vars[used] = 0
+    private fun ProtectedAccess.hasTeleportsLeft(limit: Int): Boolean {
+        val today = runeday()
+        if (player.hunterTeleportDay != today) {
+            player.hunterTeleportDay = today
+            player.hunterTeleports = 0
         }
-        return vars[used]
+        if (player.hunterTeleports < limit) return true
+        mes("You have 0 teleports remaining today.")
+        return false
     }
 
     private companion object {
         private const val MAX_LEVEL = 99
-        private const val MINUTES_PER_DAY = 1440
     }
 }

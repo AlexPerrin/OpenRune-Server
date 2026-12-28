@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.hunter
 
+import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
@@ -10,45 +11,65 @@ import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onIfModalButton
-import org.rsmod.api.table.hunter.HunterCustomFursRow
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
+internal class FurGarment(
+    val obj: ItemServerType,
+    val furs: List<ItemServerType>,
+    val count: Int,
+    val fee: Int,
+)
+
 class HunterFurClothingScript : PluginScript() {
-    private val garments by lazy { HunterCustomFursRow.all().associateBy { it.garment.id } }
+    internal val garments: Map<Int, FurGarment> by lazy { loadGarments() }
 
     override fun ScriptContext.startup() {
         onIfModalButton(CHOICES) {
-            val obj = it.obj ?: return@onIfModalButton
+            val garment = garments[it.comsub] ?: return@onIfModalButton
             when (it.op) {
-                IfButtonOp.Op1 -> value(obj)
-                IfButtonOp.Op2 -> make(obj, 1)
-                IfButtonOp.Op3 -> make(obj, 5)
-                IfButtonOp.Op4 -> make(obj, 10)
-                IfButtonOp.Op5 -> mes(obj.examine)
+                IfButtonOp.Op1 -> value(garment)
+                IfButtonOp.Op2 -> make(garment, 1)
+                IfButtonOp.Op3 -> make(garment, 5)
+                IfButtonOp.Op4 -> make(garment, 10)
+                IfButtonOp.Op5 -> mes(garment.obj.examine)
                 else -> Unit
             }
         }
     }
 
-    private fun ProtectedAccess.value(obj: ItemServerType) {
-        val garment = garments[obj.id] ?: return
-        mes("${obj.name}: costs ${garment.fee} coins and ${garment.count} ${garment.furs.last().name.lowercase()}.")
+    private fun loadGarments(): Map<Int, FurGarment> {
+        val rows = checkNotNull(ServerCacheManager.getEnum("enum.hunter_custom_furs"))
+        return rows.values.entries.associate { (index, structId) ->
+            val struct = checkNotNull(ServerCacheManager.getStruct((structId as Number).toInt()))
+            fun param(name: String) = struct.params?.get(name.asRSCM(RSCMType.PARAM)) as? Int
+            fun obj(name: String) = param(name)?.let(ServerCacheManager::getItem)
+            (index as Number).toInt() to
+                FurGarment(
+                    obj = checkNotNull(obj("param.hunter_custom_fur_garment")),
+                    furs = listOfNotNull(obj("param.hunter_custom_fur"), obj("param.hunter_custom_fur_perfect")),
+                    count = checkNotNull(param("param.hunter_custom_fur_count")),
+                    fee = checkNotNull(param("param.hunter_custom_fur_fee")),
+                )
+        }
     }
 
-    private fun ProtectedAccess.make(obj: ItemServerType, amount: Int) {
-        val garment = garments[obj.id] ?: return
+    private fun ProtectedAccess.value(garment: FurGarment) {
+        mes("${garment.obj.name}: costs ${garment.fee} coins and ${garment.price()}.")
+    }
+
+    private fun ProtectedAccess.make(garment: FurGarment, amount: Int) {
         repeat(amount) { made ->
             if (!trade(garment)) {
-                if (made == 0) {
-                    mes("You need ${garment.count} ${garment.furs.last().name.lowercase()} and ${garment.fee} coins for that.")
-                }
+                if (made == 0) mes("You need ${garment.price()} and ${garment.fee} coins for that.")
                 return
             }
         }
     }
 
-    private fun ProtectedAccess.trade(garment: HunterCustomFursRow): Boolean {
+    private fun FurGarment.price() = "$count ${furs.last().name.lowercase()}"
+
+    private fun ProtectedAccess.trade(garment: FurGarment): Boolean {
         val fur = garment.furs.firstOrNull { inv.count(it.internalName) >= garment.count } ?: return false
         val slot = inv.indexOfFirst { it?.id == fur.id }
         return player
@@ -56,7 +77,7 @@ class HunterFurClothingScript : PluginScript() {
                 val target = select(inv)
                 delete(target, COINS.asRSCM(RSCMType.OBJ), garment.fee)
                 delete(target, fur.id, garment.count)
-                add(target, garment.garment.id, 1, slot = slot)
+                add(target, garment.obj.id, 1, slot = slot)
             }
             .success
     }

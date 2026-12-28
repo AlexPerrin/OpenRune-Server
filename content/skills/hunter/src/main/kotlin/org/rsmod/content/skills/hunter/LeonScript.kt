@@ -14,9 +14,12 @@ import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.shops.Shops
 import org.rsmod.api.table.hunter.HunterLeonBoltsRow
+import org.rsmod.content.skills.Material
+import org.rsmod.content.skills.SkillMultiConfig
+import org.rsmod.content.skills.SkillMultiEntry
 import org.rsmod.content.skills.openSkillMulti
-import org.rsmod.content.skills.skillMulti
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.inv.InvObj
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -193,16 +196,20 @@ class LeonScript @Inject constructor(private val shops: Shops) : PluginScript() 
     }
 
     private suspend fun ProtectedAccess.ammo() {
-        val menu = skillMulti {
-            verb("make")
-            for (bolt in HunterLeonBoltsRow.all()) {
-                entry(bolt.bolts.internalName) {
-                    material(bolt.spike.internalName)
-                    material(COINS, bolt.fee)
-                }
+        val entries =
+            HunterLeonBoltsRow.all().sortedBy { it.fee }.map {
+                SkillMultiEntry(
+                    internal = it.bolts.internalName,
+                    materials = listOf(Material(it.spike.internalName), Material(COINS, it.fee)),
+                    label = it.label,
+                )
             }
-        }
-        val config = menu.copy(maxCountProvider = { inv, entry -> maxOf(1, entry.maxCount(inv)) })
+        val config =
+            SkillMultiConfig(
+                verb = "make",
+                entries = entries,
+                maxCountProvider = { inv, entry -> maxOf(1, entry.maxCount(inv)) },
+            )
         openSkillMulti(config) { selection ->
             val bolt = HunterLeonBoltsRow.all().first { it.bolts.internalName == selection.entry.internal }
             make(bolt, selection.amount)
@@ -214,7 +221,11 @@ class LeonScript @Inject constructor(private val shops: Shops) : PluginScript() 
         val bolts = bolt.bolts.name.lowercase()
         val count = minOf(amount, inv.count(bolt.spike.internalName), inv.count(COINS) / bolt.fee)
         if (count <= 0) {
-            mesbox("You need 1 $spike and ${bolt.fee} coins to make ${bolt.count} $bolts.")
+            doubleobjbox(
+                InvObj(bolt.spike),
+                InvObj(COINS, SHOWN_COINS),
+                "You need 1 $spike and ${bolt.fee} coins to make ${bolt.count} $bolts.",
+            )
             return
         }
         val made =
@@ -241,5 +252,6 @@ class LeonScript @Inject constructor(private val shops: Shops) : PluginScript() 
         const val SHOP_TITLE = "Leon's Prototype Crossbow."
         const val CROSSBOW = "obj.hunting_crossbow"
         const val COINS = "obj.coins"
+        const val SHOWN_COINS = 25
     }
 }

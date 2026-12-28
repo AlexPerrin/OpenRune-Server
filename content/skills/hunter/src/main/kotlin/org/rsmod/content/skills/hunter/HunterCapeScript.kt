@@ -3,30 +3,27 @@ package org.rsmod.content.skills.hunter
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statBase
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpWorn2
-import org.rsmod.api.table.hunter.HunterCapeRow
+import org.rsmod.content.skills.hunter.HunterShopsScript.Companion.GUILD_LEVEL
+import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
+private var Player.metApatura by boolVarBit("varbit.afl_mastermet")
+private var Player.guildTeleport by boolVarBit("varbit.hunter_cape_guild_unlocked")
+
 class HunterCapeScript : PluginScript() {
     override fun ScriptContext.startup() {
-        for (cape in CAPES) {
+        for (cape in HUNTER_CAPES) {
             onOpWorn2(cape) { boost() }
         }
         onOpNpc1(APATURA) { startDialogue(it.npc) { apatura() } }
     }
 
     private fun ProtectedAccess.boost() {
-        if (!isMaster()) return
         statBoost(HUNTER, constant = 1, percent = 0)
-    }
-
-    private fun ProtectedAccess.isMaster(): Boolean {
-        if (player.statBase(HUNTER) >= 99) return true
-        mes("You need a Hunter level of 99 to do that.")
-        return false
     }
 
     private suspend fun Dialogue.apatura() {
@@ -38,22 +35,23 @@ class HunterCapeScript : PluginScript() {
             mesbox("You need $GUILD_LEVEL Hunter to access Hunter Guild amenities.")
             return
         }
-        if (vars[APATURA_MET] == 0) {
+        if (!player.metApatura) {
             chatNpc(quiz, "Oh, you're a new face around here, aren't you?")
             chatPlayer(neutral, "I am indeed. Just exploring the savannah.")
+            player.metApatura = true
             chatNpc(happy, "Well, I'm Apatura. Let me welcome you to our small corner of Varlamore.")
-            VarPlayerIntMapSetter.set(player, APATURA_MET, 1)
         } else {
             chatNpc(neutral, "Nilsal, hunter.")
             chatPlayer(neutral, "Nilsal, Apatura.")
         }
-        if (vars[GUILD_UNLOCKED] == 0 && CAPES.any { it in player.inv || it in player.worn }) {
+        if (!player.guildTeleport && CAPES.any { it in player.inv || it in player.worn }) {
             chatNpc(quiz, "Is that a skillcape you have with you?")
             chatPlayer(neutral, "It is.")
             chatNpc(quiz, "Would you like me to enhance it with the ability to teleport directly to the guild?")
             if (choice2("Yes please.", true, "No thanks.", false)) {
                 chatPlayer(happy, "Yes please.")
-                VarPlayerIntMapSetter.set(player, GUILD_UNLOCKED, 1)
+                player.guildTeleport = true
+                access.soundSynth(UNLOCK_SYNTH)
                 chatNpc(happy, "Kuani! That should be done for you now.")
             } else {
                 chatPlayer(neutral, "No thanks.")
@@ -78,13 +76,11 @@ class HunterCapeScript : PluginScript() {
         }
     }
 
-    internal companion object {
+    private companion object {
         const val HUNTER = "stat.hunter"
         const val APATURA = "npc.hg_apatura"
-        private val RULES by lazy { HunterCapeRow.getRow("dbrow.hunter_cape") }
-        val GUILD_LEVEL: Int get() = RULES.guildLevel
-        const val GUILD_UNLOCKED = "varp.hunter_cape_guild_teleport"
-        const val APATURA_MET = "varp.hunter_guild_apatura_met"
-        val CAPES = listOf("obj.skillcape_hunting", "obj.skillcape_hunting_trimmed")
+        const val UNLOCK_SYNTH = "synth.enchant_emerald_amulet"
+        val HUNTER_CAPES = listOf("obj.skillcape_hunting", "obj.skillcape_hunting_trimmed")
+        val CAPES = HUNTER_CAPES + listOf("obj.skillcape_max", "obj.skillcape_max_worn")
     }
 }
