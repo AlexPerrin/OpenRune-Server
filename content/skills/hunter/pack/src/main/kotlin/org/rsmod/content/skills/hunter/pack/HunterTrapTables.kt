@@ -18,6 +18,7 @@ object HunterTrapsTable {
     const val CONSUMED = 10
     const val SMOKE_REFUSAL = 11
     const val OVERLAY_TIMER = 12
+    const val QUEST_STAGE = 13
 
     fun hunterTraps() =
         dbTable("dbtable.hunter_traps", serverOnly = true) {
@@ -34,6 +35,7 @@ object HunterTrapsTable {
             column("consumed", CONSUMED, VarType.BOOLEAN)
             column("smoke_refusal", SMOKE_REFUSAL, VarType.STRING)
             column("overlay_timer", OVERLAY_TIMER, VarType.BOOLEAN)
+            column("quest_stage", QUEST_STAGE, VarType.INT)
 
             row("dbrow.hunter_trap_bird_snare") {
                 columnRSCM(ITEM, "obj.hunting_ojibway_bird_snare")
@@ -49,6 +51,7 @@ object HunterTrapsTable {
                 column(CONSUMED, false)
                 column(SMOKE_REFUSAL, "")
                 column(OVERLAY_TIMER, false)
+                column(QUEST_STAGE, 0)
             }
             row("dbrow.hunter_trap_box_trap") {
                 columnRSCM(ITEM, "obj.hunting_box_trap")
@@ -64,6 +67,7 @@ object HunterTrapsTable {
                 column(CONSUMED, false)
                 column(SMOKE_REFUSAL, "")
                 column(OVERLAY_TIMER, true)
+                column(QUEST_STAGE, 35)
             }
             row("dbrow.hunter_trap_magic_box") {
                 columnRSCM(ITEM, "obj.magic_imp_box")
@@ -79,6 +83,7 @@ object HunterTrapsTable {
                 column(CONSUMED, true)
                 column(SMOKE_REFUSAL, "Imps steal so many human items, they're unlikely to be worried by human smells.")
                 column(OVERLAY_TIMER, false)
+                column(QUEST_STAGE, 0)
             }
             row("dbrow.hunter_trap_rabbit_snare") {
                 columnRSCM(ITEM, "obj.hunting_snare")
@@ -94,6 +99,7 @@ object HunterTrapsTable {
                 column(CONSUMED, false)
                 column(SMOKE_REFUSAL, "")
                 column(OVERLAY_TIMER, false)
+                column(QUEST_STAGE, 40)
             }
         }
 }

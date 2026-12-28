@@ -40,10 +40,7 @@ constructor(
             mes("You need a Hunter level of $LEVEL to flush rabbits out of their holes.")
             return
         }
-        if (
-            !QuestRequirements.hasCompleted(player, EAGLES_PEAK) &&
-                !QuestRequirements.isOnQuest(player, EAGLES_PEAK)
-        ) {
+        if (!QuestRequirements.hasReached(player, EAGLES_PEAK, HunterTrapScript.EAGLES_PEAK_PROGRESS, EAGLES_PEAK_COMPLETE)) {
             mes("You need to have completed Eagles' Peak to hunt rabbits.")
             return
         }
@@ -54,25 +51,27 @@ constructor(
         faceSquare(hole.coords)
         anim(FLUSH_SEQ)
         delay(FLUSH_TICKS)
-        val destination = otherHoles(hole.coords).randomOrNull() ?: return
+        val holes = otherHoles(hole.coords) + hole.coords
+        val start = holes.randomOrNull() ?: return
+        val destination = (holes - start).randomOrNull() ?: return
         locRepo.change(hole, EMPTY_HOLE, EMPTY_TICKS)
-        val path = line(hole.coords, destination)
+        val path = line(start, destination)
         val kind = traps.kinds().firstOrNull { it.item == SNARE }
         val snare =
             path.firstNotNullOfOrNull { tile ->
                 traps.trapAt(tile)?.takeIf { it.owner == player && it.kind === kind && it.state == HunterTrapScript.TrapState.Set }
             }
         val end = snare?.coords ?: destination
-        val travelCycles = TRAVEL_STEP * distance(hole.coords, end)
+        val travelCycles = TRAVEL_STEP * distance(start, end)
         worldRepo.projAnim(
-            ProjAnim(TRAVEL_SPOTANIM.asRSCM(RSCMType.SPOTANIM), 0, 0, 0, travelCycles, 0, 0, 0, 0, hole.coords, end)
+            ProjAnim(TRAVEL_SPOTANIM.asRSCM(RSCMType.SPOTANIM), 0, 0, 0, travelCycles, 0, 0, 0, 0, start, end)
         )
         val keep = random.of(256) < (SkillingSuccessRate.successRate(FERRET_LOW, FERRET_HIGH, stat(HUNTER).coerceIn(1, 99), 99) * 256).toInt()
         if (!keep && invDel(inv, FERRET).success) mes("Your ferret runs away.", ChatType.Spam)
         if (snare == null || kind == null) return
         delay((travelCycles + 29) / 30)
         val creature = kind.creatures.firstOrNull() ?: return
-        val mirrored = end.x < hole.coords.x || end.z < hole.coords.z
+        val mirrored = end.x < start.x || end.z < start.z
         traps.catchWithoutLure(snare, creature, creature.trappingLocs[if (mirrored) 1 else 0])
         worldRepo.locAnim(snare.loc, CAPTURE_SEQS[random.of(CAPTURE_SEQS.size)])
     }
@@ -112,6 +111,7 @@ constructor(
         const val FERRET = "obj.hunting_ferret"
         const val SNARE = "obj.hunting_snare"
         const val EAGLES_PEAK = "quest_eaglespeak"
+        const val EAGLES_PEAK_COMPLETE = 40
         const val FLUSH_SEQ = "seq.human_pickupfloor"
         const val TRAVEL_SPOTANIM = "spotanim.hunting_rabbit_travel"
         val CAPTURE_SEQS =

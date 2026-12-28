@@ -79,6 +79,7 @@ constructor(
     private val rumours: HunterRumours,
     private val pets: PetRewards,
     private val limits: HunterTrapLimits,
+    private val places: HunterTrapPlaces,
     private val playerRepo: PlayerRepository,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, Trap>()
@@ -118,16 +119,17 @@ constructor(
             mes("You need a Hunter level of ${kind.level} to set up a ${kind.name}.")
             return
         }
-        if (
-            kind.quest.isNotEmpty() &&
-                !QuestRequirements.hasCompleted(player, kind.quest) &&
-                !QuestRequirements.isOnQuest(player, kind.quest)
-        ) {
+        if (kind.quest.isNotEmpty() && !QuestRequirements.hasReached(player, kind.quest, EAGLES_PEAK_PROGRESS, kind.questStage)) {
             mes("You need to have completed Eagles' Peak to use a ${kind.name}.")
             return
         }
         if (!limits.canLay(player, areas)) return
         val tile = player.coords
+        val refusal = places.refusal(tile)
+        if (refusal != null) {
+            mes(refusal)
+            return
+        }
         if (
             ImplingScript.inPuroPuro(tile) ||
                 traps.containsKey(tile) ||
@@ -336,7 +338,7 @@ constructor(
     private fun Player.resolve(trap: Trap, npc: Npc, creature: Creature) {
         val level = statBase(HUNTER)
         val chance =
-            HunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) +
+            GuildHunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) +
                 (if (trap.baited) BAIT_BONUS else 0) +
                 (if (trap.smoked) SMOKE_BONUS else 0)
         val success =
@@ -455,6 +457,7 @@ constructor(
                 laySynth = row.laySynth,
                 collapseText = row.collapseText,
                 quest = row.quest,
+                questStage = row.questStage,
                 consumed = row.consumed,
                 smokeRefusal = row.smokeRefusal,
                 overlay = row.overlayTimer,
@@ -564,6 +567,7 @@ constructor(
         val laySynth: Int,
         val collapseText: String,
         val quest: String,
+        val questStage: Int,
         val consumed: Boolean,
         val smokeRefusal: String,
         val overlay: Boolean,
@@ -579,6 +583,7 @@ constructor(
     internal companion object {
         const val HUNTER = "stat.hunter"
         const val TIMER = "timer.hunter_traps"
+        const val EAGLES_PEAK_PROGRESS = "varbit.eaglepeak_quest"
         const val JERBOA = "npc.varlamore_hunterjerboa01"
         const val LAY_SEQ = "seq.human_laytrap"
         const val BAIT_SEQ = "seq.hunting_baiting_small_traps"

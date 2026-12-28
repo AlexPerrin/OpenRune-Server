@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.hunter
 
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
@@ -21,6 +22,7 @@ import org.rsmod.map.CoordGrid
 class BoxSnareTrapTest {
     private val f = HunterFixture()
     private val objRepo = ObjRepository(MapClock(100), ObjRegistry(ZoneUpdateMap()))
+    private val places = mockk<HunterTrapPlaces> { every { refusal(any()) } returns null }
     private val script =
         HunterTrapScript(
             mockk(relaxed = true),
@@ -35,6 +37,7 @@ class BoxSnareTrapTest {
             mockk(relaxed = true),
             mockk(relaxed = true),
             HunterTrapLimits(),
+            places,
             mockk(relaxed = true),
         )
     private val traps: HashMap<CoordGrid, HunterTrapScript.Trap> by lazy { f.field(script, "traps") }

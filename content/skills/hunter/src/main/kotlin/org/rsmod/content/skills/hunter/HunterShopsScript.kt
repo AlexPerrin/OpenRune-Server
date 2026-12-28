@@ -45,11 +45,8 @@ class HunterShopsScript @Inject constructor(private val shops: Shops) : PluginSc
     }
 
     private suspend fun Dialogue.refuse() {
-        chatNpc(
-            neutral,
-            "Sorry, but I can only provide services to qualified members of the Hunter Guild. You need " +
-                "$GUILD_LEVEL Hunter to access Hunter Guild amenities.",
-        )
+        chatNpc(neutral, "Sorry, but I can only provide services to qualified members of the Hunter Guild.")
+        mesbox("You need $GUILD_LEVEL Hunter to access Hunter Guild amenities.")
     }
 
     private suspend fun Dialogue.imia(npc: Npc) {
