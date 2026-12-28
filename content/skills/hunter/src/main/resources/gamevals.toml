@@ -28,6 +28,12 @@ impling_loot = 65442
 impling_spawn_tables = 65482
 impling_spawn_points = 65481
 hunter_butterflies = 56012
+hunter_goat_pit = 65458
+hunter_monkey_trap = 65437
+hunter_stymphike = 65466
+hunter_crab_trap_build = 65461
+hunter_goat_lures = 65433
+hunter_crab_traps = 65435
 
 [gamevals.dbrow]
 hunter_herbiboar = 63497
@@ -192,9 +198,16 @@ impling_loot_magpie = 63389
 impling_loot_ninja = 63388
 impling_loot_dragon = 63387
 impling_loot_crystal = 63386
-
-[gamevals.queue]
-herbiboar_burrowed = -1
+hunter_goat_pit = 63375
+hunter_monkey_trap = 63503
+hunter_stymphike = 63499
+hunter_crab_trap_build = 63494
+hunter_goat_lure_telegrab = 63458
+hunter_goat_lure_dark_lure = 63457
+hunter_crab_trap_pandemonium = 63337
+hunter_crab_trap_great_conch_north = 63336
+hunter_crab_trap_great_conch_east = 63335
+hunter_crab_trap_crown_jewel = 63334
 
 [gamevals.timer]
 hunter_traps = 436
@@ -202,6 +215,13 @@ hunter_net_traps = 65526
 hunter_deadfalls = 65534
 hunter_pitfalls = 65532
 hunter_falconry = 65533
+hunter_crab_traps = 65529
+hunter_monkey_traps = 65528
+hunter_stymphikes = -1
+
+[gamevals.queue]
+herbiboar_burrowed = -1
+hunter_crab_trap_rebait = -1
 
 [gamevals.enum]
 herbiboar_spot_messages = 65455
@@ -214,6 +234,10 @@ hunter_pouch_contents = 65440
 butterfly_restored_stats = 65443
 crystal_impling_npcs = 65454
 crystal_impling_spots = 65453
+hunter_goat_pit_tiles = 65444
+hunter_goat_pit_capacity = 65464
+hunter_crab_trap_limits = 65441
+hunter_stymphike_loot = 65459
 
 [gamevals.area]
 hunter_trap_blast_furnace = 32751
@@ -235,7 +259,12 @@ hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
 hunter_guild_top_floor = 32754
 piscatoris_falconry = 30010
+vampyrium_stymphikes = 32756
+kruks_dungeon_laboratory = -1
 
 [gamevals.inv]
 hunter_fur_pouch = 65534
 hunter_meat_pouch = 65533
+
+[gamevals.projanim]
+goat_lure_telegrab = 65522
