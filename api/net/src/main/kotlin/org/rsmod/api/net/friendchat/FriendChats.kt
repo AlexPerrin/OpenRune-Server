@@ -145,9 +145,18 @@ constructor(
         rejoin?.let {
             player.runClientScript(JOIN_CHAT_LOGIN_SCRIPT.asRSCM(RSCMType.CLIENTSCRIPT), it)
         }
-        player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
+        resend(player)
         channels[nameKey(player.chatName)]?.let { channel ->
             loadSocial(player.characterId, channel) { update(channel, ChannelSettings.of(player)) }
+        }
+    }
+
+    public fun resend(player: Player) {
+        val channel = joined[player]
+        if (channel == null) {
+            player.client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
+        } else {
+            channel.sendFull(player)
         }
     }
 
