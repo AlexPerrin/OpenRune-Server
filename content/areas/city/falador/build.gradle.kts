@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.content.interfaces.makeover)
     implementation(projects.content.quest)
 }
 

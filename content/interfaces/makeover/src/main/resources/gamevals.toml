@@ -1,0 +1,9 @@
+[gamevals.timer]
+makeover_changing_booth = 65527
+
+[gamevals.varp]
+makeover_original = 65430
+
+[gamevals.varbit]
+makeover_original_kit = 65397
+makeover_original_colour = 65398
