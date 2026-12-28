@@ -1,6 +1,5 @@
 package org.rsmod.content.skills.hunter
 
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
@@ -31,8 +30,10 @@ import org.rsmod.api.table.hunter.HunterNetTrapsRow
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
-import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocEntity
 import org.rsmod.game.loc.LocInfo
@@ -55,14 +56,15 @@ constructor(
     private val areas: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
-    private val rumours: HunterRumours,
     private val limits: HunterTrapLimits,
+    private val npcList: NpcList,
+    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, NetTrap>()
     private val trees: List<Tree> by lazy { HunterNetTrapsRow.all().map(::Tree) }
 
     override fun ScriptContext.startup() {
-        limits.register { player -> traps.values.count { it.owner == player } }
+        limits.register { player -> traps.values.count { it.owner == player.uid } }
         onOpHeldU(ROPE, SMALL_NET) { makeNetTrap() }
         for (obj in trees.flatMap { tree -> tree.loot.map { it.first } }.distinct()) {
             onOpHeld5(obj) { release(obj, it.slot) }
@@ -114,7 +116,7 @@ constructor(
 
     private fun ProtectedAccess.trapAt(loc: BoundLocInfo): NetTrap? {
         val trap = traps.values.firstOrNull { it.covers(loc.coords) } ?: return null
-        if (trap.owner != player) {
+        if (trap.owner != player.uid) {
             mes("This isn't your trap.")
             return null
         }
@@ -136,7 +138,7 @@ constructor(
             mes("You can't set up a trap here.")
             return
         }
-        val trap = NetTrap(player, tree, original, net)
+        val trap = NetTrap(player.uid, tree, original, net)
         traps[original.coords] = trap
         trap.treeLoc = replaceTree(trap, tree.setting)
         delay(1)
@@ -145,7 +147,8 @@ constructor(
         worldRepo.locAnim(trap.treeLoc!!, SETTING_LOC_SEQ)
         soundSynth(SET_SYNTH)
         delay(1)
-        if (traps[original.coords] !== trap || invDel(inv, NET_TRAP).failure) {
+        if (traps[original.coords] !== trap) return
+        if (invDel(inv, NET_TRAP).failure) {
             clear(trap)
             return
         }
@@ -217,7 +220,7 @@ constructor(
             mes("You dismantle the trap.", ChatType.Spam)
         } else {
             mes("You dismantle the trap.", ChatType.Spam)
-            mes("You've caught ${HunterRumours.article(trap.def.name)} ${trap.def.name}.", ChatType.Spam)
+            mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
         }
         return true
     }
@@ -249,7 +252,7 @@ constructor(
             .firstOrNull { tile -> !collision.isWalkBlocked(tile) && traps.values.none { it.net == tile } }
 
     private fun Player.tick() {
-        val own = traps.values.filter { it.owner == this }
+        val own = traps.values.filter { it.owner == uid }
         if (own.isEmpty()) {
             clearSoftTimer(TIMER)
             return
@@ -292,21 +295,22 @@ constructor(
         val npc =
             npcRepo
                 .findAll(ZoneKey.from(trap.net), zoneRadius = 1)
-                .filter { it.id == npcId && it.isSlotAssigned && it.isVisible && it !in busy }
+                .filter { it.id == npcId && it.isSlotAssigned && it.isVisible && it.uid !in busy }
                 .filter { it.coords.level == trap.net.level && distance(it.coords, trap.net) <= LURE_RANGE }
                 .minByOrNull { distance(it.coords, trap.net) } ?: return
         npc.teleport(collision, trap.net)
         npc.faceSquare(trap.tree.coords)
-        trap.lured = npc
+        trap.lured = npc.uid
         trap.luredCycle = clock.cycle
     }
 
-    private fun Player.resolve(trap: NetTrap, npc: Npc) {
+    private fun Player.resolve(trap: NetTrap, lured: NpcUid) {
         trap.lured = null
+        val npc = lured.resolve(npcList) ?: return
         if (!npc.isSlotAssigned || !npc.isVisible) return
         val level = statBase(HUNTER)
         val chance =
-            HunterOutfit.applyTo(catchChance256(trap.def.low, trap.def.high, level), this) +
+            GuildHunterOutfit.applyTo(catchChance256(trap.def.low, trap.def.high, level), this) +
                 (if (trap.baited) HunterTrapScript.BAIT_BONUS else 0) +
                 (if (trap.smoked) HunterTrapScript.SMOKE_BONUS else 0)
         val success = coords != trap.net && level >= trap.def.level && random.of(256) < chance
@@ -338,7 +342,7 @@ constructor(
     }
 
     private fun Player.returnTraps() {
-        for (trap in traps.values.filter { it.owner == this }) {
+        for (trap in traps.values.filter { it.owner == uid }) {
             clear(trap)
             if (trap.state != State.Setting) {
                 objRepo.add(NET_TRAP, trap.net, OBJ_DURATION, receiver = this, reveal = OBJ_DURATION)
@@ -407,12 +411,12 @@ constructor(
         Reset,
     }
 
-    internal class NetTrap(val owner: Player, val def: Tree, val tree: LocInfo, val net: CoordGrid) {
+    internal class NetTrap(val owner: PlayerUid, val def: Tree, val tree: LocInfo, val net: CoordGrid) {
         var state: State = State.Setting
         var stateCycle: Int = 0
         var treeLoc: LocInfo? = null
         var netLoc: LocInfo? = null
-        var lured: Npc? = null
+        var lured: NpcUid? = null
         var luredCycle: Int = 0
         var baited: Boolean = false
         var smoked: Boolean = false
@@ -422,10 +426,10 @@ constructor(
 
     internal class Tree(row: HunterNetTrapsRow) {
         val name: String = row.name
-        val npc: String = RSCM.getReverseMapping(RSCMType.NPC, row.npc.id)
+        val npc: String = row.npcGameval
         val level: Int = row.level
         val xp: Double = row.xpTenths / 10.0
-        private val locs: List<String> = row.locs.map { RSCM.getReverseMapping(RSCMType.LOC, it.id) }
+        private val locs: List<String> = row.locsGamevals
         val up: String = locs[0]
         val setting: String = locs[1]
         val set: String = locs[2]
@@ -441,6 +445,7 @@ constructor(
         val high: Int = row.high
         val bait: String? = row.bait?.internalName
         val smokable: Boolean = row.smokable
+        val article: String = if (name.first() in "aeiou") "an" else "a"
     }
 
     internal companion object {

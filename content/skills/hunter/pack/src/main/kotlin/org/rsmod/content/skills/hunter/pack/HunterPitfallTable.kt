@@ -25,7 +25,7 @@ object HunterPitfallTable {
     const val GEAR = 17
 
     private class Creature(
-        val key: String,
+        val row: String,
         val name: String,
         val npc: String,
         val level: Int,
@@ -58,7 +58,7 @@ object HunterPitfallTable {
     private val CREATURES =
         listOf(
             Creature(
-                "larupia", "spined larupia", "npc.hunting_jaguar", 31, 180,
+                "dbrow.hunter_pitfall_larupia", "spined larupia", "npc.hunting_jaguar", 31, 180,
                 listOf("loc.hunter_pitfall_full_larupia", "loc.hunter_pitfall_full_larupia_180"),
                 listOf("obj.big_bones", "obj.hunting_larupia_meat"),
                 listOf("obj.hunting_fur_jaguar_perfect", "obj.hunting_fur_jaguar_shabby"),
@@ -67,7 +67,7 @@ object HunterPitfallTable {
                 gear = BIG_CAT_GEAR,
             ),
             Creature(
-                "graahk", "horned graahk", "npc.hunting_leopard", 41, 240,
+                "dbrow.hunter_pitfall_graahk", "horned graahk", "npc.hunting_leopard", 41, 240,
                 listOf("loc.hunter_pitfall_full_graahk", "loc.hunter_pitfall_full_graahk_180"),
                 listOf("obj.big_bones", "obj.hunting_graahk_meat"),
                 listOf("obj.hunting_fur_leopard_perfect", "obj.hunting_fur_leopard_shabby"),
@@ -76,7 +76,7 @@ object HunterPitfallTable {
                 gear = BIG_CAT_GEAR,
             ),
             Creature(
-                "kyatt", "sabretoothed kyatt", "npc.hunting_snow_tiger", 55, 300,
+                "dbrow.hunter_pitfall_kyatt", "sabretoothed kyatt", "npc.hunting_snow_tiger", 55, 300,
                 listOf("loc.hunter_pitfall_full_kyatt", "loc.hunter_pitfall_full_kyatt_180"),
                 listOf("obj.big_bones", "obj.hunting_kyatt_meat"),
                 listOf("obj.hunting_fur_tiger_perfect", "obj.hunting_fur_tiger_shabby"),
@@ -85,7 +85,7 @@ object HunterPitfallTable {
                 gear = BIG_CAT_GEAR,
             ),
             Creature(
-                "sunlight_antelope", "sunlight antelope", "npc.sunlight_antelope", 72, 380,
+                "dbrow.hunter_pitfall_sunlight_antelope", "sunlight antelope", "npc.sunlight_antelope", 72, 380,
                 listOf("loc.hunter_pitfall_full", "loc.hunter_pitfall_full"),
                 listOf("obj.hunting_antelopesun_horn", "obj.big_bones", "obj.hunting_antelopesun_fur", "obj.hunting_antelopesun_meat"),
                 emptyList(),
@@ -93,7 +93,7 @@ object HunterPitfallTable {
                 emptyList(), 14, 256, 256, Triple("obj.sunfiresplinter", 2, 6),
             ),
             Creature(
-                "moonlight_antelope", "moonlight antelope", "npc.moonlight_antelope", 91, 450,
+                "dbrow.hunter_pitfall_moonlight_antelope", "moonlight antelope", "npc.moonlight_antelope", 91, 450,
                 listOf("loc.hunter_pitfall_full", "loc.hunter_pitfall_full"),
                 listOf("obj.hunting_antelopemoon_horn", "obj.big_bones", "obj.hunting_antelopemoon_fur", "obj.hunting_antelopemoon_meat"),
                 emptyList(),
@@ -113,9 +113,9 @@ object HunterPitfallTable {
             column("furs", FURS, VarType.OBJ)
             column("max_hit", MAX_HIT, VarType.INT)
             column("attack_seq", ATTACK_SEQ, VarType.SEQ)
-            column("attack_synth", ATTACK_SYNTH, VarType.SYNTH)
+            column("attack_synth", ATTACK_SYNTH, VarType.STRING)
             column("fall_seq", FALL_SEQ, VarType.SEQ)
-            column("caught_synth", CAUGHT_SYNTH, VarType.SYNTH)
+            column("caught_synth", CAUGHT_SYNTH, VarType.STRING)
             column("leap_spotanims", LEAP_SPOTANIMS, VarType.STRING)
             column("respawn_ticks", RESPAWN_TICKS, VarType.INT)
             column("low", LOW, VarType.INT)
@@ -124,7 +124,7 @@ object HunterPitfallTable {
             column("gear", GEAR, VarType.OBJ, VarType.OBJ, VarType.OBJ, VarType.INT)
 
             for (c in CREATURES) {
-                row("dbrow.hunter_pitfall_${c.key}") {
+                row(c.row) {
                     column(NAME, c.name)
                     columnRSCM(NPC, c.npc)
                     column(LEVEL, c.level)
@@ -134,9 +134,9 @@ object HunterPitfallTable {
                     if (c.furs.isNotEmpty()) column(FURS, c.furs.map { ConstantProvider.getMapping(it) })
                     column(MAX_HIT, c.maxHit)
                     columnRSCM(ATTACK_SEQ, c.attackSeq)
-                    columnRSCM(ATTACK_SYNTH, c.attackSynth)
+                    column(ATTACK_SYNTH, c.attackSynth)
                     columnRSCM(FALL_SEQ, c.fallSeq)
-                    columnRSCM(CAUGHT_SYNTH, c.caughtSynth)
+                    column(CAUGHT_SYNTH, c.caughtSynth)
                     column(LEAP_SPOTANIMS, c.leap.ifEmpty { listOf("") })
                     column(RESPAWN_TICKS, c.respawnTicks)
                     column(LOW, c.low)

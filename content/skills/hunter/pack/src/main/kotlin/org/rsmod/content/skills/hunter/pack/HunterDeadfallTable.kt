@@ -20,12 +20,13 @@ object HunterDeadfallTable {
     const val FULL_SYNTH = 12
 
     private class Creature(
-        val key: String,
+        val row: String,
         val name: String,
         val npc: String,
         val level: Int,
         val xpTenths: Int,
-        val locKey: String,
+        val trapping: List<String>,
+        val full: String,
         val loot: List<String>,
         val low: Int,
         val high: Int,
@@ -37,17 +38,66 @@ object HunterDeadfallTable {
 
     private val CREATURES =
         listOf(
-            Creature("wild", "wild kebbit", "npc.huntingbeast_claws", 23, 1024, "claw", listOf("obj.bones", "obj.huntingbeast_claws", "obj.huntingbeast_wild_meat"), 29, 385, "obj.raw_beef"),
-            Creature("barbed", "barb-tailed kebbit", "npc.huntingbeast_barbedtail", 33, 1344, "barbed", listOf("obj.bones", "obj.hunting_barbed_harpoon", "obj.huntingbeast_barbed_meat"), -226, 1048, "obj.hunting_raw_fish_special"),
-            Creature("prickly", "prickly kebbit", "npc.huntingbeast_spiky", 37, 1472, "spike", listOf("obj.bones", "obj.huntingbeast_spike"), -70, 331, "obj.barley"),
-            Creature("sabre", "sabre-toothed kebbit", "npc.huntingbeast_sabreteeth", 51, 1600, "sabre", listOf("obj.bones", "obj.huntingbeast_sabreteeth"), -424, 811, "obj.raw_beef"),
             Creature(
-                "pyre_fox",
+                "dbrow.hunter_deadfall_wild",
+                "wild kebbit",
+                "npc.huntingbeast_claws",
+                23,
+                1024,
+                listOf("loc.hunting_deadfall_trapping_claw", "loc.hunting_deadfall_trapping_claw_m"),
+                "loc.hunting_deadfall_full_claw",
+                listOf("obj.bones", "obj.huntingbeast_claws", "obj.huntingbeast_wild_meat"),
+                29,
+                385,
+                "obj.raw_beef",
+            ),
+            Creature(
+                "dbrow.hunter_deadfall_barbed",
+                "barb-tailed kebbit",
+                "npc.huntingbeast_barbedtail",
+                33,
+                1344,
+                listOf("loc.hunting_deadfall_trapping_barbed", "loc.hunting_deadfall_trapping_barbed_m"),
+                "loc.hunting_deadfall_full_barbed",
+                listOf("obj.bones", "obj.hunting_barbed_harpoon", "obj.huntingbeast_barbed_meat"),
+                -226,
+                1048,
+                "obj.hunting_raw_fish_special",
+            ),
+            Creature(
+                "dbrow.hunter_deadfall_prickly",
+                "prickly kebbit",
+                "npc.huntingbeast_spiky",
+                37,
+                1472,
+                listOf("loc.hunting_deadfall_trapping_spike", "loc.hunting_deadfall_trapping_spike_m"),
+                "loc.hunting_deadfall_full_spike",
+                listOf("obj.bones", "obj.huntingbeast_spike"),
+                -70,
+                331,
+                "obj.barley",
+            ),
+            Creature(
+                "dbrow.hunter_deadfall_sabre",
+                "sabre-toothed kebbit",
+                "npc.huntingbeast_sabreteeth",
+                51,
+                1600,
+                listOf("loc.hunting_deadfall_trapping_sabre", "loc.hunting_deadfall_trapping_sabre_m"),
+                "loc.hunting_deadfall_full_sabre",
+                listOf("obj.bones", "obj.huntingbeast_sabreteeth"),
+                -424,
+                811,
+                "obj.raw_beef",
+            ),
+            Creature(
+                "dbrow.hunter_deadfall_pyre_fox",
                 "pyre fox",
                 "npc.varlamore_hunterfox01",
                 57,
                 1776,
-                "fennec",
+                listOf("loc.hunting_deadfall_trapping_fennec", "loc.hunting_deadfall_trapping_fennec_m"),
+                "loc.hunting_deadfall_full_fennec",
                 listOf("obj.bones", "obj.hunting_fennecfox_fur", "obj.hunting_fennecfox_meat"),
                 -477,
                 752,
@@ -72,27 +122,23 @@ object HunterDeadfallTable {
             column("bait", BAIT, VarType.OBJ)
             column("approach_seq", APPROACH_SEQ, VarType.SEQ)
             column("respawn_ticks", RESPAWN_TICKS, VarType.INT)
-            column("full_synth", FULL_SYNTH, VarType.SYNTH)
+            column("full_synth", FULL_SYNTH, VarType.STRING)
 
             for (c in CREATURES) {
-                row("dbrow.hunter_deadfall_${c.key}") {
+                row(c.row) {
                     column(NAME, c.name)
                     columnRSCM(NPC, c.npc)
                     column(LEVEL, c.level)
                     column(XP_TENTHS, c.xpTenths)
-                    column(
-                        TRAPPING_LOCS,
-                        listOf("loc.hunting_deadfall_trapping_${c.locKey}", "loc.hunting_deadfall_trapping_${c.locKey}_m")
-                            .map { ConstantProvider.getMapping(it) },
-                    )
-                    columnRSCM(FULL_LOC, "loc.hunting_deadfall_full_${c.locKey}")
+                    column(TRAPPING_LOCS, c.trapping.map { ConstantProvider.getMapping(it) })
+                    columnRSCM(FULL_LOC, c.full)
                     column(LOOT, c.loot.map { ConstantProvider.getMapping(it) })
                     column(LOW, c.low)
                     column(HIGH, c.high)
                     columnRSCM(BAIT, c.bait)
                     columnRSCM(APPROACH_SEQ, c.approachSeq)
                     column(RESPAWN_TICKS, c.respawnTicks)
-                    columnRSCM(FULL_SYNTH, c.fullSynth)
+                    column(FULL_SYNTH, c.fullSynth)
                 }
             }
         }

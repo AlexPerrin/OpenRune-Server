@@ -9,7 +9,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.game.MapClock
-import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.inv.InvObj
 import org.rsmod.map.CoordGrid
 
@@ -29,6 +29,7 @@ class PitfallTest {
             mockk(relaxed = true),
             mockk(relaxed = true),
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
     private val pit by lazy { f.field<List<PitfallScript.Pit>>(script, "pits").first { it.kinds.isNotEmpty() } }
     private val creature by lazy { pit.kinds.first() }
@@ -37,7 +38,7 @@ class PitfallTest {
         VarPlayerIntMapSetter.set(f.player, pit.varbit, PitfallScript.STATE_FULL)
         val hunt = PitfallScript.Hunt()
         hunt.pits[pit.index] = PitfallScript.PitTimer(PitfallScript.PitState.Full, 100, CoordGrid(3223, 3222, 0), caught)
-        f.field<HashMap<Player, PitfallScript.Hunt>>(script, "hunts")[f.player] = hunt
+        f.field<HashMap<PlayerUid, PitfallScript.Hunt>>(script, "hunts")[f.player.uid] = hunt
     }
 
     private fun loot() = (creature.loot + creature.furs).distinct().sumOf { f.total(it) }

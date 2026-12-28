@@ -17,56 +17,137 @@ object HunterNetTrapTable {
     const val SMOKABLE = 9
 
     private class Tree(
-        val key: String,
-        val colour: String,
+        val row: String,
         val name: String,
         val npc: String,
         val level: Int,
         val xpTenths: Int,
+        val locs: List<String>,
         val loot: List<Pair<String, Int>>,
         val low: Int,
         val high: Int,
-        val bait: String = "",
+        val bait: String? = null,
         val smokable: Boolean = true,
-        val catchColour: String = colour,
     )
 
     private val TREES =
         listOf(
-            Tree("swamp", "swamp", "swamp lizard", "npc.salamander_green", 29, 1520, listOf("obj.green_salamander" to 1), 52, 360, "obj.salamander_tar_green", catchColour = "green"),
-            Tree("orange", "orange", "orange salamander", "npc.salamander_orange", 47, 2240, listOf("obj.orange_salamander" to 1), 16, 288, "obj.salamander_tar_orange"),
-            Tree("red", "red", "red salamander", "npc.salamander_red", 59, 2720, listOf("obj.red_salamander" to 1), 0, 240, "obj.salamander_tar_red"),
-            Tree("black", "black", "black salamander", "npc.salamander_black", 67, 3192, listOf("obj.black_salamander" to 1), 0, 212, "obj.salamander_tar_black"),
             Tree(
-                "mountain",
-                "mountain",
+                "dbrow.hunter_net_trap_swamp",
+                "swamp lizard",
+                "npc.salamander_green",
+                29,
+                1520,
+                listOf(
+                    "loc.hunting_sapling_up_swamp",
+                    "loc.hunting_sapling_setting_swamp",
+                    "loc.hunting_sapling_set_swamp",
+                    "loc.hunting_sapling_net_set_swamp",
+                    "loc.hunting_sapling_catching_green",
+                    "loc.hunting_sapling_full_green",
+                    "loc.hunting_sapling_failing_swamp",
+                    "loc.hunting_sapling_failed_swamp",
+                    "loc.hunting_sapling_up_reset_swamp",
+                    "loc.hunting_sapling_net_reset_swamp",
+                ),
+                listOf("obj.green_salamander" to 1),
+                52,
+                360,
+                "obj.salamander_tar_green",
+            ),
+            Tree(
+                "dbrow.hunter_net_trap_orange",
+                "orange salamander",
+                "npc.salamander_orange",
+                47,
+                2240,
+                listOf(
+                    "loc.hunting_sapling_up_orange",
+                    "loc.hunting_sapling_setting_orange",
+                    "loc.hunting_sapling_set_orange",
+                    "loc.hunting_sapling_net_set_orange",
+                    "loc.hunting_sapling_catching_orange",
+                    "loc.hunting_sapling_full_orange",
+                    "loc.hunting_sapling_failing_orange",
+                    "loc.hunting_sapling_failed_orange",
+                    "loc.hunting_sapling_up_reset_orange",
+                    "loc.hunting_sapling_net_reset_orange",
+                ),
+                listOf("obj.orange_salamander" to 1),
+                16,
+                288,
+                "obj.salamander_tar_orange",
+            ),
+            Tree(
+                "dbrow.hunter_net_trap_red",
+                "red salamander",
+                "npc.salamander_red",
+                59,
+                2720,
+                listOf(
+                    "loc.hunting_sapling_up_red",
+                    "loc.hunting_sapling_setting_red",
+                    "loc.hunting_sapling_set_red",
+                    "loc.hunting_sapling_net_set_red",
+                    "loc.hunting_sapling_catching_red",
+                    "loc.hunting_sapling_full_red",
+                    "loc.hunting_sapling_failing_red",
+                    "loc.hunting_sapling_failed_red",
+                    "loc.hunting_sapling_up_reset_red",
+                    "loc.hunting_sapling_net_reset_red",
+                ),
+                listOf("obj.red_salamander" to 1),
+                0,
+                240,
+                "obj.salamander_tar_red",
+            ),
+            Tree(
+                "dbrow.hunter_net_trap_black",
+                "black salamander",
+                "npc.salamander_black",
+                67,
+                3192,
+                listOf(
+                    "loc.hunting_sapling_up_black",
+                    "loc.hunting_sapling_setting_black",
+                    "loc.hunting_sapling_set_black",
+                    "loc.hunting_sapling_net_set_black",
+                    "loc.hunting_sapling_catching_black",
+                    "loc.hunting_sapling_full_black",
+                    "loc.hunting_sapling_failing_black",
+                    "loc.hunting_sapling_failed_black",
+                    "loc.hunting_sapling_up_reset_black",
+                    "loc.hunting_sapling_net_reset_black",
+                ),
+                listOf("obj.black_salamander" to 1),
+                0,
+                212,
+                "obj.salamander_tar_black",
+            ),
+            Tree(
+                "dbrow.hunter_net_trap_mountain",
                 "tecu salamander",
                 "npc.salamander_mountain",
                 79,
                 3440,
+                listOf(
+                    "loc.hunting_sapling_up_mountain",
+                    "loc.hunting_sapling_setting_mountain",
+                    "loc.hunting_sapling_set_mountain",
+                    "loc.hunting_sapling_net_set_mountain",
+                    "loc.hunting_sapling_catching_mountain",
+                    "loc.hunting_sapling_full_mountain",
+                    "loc.hunting_sapling_failing_mountain",
+                    "loc.hunting_sapling_failed_mountain",
+                    "loc.hunting_sapling_up_reset_mountain",
+                    "loc.hunting_sapling_net_reset_mountain",
+                ),
                 listOf("obj.immature_mountain_salamander" to 999, "obj.mountain_salamander" to 1),
                 0,
                 212,
                 smokable = false,
             ),
         )
-
-    private fun locs(tree: Tree): List<String> {
-        val c = tree.colour
-        val catching = tree.catchColour
-        return listOf(
-            "loc.hunting_sapling_up_$c",
-            "loc.hunting_sapling_setting_$c",
-            "loc.hunting_sapling_set_$c",
-            "loc.hunting_sapling_net_set_$c",
-            "loc.hunting_sapling_catching_$catching",
-            "loc.hunting_sapling_full_$catching",
-            "loc.hunting_sapling_failing_$c",
-            "loc.hunting_sapling_failed_$c",
-            "loc.hunting_sapling_up_reset_$c",
-            "loc.hunting_sapling_net_reset_$c",
-        )
-    }
 
     fun netTraps() =
         dbTable("dbtable.hunter_net_traps", serverOnly = true) {
@@ -82,16 +163,16 @@ object HunterNetTrapTable {
             column("smokable", SMOKABLE, VarType.BOOLEAN)
 
             for (tree in TREES) {
-                row("dbrow.hunter_net_trap_${tree.key}") {
+                row(tree.row) {
                     column(NAME, tree.name)
                     columnRSCM(NPC, tree.npc)
                     column(LEVEL, tree.level)
                     column(XP_TENTHS, tree.xpTenths)
-                    column(LOCS, locs(tree).map { ConstantProvider.getMapping(it) })
+                    column(LOCS, tree.locs.map { ConstantProvider.getMapping(it) })
                     column(LOOT, tree.loot.flatMap { (obj, weight) -> listOf(ConstantProvider.getMapping(obj), weight) })
                     column(LOW, tree.low)
                     column(HIGH, tree.high)
-                    if (tree.bait.isNotEmpty()) columnRSCM(BAIT, tree.bait)
+                    tree.bait?.let { columnRSCM(BAIT, it) }
                     column(SMOKABLE, tree.smokable)
                 }
             }

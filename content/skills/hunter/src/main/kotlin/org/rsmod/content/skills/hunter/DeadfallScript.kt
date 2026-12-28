@@ -1,13 +1,9 @@
 package org.rsmod.content.skills.hunter
 
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import org.rsmod.api.invtx.add
-import org.rsmod.api.invtx.invTransaction
-import org.rsmod.api.invtx.select
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -26,12 +22,16 @@ import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.api.table.FiremakingLogsRow
 import org.rsmod.api.table.hunter.HunterDeadfallRulesRow
 import org.rsmod.api.table.hunter.HunterDeadfallsRow
+import org.rsmod.content.skills.hunter.HunterPouch.Companion.hasRoomForHunted
 import org.rsmod.content.skills.hunter.HunterPouch.Companion.pouchHunted
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocEntity
 import org.rsmod.game.loc.LocInfo
@@ -53,6 +53,7 @@ constructor(
     private val collision: CollisionFlagMap,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val npcList: NpcList,
     private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, Deadfall>()
@@ -80,7 +81,7 @@ constructor(
 
     private fun ProtectedAccess.own(coords: CoordGrid): Deadfall? {
         val trap = traps[coords] ?: return null
-        if (trap.owner != player) {
+        if (trap.owner != player.uid) {
             mes("This isn't your trap.")
             return null
         }
@@ -90,7 +91,7 @@ constructor(
     private suspend fun ProtectedAccess.set(bound: BoundLocInfo) {
         val boulder = LocInfo(bound.layer, bound.coords, bound.entity)
         if (traps.containsKey(boulder.coords)) return
-        if (traps.values.count { it.owner == player } >= LIMIT) {
+        if (traps.values.count { it.owner == player.uid } >= LIMIT) {
             mes("You can only have two deadfall traps set up at a time.")
             return
         }
@@ -100,13 +101,14 @@ constructor(
             mes("You need some logs and a knife to set a deadfall trap.")
             return
         }
-        val trap = Deadfall(player, boulder, bound.adjustedWidth, bound.adjustedLength)
+        val trap = Deadfall(player.uid, boulder, bound.adjustedWidth, bound.adjustedLength)
         traps[boulder.coords] = trap
         replace(trap, SETTING)
         mes("You begin setting up a trap.", ChatType.Spam)
         anim(SET_SEQ)
         delay(1)
-        if (traps[boulder.coords] !== trap || log !in inv) {
+        if (traps[boulder.coords] !== trap) return
+        if (log !in inv) {
             clear(trap)
             return
         }
@@ -152,34 +154,24 @@ constructor(
     private suspend fun ProtectedAccess.check(trap: Deadfall) {
         val creature = trap.caught ?: return
         if (trap.state != State.Full) return
-        if (!canAdd(creature.loot)) {
+        if (!hasRoomForHunted(creature.loot.map { it to 1 })) {
             mes("You don't have enough inventory space.")
             return
         }
         anim(SET_SEQ)
         delay(CHECK_TICKS)
-        if (traps[trap.boulder.coords] !== trap || trap.state != State.Full || !canAdd(creature.loot)) return
+        if (traps[trap.boulder.coords] !== trap || trap.state != State.Full || !hasRoomForHunted(creature.loot.map { it to 1 })) return
         clear(trap)
         for (obj in creature.loot) if (!pouchHunted(obj)) invAdd(inv, obj)
         statAdvance(HUNTER, creature.xp)
         soundSynth(CHECK_SYNTH)
         rumours.onCatch(player, creature.npc)
         mes("You dismantle the trap.", ChatType.Spam)
-        mes("You've caught ${HunterRumours.article(creature.name)} ${creature.name}.", ChatType.Spam)
-    }
-
-    private fun ProtectedAccess.canAdd(items: List<String>): Boolean {
-        val into = inv
-        return player
-            .invTransaction(into, autoCommit = false) {
-                val target = select(into)
-                for (obj in items) add(target, obj.asRSCM(RSCMType.OBJ), 1)
-            }
-            .success
+        mes("You've caught ${creature.article} ${creature.name}.", ChatType.Spam)
     }
 
     private fun Player.tick() {
-        val own = traps.values.filter { it.owner == this }
+        val own = traps.values.filter { it.owner == uid }
         if (own.isEmpty()) {
             clearSoftTimer(TIMER)
             return
@@ -216,17 +208,17 @@ constructor(
         val npc =
             npcRepo
                 .findAll(ZoneKey.from(center), zoneRadius = 1)
-                .filter { n -> creatures.any { it.npcId == n.id } && n.isSlotAssigned && n.isVisible && n !in busy }
+                .filter { n -> creatures.any { it.npcId == n.id } && n.isSlotAssigned && n.isVisible && n.uid !in busy }
                 .filter { it.coords.level == center.level && distance(it.coords, center) <= LURE_RANGE }
                 .minByOrNull { distance(it.coords, center) } ?: return
         val side = sideTiles(trap).filter { !collision.isWalkBlocked(it) }.minByOrNull { distance(it, npc.coords) } ?: return
-        trap.lured = Lure(npc, creatures.first { it.npcId == npc.id }, side, clock.cycle)
+        trap.lured = Lure(npc.uid, creatures.first { it.npcId == npc.id }, side, clock.cycle)
         npc.walkTo(routes, side)
     }
 
     private fun Player.approach(trap: Deadfall, lure: Lure) {
-        val npc = lure.npc
-        if (!npc.isSlotAssigned || !npc.isVisible) {
+        val npc = lure.npc.resolve(npcList)
+        if (npc == null || !npc.isSlotAssigned || !npc.isVisible) {
             trap.lured = null
             return
         }
@@ -250,7 +242,7 @@ constructor(
         val creature = lure.creature
         val level = statBase(HUNTER)
         val chance =
-            HunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) +
+            GuildHunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) +
                 (if (trap.baited) HunterTrapScript.BAIT_BONUS else 0) +
                 (if (trap.smoked) HunterTrapScript.SMOKE_BONUS else 0)
         val now = clock.cycle
@@ -273,7 +265,7 @@ constructor(
     }
 
     private fun Player.clearTraps() {
-        for (trap in traps.values.filter { it.owner == this }) clear(trap)
+        for (trap in traps.values.filter { it.owner == uid }) clear(trap)
     }
 
     private fun sideTiles(trap: Deadfall): List<CoordGrid> {
@@ -309,11 +301,11 @@ constructor(
         Failing,
     }
 
-    internal class Lure(val npc: Npc, val creature: Creature, val side: CoordGrid, val started: Int) {
+    internal class Lure(val npc: NpcUid, val creature: Creature, val side: CoordGrid, val started: Int) {
         var ready: Int = 0
     }
 
-    internal class Deadfall(val owner: Player, val boulder: LocInfo, val width: Int, val length: Int) {
+    internal class Deadfall(val owner: PlayerUid, val boulder: LocInfo, val width: Int, val length: Int) {
         var state: State = State.Setting
         var stateCycle: Int = 0
         var lured: Lure? = null
@@ -324,20 +316,21 @@ constructor(
 
     internal class Creature(row: HunterDeadfallsRow) {
         val name: String = row.name
-        val npc: String = RSCM.getReverseMapping(RSCMType.NPC, row.npc.id)
+        val npc: String = row.npcGameval
         val npcId: Int = row.npc.id
         val level: Int = row.level
         val xp: Double = row.xpTenths / 10.0
-        val trapping: String = RSCM.getReverseMapping(RSCMType.LOC, row.trappingLocs[0].id)
-        val trappingMirrored: String = RSCM.getReverseMapping(RSCMType.LOC, row.trappingLocs[1].id)
-        val full: String = RSCM.getReverseMapping(RSCMType.LOC, row.fullLoc.id)
+        val trapping: String = row.trappingLocsGamevals[0]
+        val trappingMirrored: String = row.trappingLocsGamevals[1]
+        val full: String = row.fullLocGameval
         val loot: List<String> = row.loot.map { it.internalName }
         val low: Int = row.low
         val high: Int = row.high
         val bait: String = row.bait.internalName
-        val approachSeq: String = RSCM.getReverseMapping(RSCMType.SEQ, row.approachSeq.id)
+        val approachSeq: String = row.approachSeqGameval
         val respawnTicks: Int = row.respawnTicks
-        val fullSynth: String = RSCM.getReverseMapping(RSCMType.SYNTH, row.fullSynth)
+        val fullSynth: String = row.fullSynth
+        val article: String = if (name.first() in "aeiou") "an" else "a"
     }
 
     internal companion object {

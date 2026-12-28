@@ -1,16 +1,13 @@
 package org.rsmod.content.skills.hunter
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcMode
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import kotlin.math.sign
 import org.rsmod.api.area.checker.AreaChecker
-import org.rsmod.api.invtx.add
-import org.rsmod.api.invtx.invTransaction
-import org.rsmod.api.invtx.select
 import org.rsmod.api.player.hit.modifier.StandardPlayerHitModifier
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.hook.TeleportType
@@ -28,17 +25,22 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.api.table.FiremakingLogsRow
 import org.rsmod.api.table.hunter.HunterPitfallRulesRow
 import org.rsmod.api.table.hunter.HunterPitfallsRow
+import org.rsmod.content.skills.hunter.HunterPouch.Companion.hasRoomForHunted
 import org.rsmod.content.skills.hunter.HunterPouch.Companion.pouchHunted
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.proj.ProjAnim
@@ -58,14 +60,15 @@ constructor(
     private val areas: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val npcList: NpcList,
     private val rumours: HunterRumours,
     private val limits: HunterTrapLimits,
     private val hitModifier: StandardPlayerHitModifier,
 ) : PluginScript() {
     private val creatures: List<Creature> by lazy { HunterPitfallsRow.all().map(::Creature) }
-    private val pits: List<Pit> by lazy { (1..PIT_COUNT).map(::pit) }
-    private val hunts = HashMap<Player, Hunt>()
-    private val lastLeapt = HashMap<Npc, Int>()
+    private val pits: List<Pit> by lazy { RULES.pitLocsGamevals.zip(RULES.pitVarbits).mapIndexed { index, (loc, varbit) -> pit(index, loc, varbit) } }
+    private val hunts = HashMap<PlayerUid, Hunt>()
+    private val lastLeapt = HashMap<NpcUid, Int>()
     private val logs: List<String> by lazy {
         FiremakingLogsRow.all()
             .sortedBy { row -> row.statReq.firstOrNull()?.t1 ?: 0 }
@@ -75,7 +78,7 @@ constructor(
     }
 
     override fun ScriptContext.startup() {
-        limits.register { player -> hunts[player]?.pits?.count { it.value.state != PitState.Empty } ?: 0 }
+        limits.register { player -> hunts[player.uid]?.pits?.size ?: 0 }
         for (pit in pits) {
             onOpLoc3(pit.loc) { trap(pit, it.loc) }
             onOpLoc1(pit.loc) { jump(pit, it.loc) }
@@ -83,18 +86,23 @@ constructor(
         }
         for (creature in creatures) onOpNpc1(creature.npc) { tease(it.npc, creature) }
         onPlayerSoftTimer(TIMER) { player.tick() }
-        onPlayerLogout { hunts.remove(player)?.let { release(it) } }
+        onPlayerLogin {
+            if (hunts.containsKey(player.uid)) return@onPlayerLogin
+            for (pit in pits) {
+                if (player.vars[pit.varbit] != STATE_EMPTY) VarPlayerIntMapSetter.set(player, pit.varbit, STATE_EMPTY)
+            }
+        }
+        onPlayerLogout { hunts.remove(player.uid)?.let { release(it) } }
     }
 
-    private fun pit(index: Int): Pit {
-        val loc = "loc.hunting_pitfall_$index"
+    private fun pit(index: Int, loc: String, varbit: String): Pit {
         val type = ServerCacheManager.getObject(loc.asRSCM(RSCMType.LOC))
         val full = type?.transforms?.getOrNull(STATE_FULL)
         val kinds = creatures.filter { full != null && full in it.fullLocIds }
-        return Pit(index, loc, "varbit.hunt_pitfall_state$index", kinds)
+        return Pit(index, loc, varbit, kinds)
     }
 
-    private fun hunt(player: Player): Hunt = hunts.getOrPut(player) { Hunt() }
+    private fun hunt(player: Player): Hunt = hunts.getOrPut(player.uid) { Hunt() }
 
     private suspend fun ProtectedAccess.trap(pit: Pit, bound: BoundLocInfo) {
         if (vars[pit.varbit] != STATE_EMPTY) return
@@ -132,7 +140,8 @@ constructor(
         worldRepo.soundArea(start, JUMP_SYNTH)
         val chase = hunt(player).chase ?: return
         if (lastLeapt[chase.npc] == pit.index) return
-        chase.crossing = Crossing(pit, bound.coords, dir, chase.npc.size, clock.cycle)
+        val npc = chase.npc.resolve(npcList) ?: return
+        chase.crossing = Crossing(pit, bound.coords, dir, dir.angle != bound.angleId * QUARTER_TURN, npc.size, clock.cycle)
     }
 
     private suspend fun ProtectedAccess.dismantle(pit: Pit) {
@@ -150,31 +159,21 @@ constructor(
         val timer = hunt(player).pits[pit.index] ?: return
         val creature = timer.caught ?: return
         val loot = rollLoot(creature)
-        if (!canAdd(loot)) {
+        if (!hasRoomForHunted(loot)) {
             mes("You don't have enough inventory space.")
             return
         }
         mes("You dismantle the trap.", ChatType.Spam)
         anim(SET_SEQ)
         delay(1)
-        if (vars[pit.varbit] != state || !canAdd(loot)) return
+        if (vars[pit.varbit] != state || !hasRoomForHunted(loot)) return
         VarPlayerIntMapSetter.set(player, pit.varbit, STATE_EMPTY)
         hunt(player).pits.remove(pit.index)
         for ((obj, count) in loot) if (!pouchHunted(obj, count)) invAdd(inv, obj, count)
         statAdvance(HUNTER, creature.xp.toDouble())
         soundSynth(DISMANTLE_SYNTH)
         rumours.onCatch(player, creature.npc)
-        mes("You've caught ${HunterRumours.article(creature.name)} ${creature.name}!", ChatType.Spam)
-    }
-
-    private fun ProtectedAccess.canAdd(items: List<Pair<String, Int>>): Boolean {
-        val into = inv
-        return player
-            .invTransaction(into, autoCommit = false) {
-                val target = select(into)
-                for ((obj, count) in items) add(target, obj.asRSCM(RSCMType.OBJ), count)
-            }
-            .success
+        mes("You've caught ${creature.article} ${creature.name}!", ChatType.Spam)
     }
 
     private fun ProtectedAccess.rollLoot(creature: Creature): List<Pair<String, Int>> {
@@ -189,36 +188,37 @@ constructor(
 
     private fun ProtectedAccess.tease(npc: Npc, creature: Creature) {
         if (TEASING_STICK !in inv && TEASING_STICK !in player.worn && SPEAR !in player.worn) {
-            mes("You need a teasing stick or a hunter's spear to tease this creature.")
+            mes("I don't want to lose a finger by poking it. Maybe I should get a professional teasing implement instead.")
             return
         }
         val hunt = hunt(player)
         val current = hunt.chase
-        if (current != null && current.npc !== npc && current.npc.isSlotAssigned && current.npc.isVisible) {
+        val chasing = current?.npc?.resolve(npcList)
+        if (chasing != null && chasing !== npc && chasing.isSlotAssigned && chasing.isVisible) {
             mes("I'm already under attack!", ChatType.Spam)
             return
         }
-        if (hunts.values.any { (it !== hunt && it.chase?.npc === npc) || it.pits.values.any { pit -> pit.npc === npc } }) return
+        if (hunts.values.any { (it !== hunt && it.chase?.npc == npc.uid) || it.pits.values.any { pit -> pit.npc == npc.uid } }) return
         faceEntitySquare(npc)
         anim(TEASE_SEQ)
         soundSynth(TEASE_SYNTH)
         npc.mode = NpcMode.None
         npc.facePlayer(player)
-        hunt.chase = Chase(npc, creature, clock.cycle + FIRST_ATTACK_TICKS)
+        hunt.chase = Chase(npc.uid, creature, clock.cycle + FIRST_ATTACK_TICKS)
         player.softTimer(TIMER, 1)
     }
 
     private fun Player.tick() {
-        val hunt = hunts[this]
+        val hunt = hunts[uid]
         if (hunt == null || (hunt.chase == null && hunt.pits.isEmpty())) {
-            hunts.remove(this)
+            hunts.remove(uid)
             clearSoftTimer(TIMER)
             return
         }
         val now = clock.cycle
         hunt.chase?.let { chaseTick(hunt, it, now) }
         for ((index, timer) in hunt.pits.toList()) {
-            val pit = pits[index - 1]
+            val pit = pits[index]
             val age = now - timer.cycle
             when (timer.state) {
                 PitState.Spiked ->
@@ -240,19 +240,18 @@ constructor(
                         hunt.pits.remove(index)
                         mes(COLLAPSE_TEXT)
                     }
-                PitState.Empty -> hunt.pits.remove(index)
             }
         }
     }
 
     private fun Player.chaseTick(hunt: Hunt, chase: Chase, now: Int) {
-        val npc = chase.npc
-        if (!npc.isSlotAssigned || !npc.isVisible || distance(npc.coords, coords) > CHASE_RANGE || npc.coords.level != coords.level) {
+        val npc = chase.npc.resolve(npcList)
+        if (npc == null || !npc.isSlotAssigned || !npc.isVisible || distance(npc.coords, coords) > CHASE_RANGE || npc.coords.level != coords.level) {
             release(hunt)
             return
         }
         val crossing = chase.crossing
-        if (crossing != null) return crossTick(hunt, chase, crossing, now)
+        if (crossing != null) return crossTick(hunt, chase, npc, crossing, now)
         val adjacent = HunterTrapScript.cardinal(coords).any { tile -> npc.coords == tile } ||
             distance(npc.coords, coords) <= npc.size
         if (!adjacent) {
@@ -269,59 +268,59 @@ constructor(
         queueHit(npc, 1, HitType.Melee, damage, hitModifier)
     }
 
-    private fun Player.crossTick(hunt: Hunt, chase: Chase, crossing: Crossing, now: Int) {
-        val npc = chase.npc
+    private fun Player.crossTick(hunt: Hunt, chase: Chase, npc: Npc, crossing: Crossing, now: Int) {
         val pitCoords = crossing.pitCoords
+        val age = now - crossing.started
         when (crossing.stage) {
             CrossStage.Approach -> {
                 val edge = crossing.edge
-                if (npc.coords != edge) {
-                    if (now - crossing.started > CROSS_TIMEOUT) {
-                        chase.crossing = null
-                        return
-                    }
-                    npc.walkTo(routes, edge)
+                if (age < FIRST_BEAT_TICKS) {
+                    if (npc.coords != edge) npc.walkTo(routes, edge)
                     return
                 }
-                crossing.stage = CrossStage.Decide
-                crossing.started = now
-            }
-            CrossStage.Decide -> {
-                if (now - crossing.started < DECIDE_TICKS) return
+                if ((age - FIRST_BEAT_TICKS) % BEAT_TICKS != 0) return
+                if (npc.coords != edge) {
+                    npc.teleport(collision, stepToward(npc.coords, edge))
+                    return
+                }
+                if (age == FIRST_BEAT_TICKS) return
                 val creature = chase.creature
                 val level = statBase(HUNTER)
                 val spear = if (SPEAR in worn) SPEAR_BONUS else 0
-                val chance = HunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) + spear
+                val chance = GuildHunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) + spear
                 val caught =
                     level >= creature.level && creature in crossing.pit.kinds &&
                         vars[crossing.pit.varbit] == STATE_SPIKED && random.of(256) < chance
-                if (!caught) return leap(chase, crossing)
-                npc.teleport(collision, pitCoords)
+                if (!caught) return leap(chase, npc, crossing)
+                npc.teleport(collision, stepToward(npc.coords, pitCoords))
                 crossing.stage = CrossStage.OnPit
                 crossing.started = now
             }
             CrossStage.OnPit -> {
-                if (now - crossing.started < ON_PIT_TICKS) return
+                if (npc.coords != pitCoords) npc.teleport(collision, stepToward(npc.coords, pitCoords))
+                if (age < ON_PIT_TICKS) return
                 val creature = chase.creature
                 VarPlayerIntMapSetter.set(this, crossing.pit.varbit, STATE_FALLING)
-                val reversed = crossing.dir == Dir.East || crossing.dir == Dir.North
-                npc.spotanim(if (reversed) COLLAPSE_SPOT_180 else COLLAPSE_SPOT)
+                npc.spotanim(if (crossing.reversed) COLLAPSE_SPOT_180 else COLLAPSE_SPOT)
                 npc.anim(creature.fallSeq)
                 worldRepo.soundArea(pitCoords, FALL_SYNTH)
-                hunt.pits[crossing.pit.index] =
-                    PitTimer(PitState.Falling, now, pitCoords, creature, if (reversed) STATE_FULL_180 else STATE_FULL, npc)
+                val fullState = if (crossing.reversed) STATE_FULL_180 else STATE_FULL
+                hunt.pits[crossing.pit.index] = PitTimer(PitState.Falling, now, pitCoords, creature, fullState, npc.uid)
                 hunt.chase = null
             }
             CrossStage.Leaping -> {
-                if (now - crossing.started < LEAP_TICKS) return
+                if (age < LEAP_TICKS) return
                 npc.telejump(collision, crossing.landing)
+                chase.nextAttack = now + ATTACK_TICKS
                 chase.crossing = null
             }
         }
     }
 
-    private fun leap(chase: Chase, crossing: Crossing) {
-        val npc = chase.npc
+    private fun stepToward(from: CoordGrid, to: CoordGrid): CoordGrid =
+        from.translate((to.x - from.x).sign, (to.z - from.z).sign)
+
+    private fun leap(chase: Chase, npc: Npc, crossing: Crossing) {
         npc.faceSquare(crossing.pitCoords, PIT_SIZE, PIT_SIZE)
         npc.anim(LEAP_SEQ, delay = LEAP_SEQ_DELAY)
         val landing = crossing.landing
@@ -331,7 +330,7 @@ constructor(
             )
         }
         worldRepo.soundArea(npc.coords, LEAP_SYNTH)
-        lastLeapt[npc] = crossing.pit.index
+        lastLeapt[npc.uid] = crossing.pit.index
         crossing.stage = CrossStage.Leaping
         crossing.started = clock.cycle
     }
@@ -340,11 +339,13 @@ constructor(
         for (timer in hunt.pits.values) timer.npc?.let { removeFallen(it, timer.caught!!) }
         val chase = hunt.chase ?: return
         hunt.chase = null
-        if (chase.npc.isSlotAssigned) chase.npc.defaultMode()
+        val npc = chase.npc.resolve(npcList) ?: return
+        if (npc.isSlotAssigned) npc.defaultMode()
     }
 
-    private fun removeFallen(npc: Npc, creature: Creature) {
-        lastLeapt -= npc
+    private fun removeFallen(fallen: NpcUid, creature: Creature) {
+        lastLeapt -= fallen
+        val npc = fallen.resolve(npcList) ?: return
         if (!npc.isSlotAssigned) return
         npc.defaultMode()
         npcRepo.despawn(npc, creature.respawnTicks)
@@ -375,15 +376,14 @@ constructor(
         }
     }
 
-    internal enum class Dir(val angle: Int, val dx: Int, val dz: Int) {
-        North(1024, 0, 1),
-        East(1536, 1, 0),
-        South(0, 0, -1),
-        West(512, -1, 0),
+    internal enum class Dir(val angle: Int) {
+        North(1024),
+        East(1536),
+        South(0),
+        West(512),
     }
 
     internal enum class PitState {
-        Empty,
         Spiked,
         Falling,
         Full,
@@ -391,7 +391,6 @@ constructor(
 
     internal enum class CrossStage {
         Approach,
-        Decide,
         OnPit,
         Leaping,
     }
@@ -402,10 +401,17 @@ constructor(
         val coords: CoordGrid,
         val caught: Creature? = null,
         val fullState: Int = STATE_FULL,
-        val npc: Npc? = null,
+        val npc: NpcUid? = null,
     )
 
-    internal class Crossing(val pit: Pit, val pitCoords: CoordGrid, val dir: Dir, size: Int, var started: Int) {
+    internal class Crossing(
+        val pit: Pit,
+        val pitCoords: CoordGrid,
+        dir: Dir,
+        val reversed: Boolean,
+        size: Int,
+        var started: Int,
+    ) {
         var stage: CrossStage = CrossStage.Approach
         val edge: CoordGrid =
             when (dir) {
@@ -423,7 +429,7 @@ constructor(
             }
     }
 
-    internal class Chase(val npc: Npc, val creature: Creature, var nextAttack: Int) {
+    internal class Chase(val npc: NpcUid, val creature: Creature, var nextAttack: Int) {
         var crossing: Crossing? = null
     }
 
@@ -436,17 +442,18 @@ constructor(
 
     internal class Creature(row: HunterPitfallsRow) {
         val name: String = row.name
-        val npc: String = RSCM.getReverseMapping(RSCMType.NPC, row.npc.id)
+        val article: String = if (name.first() in "aeiou") "an" else "a"
+        val npc: String = row.npcGameval
         val level: Int = row.level
         val xp: Int = row.xp
         val fullLocIds: Set<Int> = row.fullLocs.map { it.id }.toSet()
         val loot: List<String> = row.loot.map { it.internalName }
         val furs: List<String> = row.furs.map { it.internalName }
         val maxHit: Int = row.maxHit
-        val attackSeq: String = RSCM.getReverseMapping(RSCMType.SEQ, row.attackSeq.id)
-        val attackSynth: String = RSCM.getReverseMapping(RSCMType.SYNTH, row.attackSynth)
-        val fallSeq: String = RSCM.getReverseMapping(RSCMType.SEQ, row.fallSeq.id)
-        val caughtSynth: String = RSCM.getReverseMapping(RSCMType.SYNTH, row.caughtSynth)
+        val attackSeq: String = row.attackSeqGameval
+        val attackSynth: String = row.attackSynth
+        val fallSeq: String = row.fallSeqGameval
+        val caughtSynth: String = row.caughtSynth
         val leapSpotanims: List<String> = row.leapSpotanims.filter { it.isNotEmpty() }
         val respawnTicks: Int = row.respawnTicks
         val low: Int = row.low
@@ -474,7 +481,6 @@ constructor(
         const val FALL_SYNTH = "synth.hunting_pitfall_collapse"
         const val LEAP_SYNTH = "synth.hunting_bigcat_jump"
         const val COLLAPSE_TEXT = "The pitfall trap that you constructed has collapsed."
-        const val PIT_COUNT = 25
         const val PIT_SIZE = 2
         const val STATE_EMPTY = 0
         const val STATE_SPIKED = 1
@@ -482,7 +488,6 @@ constructor(
         const val STATE_FULL = 3
         const val STATE_FULL_180 = 4
         const val JUMP_LENGTH = 3
-        const val LEAP_LENGTH = 4
         const val JUMP_DELAY1 = 53
         const val JUMP_DELAY2 = 85
         const val JUMP_SEQ_DELAY = 20
@@ -492,9 +497,10 @@ constructor(
         const val FIRST_ATTACK_TICKS = 3
         const val ATTACK_TICKS = 4
         const val CHASE_RANGE = 15
-        const val CROSS_TIMEOUT = 10
-        const val DECIDE_TICKS = 2
-        const val ON_PIT_TICKS = 2
+        const val QUARTER_TURN = 512
+        const val FIRST_BEAT_TICKS = 3
+        const val BEAT_TICKS = 2
+        const val ON_PIT_TICKS = 3
         const val FALL_TICKS = 3
         const val LEAP_TICKS = 2
         val SPIKED_COLLAPSE_TICKS: Int get() = RULES.spikedCollapseTicks

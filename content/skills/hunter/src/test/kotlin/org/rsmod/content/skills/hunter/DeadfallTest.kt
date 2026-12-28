@@ -28,13 +28,14 @@ class DeadfallTest {
             f.random,
             MapClock(100),
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
     private val traps: HashMap<CoordGrid, DeadfallScript.Deadfall> by lazy { f.field(script, "traps") }
     private val creature by lazy { f.field<List<DeadfallScript.Creature>>(script, "creatures").first() }
     private val boulder = LocInfo(0, CoordGrid(3223, 3222, 0), LocEntity(0))
 
     private fun place() =
-        DeadfallScript.Deadfall(f.player, boulder, 1, 1).also {
+        DeadfallScript.Deadfall(f.player.uid, boulder, 1, 1).also {
             it.state = DeadfallScript.State.Full
             it.caught = creature
             traps[boulder.coords] = it
@@ -48,6 +49,21 @@ class DeadfallTest {
         f.run(script, "check", trap)
         f.run(script, "check", trap)
         assertEquals(creature.loot.size.toLong(), loot())
+        assertEquals(0, traps.size)
+    }
+
+    @Test
+    fun `meat goes into an open pouch when the inventory holds only the rest`() {
+        val meat = creature.loot.single { it in HunterPouch.Meat.storable }
+        f.player.inv[0] = InvObj("obj.hg_meatpouch_small_open", 1)
+        f.fill()
+        for (slot in 1 until creature.loot.size) f.player.inv[slot] = null
+        val trap = place()
+        f.run(script, "check", trap)
+        f.run(script, "check", trap)
+        assertEquals(creature.loot.size.toLong(), loot())
+        assertEquals(1, HunterPouch.Meat.stored(f.player))
+        assertEquals(0, f.player.inv.count(meat))
         assertEquals(0, traps.size)
     }
 

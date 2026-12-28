@@ -31,15 +31,16 @@ class NetTrapTest {
             mockk(relaxed = true),
             f.random,
             MapClock(100),
-            mockk(relaxed = true),
             HunterTrapLimits(),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
         )
     private val traps: HashMap<CoordGrid, NetTrapScript.NetTrap> by lazy { f.field(script, "traps") }
     private val tree by lazy { f.field<List<NetTrapScript.Tree>>(script, "trees").first() }
     private val loc = LocInfo(0, CoordGrid(3223, 3222, 0), LocEntity(0))
 
     private fun place(state: NetTrapScript.State) =
-        NetTrapScript.NetTrap(f.player, tree, loc, CoordGrid(3224, 3222, 0)).also {
+        NetTrapScript.NetTrap(f.player.uid, tree, loc, CoordGrid(3224, 3222, 0)).also {
             it.state = state
             traps[loc.coords] = it
         }

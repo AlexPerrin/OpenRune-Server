@@ -1,16 +1,18 @@
 package org.rsmod.content.skills.hunter
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.enums.HunterEnums.hunter_pouch_contents
+import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
+import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.invTransfer
+import org.rsmod.api.invtx.select
 import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.output.ChatType
@@ -65,6 +67,27 @@ enum class HunterPouch(val noun: String, val plural: String, val inv: String) {
             if (count > size.capacity - pouch.stored(player)) return false
             return invAdd(pouch.store(player), obj, count).success
         }
+
+        fun ProtectedAccess.hasRoomForHunted(items: List<Pair<String, Int>>): Boolean {
+            val pouchRoom = HashMap<HunterPouch, Int>()
+            val loose =
+                items.filter { (obj, count) ->
+                    val pouch = of(obj)
+                    val size = pouch?.openHeld(player)
+                    if (pouch == null || size == null) return@filter true
+                    val room = pouchRoom.getOrPut(pouch) { size.capacity - pouch.stored(player) }
+                    if (count > room) return@filter true
+                    pouchRoom[pouch] = room - count
+                    false
+                }
+            val into = inv
+            return player
+                .invTransaction(into, autoCommit = false) {
+                    val target = select(into)
+                    for ((obj, count) in loose) add(target, obj.asRSCM(RSCMType.OBJ), count)
+                }
+                .success
+        }
     }
 }
 
@@ -82,7 +105,7 @@ constructor(
                     onOpHeld1(item) { fill(pouch) }
                     onOpHeld2(item) { empty(pouch) }
                     onOpHeld3(item) { check(pouch) }
-                    onOpHeld5(item) { destroy(pouch, it) }
+                    onOpHeld5(item) { destroy(pouch, item, it) }
                     onEvent<HeldBanksideEvents.Type>(item.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player, pouch) }
                 }
                 onOpHeld4(size.closed) { toggle(pouch, size.closed, size.open, "open") }
@@ -101,10 +124,11 @@ constructor(
         val size = pouch.held(player) ?: return
         var room = size.capacity - pouch.stored(player)
         var moved = 0
+        val storable = pouch.storable.map { it.asRSCM(RSCMType.OBJ) }
         for (slot in inv.indices) {
             val obj = inv[slot] ?: continue
             if (room <= 0) break
-            if (RSCM.getReverseMapping(RSCMType.OBJ, obj.id) !in pouch.storable) continue
+            if (obj.id !in storable) continue
             val count = minOf(obj.count, room)
             if (invMoveFromSlot(inv, pouch.store(player), slot, count).failure) continue
             room -= count
@@ -151,8 +175,7 @@ constructor(
         mes("Your ${pouch.noun} pouch is currently holding ${pouch.stored(player)} ${pouch.noun}.")
     }
 
-    private suspend fun ProtectedAccess.destroy(pouch: HunterPouch, event: HeldObjEvents.Op5) {
-        val item = RSCM.getReverseMapping(RSCMType.OBJ, event.type.id)
+    private suspend fun ProtectedAccess.destroy(pouch: HunterPouch, item: String, event: HeldObjEvents.Op5) {
         val header = event.type.param(params.destroy_note_title)
         val text = event.type.param(params.destroy_note_desc)
         if (!confirmDestroy(item, event.obj.count, header, text)) return
@@ -163,7 +186,7 @@ constructor(
 
     private fun nearBank(coords: CoordGrid): Boolean {
         val zone = ZoneKey.from(coords)
-        if (npcRepo.findAll(zone, BANK_ZONE_RADIUS).any { it.type.isContentType(BANKER) }) return true
+        if (npcRepo.findAll(zone, BANK_ZONE_RADIUS).any { it.type.isContentType(BANKER) && it.type.gameval !in REFUSING_BANKERS }) return true
         for (dx in -BANK_ZONE_RADIUS..BANK_ZONE_RADIUS) {
             for (dz in -BANK_ZONE_RADIUS..BANK_ZONE_RADIUS) {
                 val locs = locRepo.findAll(zone.translate(dx, dz))
@@ -178,7 +201,8 @@ constructor(
     private companion object {
         const val BANK_ZONE_RADIUS = 1
         const val BANKER = "content.banker"
-        val BANK_LOCS = listOf("content.bank_booth", "content.bank_deposit_box")
+        val REFUSING_BANKERS = setOf("npc.roguesden_banker", "npc.lotr_banker")
+        val BANK_LOCS = listOf("content.bank_booth", "content.bank_chest", "content.bank_deposit_box")
         const val GUILD_TOP_FLOOR = "area.hunter_guild_top_floor"
     }
 }
