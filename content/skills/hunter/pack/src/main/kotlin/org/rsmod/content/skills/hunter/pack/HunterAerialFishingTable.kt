@@ -13,7 +13,7 @@ object HunterAerialFishingTable {
     const val COOKING_XP_TENTHS = 6
 
     private class Fish(
-        val key: String,
+        val row: String,
         val obj: String,
         val roll: Int,
         val fishing: Int,
@@ -25,10 +25,26 @@ object HunterAerialFishingTable {
 
     private val FISHES =
         listOf(
-            Fish("greater_siren", "obj.aerial_fishing_greater_siren", 82, 91, 1000, 87, 1300, 250),
-            Fish("mottled_eel", "obj.aerial_fishing_mottled_eel", 67, 73, 650, 68, 900, 200),
-            Fish("common_tench", "obj.aerial_fishing_common_tench", 52, 56, 400, 51, 450, 100),
-            Fish("bluegill", "obj.aerial_fishing_bluegill", 0, 43, 115, 35, 165, 35),
+            Fish(
+                "dbrow.hunter_aerial_fish_greater_siren",
+                "obj.aerial_fishing_greater_siren",
+                82, 91, 1000, 87, 1300, 250,
+            ),
+            Fish(
+                "dbrow.hunter_aerial_fish_mottled_eel",
+                "obj.aerial_fishing_mottled_eel",
+                67, 73, 650, 68, 900, 200,
+            ),
+            Fish(
+                "dbrow.hunter_aerial_fish_common_tench",
+                "obj.aerial_fishing_common_tench",
+                52, 56, 400, 51, 450, 100,
+            ),
+            Fish(
+                "dbrow.hunter_aerial_fish_bluegill",
+                "obj.aerial_fishing_bluegill",
+                0, 43, 115, 35, 165, 35,
+            ),
         )
 
     fun aerialFishing() =
@@ -42,7 +58,7 @@ object HunterAerialFishingTable {
             column("cooking_xp_tenths", COOKING_XP_TENTHS, VarType.INT)
 
             for (f in FISHES) {
-                row("dbrow.hunter_aerial_fish_${f.key}") {
+                row(f.row) {
                     columnRSCM(FISH, f.obj)
                     column(ROLL, f.roll)
                     column(FISHING_LEVEL, f.fishing)

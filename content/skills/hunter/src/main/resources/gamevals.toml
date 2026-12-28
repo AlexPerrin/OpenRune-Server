@@ -375,3 +375,7 @@ hunter_trap_prohibited_areas = 65437
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
+
+[gamevals.queue]
+hunter_aerial_return = 65510
+hunter_aerial_cut = 65512
