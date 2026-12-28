@@ -23,5 +23,8 @@ class HunterTrapPluginPack : PluginPack() {
             HunterFalconryTable.falconry(),
             HunterActivityTables.falconryFees(),
             HunterActivityTables.falconryRules(),
+            HunterActivityTables.crystalImpling(),
+            HunterActivityTables.butterflyRules(),
+            HunterActivityTables.implingRules(),
         )
 }

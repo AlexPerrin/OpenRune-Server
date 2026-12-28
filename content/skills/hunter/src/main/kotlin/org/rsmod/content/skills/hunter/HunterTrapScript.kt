@@ -133,7 +133,8 @@ constructor(
             return
         }
         if (
-            traps.containsKey(tile) ||
+            ImplingScript.inPuroPuro(tile) ||
+                traps.containsKey(tile) ||
                 locRepo.findAll(tile).any { it.shape != LocShape.GroundDecor }
         ) {
             mes("You can't set up a trap here.")
@@ -146,17 +147,31 @@ constructor(
                     if (invDel(inv, kind.item).failure) return
                     objRepo.add(kind.item, tile, LAID_OBJ_DURATION, receiver = player, reveal = LAID_OBJ_REVEAL)
                 }
-        val salted = invDel(inv, ANTI_ODOUR_SALT).success
+        val salted = kind.smokeRefusal.isEmpty() && invDel(inv, ANTI_ODOUR_SALT).success
         anim(LAY_SEQ)
         soundSynth(SynthType(kind.laySynth))
         delay(LAY_TICKS)
-        if (traps.containsKey(tile) || !objRepo.del(laid, Int.MAX_VALUE)) return
+        if (traps.containsKey(tile) || !takeLaid(kind, laid)) return
         anim(LAY_SEQ)
         val loc = placeLoc(tile, kind.setLoc)
         val trap = Trap(player.uid, kind, tile, loc, TrapState.Set, null, clock.cycle, smoked = salted)
         traps[tile] = trap
         player.overlay(trap, SET_COLOUR)
         player.softTimer(TIMER, 1)
+    }
+
+    private fun ProtectedAccess.takeLaid(kind: TrapKind, laid: Obj): Boolean {
+        val dropped = objRepo.findAll(laid.coords).toList()
+        val stack =
+            dropped.firstOrNull { it === laid }
+                ?: dropped.firstOrNull {
+                    kind.itemType.isStackable && it.type == laid.type && it.isVisibleTo(player) && it.isOriginalOwner(player)
+                }
+                ?: return false
+        val left = stack.count - 1
+        if (!objRepo.del(stack, Int.MAX_VALUE)) return false
+        if (left > 0) objRepo.add(kind.item, stack.coords, OBJ_DURATION, player, left, OBJ_DURATION)
+        return true
     }
 
     private suspend fun ProtectedAccess.dismantle(coords: CoordGrid) {
@@ -182,6 +197,10 @@ constructor(
 
     private fun ProtectedAccess.smoke(coords: CoordGrid) {
         val trap = ownTrap(coords) ?: return
+        if (trap.kind.smokeRefusal.isNotEmpty()) {
+            mes(trap.kind.smokeRefusal)
+            return
+        }
         if (stat(HUNTER) < SMOKE_LEVEL) {
             mes("You need a Hunter level of $SMOKE_LEVEL to smoke a trap.")
             return
@@ -213,7 +232,8 @@ constructor(
         val trap = ownTrap(coords) ?: return false
         val creature = trap.creature
         if (trap.state != TrapState.Full || creature == null) return false
-        val items = listOf(trap.kind.item to 1) + creature.loot.map { it.obj to random.of(it.min, it.max) }
+        val returned = if (trap.kind.consumed) emptyList() else listOf(trap.kind.item to 1)
+        val items = returned + creature.loot.map { it.obj to random.of(it.min, it.max) }
         if (!canAdd(items)) {
             mes("You don't have enough inventory space.")
             return false
@@ -453,6 +473,8 @@ constructor(
                 collapseText = row.collapseText,
                 quest = row.quest,
                 questStage = row.questStage,
+                consumed = row.consumed,
+                smokeRefusal = row.smokeRefusal,
                 overlay = row.overlayTimer,
                 snare = index == BIRD_SNARE_INDEX,
                 creatures =
@@ -559,6 +581,8 @@ constructor(
         val collapseText: String,
         val quest: String,
         val questStage: Int,
+        val consumed: Boolean,
+        val smokeRefusal: String,
         val overlay: Boolean,
         val snare: Boolean,
         val creatures: List<Creature>,
