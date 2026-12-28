@@ -4,8 +4,6 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.ItemServerType
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.player.ui.ifOpenMainSidePair
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
@@ -15,8 +13,6 @@ import org.rsmod.content.other.gravestones.deathCoffer
 import org.rsmod.game.inv.InvObj
 import org.rsmod.map.CoordGrid
 
-/* Obj transaction system is not thread-safe. */
-@Execution(ExecutionMode.SAME_THREAD)
 class DeathsCofferTest {
     @Test
     fun GameTestState.`sacrificing credits 105 percent and removes the objs`() =

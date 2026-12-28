@@ -26,7 +26,6 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.routefinder.flag.CollisionFlag
 
-/* Obj transaction system is not thread-safe. */
 @Execution(ExecutionMode.SAME_THREAD)
 class ObjTakePluginTest {
     @Test

@@ -3,8 +3,6 @@ package org.rsmod.content.skills.fishing
 import dev.openrune.ServerCacheManager
 import dev.openrune.types.ItemServerType
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
 import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
@@ -15,8 +13,6 @@ import org.rsmod.content.skills.fishing.scripts.TackleBoxScript
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 
-/* Obj transaction system is not thread-safe. */
-@Execution(ExecutionMode.SAME_THREAD)
 class FishingContainerConservationTest {
     @Test
     fun GameTestState.`28 sharks into 27 free slots leave one in the barrel`() =
