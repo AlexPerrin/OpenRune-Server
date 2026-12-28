@@ -82,12 +82,12 @@ constructor(
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
             mes("You manage to catch the ${row.name}.", ChatType.Spam)
         } else {
-            release(row)
+            letGo(row)
         }
         rumours.onCatch(player, row.creature.gameval)
     }
 
-    private fun ProtectedAccess.release(row: HunterButterfliesRow) {
+    private fun ProtectedAccess.letGo(row: HunterButterfliesRow) {
         player.applyEffect(row)
         if (row.creature.internalName == SUNLIGHT_MOTH) restoreRunEnergy(SUNLIGHT_RUN_PERCENT)
         if (row.kind == MOTH) {
@@ -115,7 +115,7 @@ constructor(
         return random.of(256) < GuildHunterOutfit.applyTo(catchChance256(low, high, stat(HUNTER)), player)
     }
 
-    internal fun ProtectedAccess.release(row: HunterButterfliesRow) {
+    internal fun ProtectedAccess.letGo(row: HunterButterfliesRow) {
         if (invReplace(inv, row.jar.internalName, 1, BUTTERFLY_JAR).failure) return
         anim(RELEASE_SEQ)
         player.applyEffect(row)
