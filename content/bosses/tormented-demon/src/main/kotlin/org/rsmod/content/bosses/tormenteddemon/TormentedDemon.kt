@@ -25,6 +25,7 @@ import org.rsmod.api.player.vars.varMoveSpeed
 import org.rsmod.api.route.RouteFactory
 import org.rsmod.api.route.walkTo
 import org.rsmod.api.script.onEvent
+import org.rsmod.api.script.onPlayerDamageRoll
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcStateEvents
@@ -50,6 +51,8 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
             "npc.tormented_demon_2".asRSCM(RSCMType.NPC) to DEFENCELESS_MODEL_2,
         )
     }
+
+    private var splashed: Npc? = null
 
     private fun Npc.isFighting(): Boolean =
         mode == NpcMode.OpPlayer2 || mode == NpcMode.ApPlayer2 || mode == NpcMode.PlayerEscape
@@ -111,6 +114,13 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
                 npc.vars["varn.td_shield_up"] = 1
                 npc.resetBodyModel()
                 initializeOverheadPrayer(npc)
+            }
+        }
+
+        onPlayerDamageRoll {
+            val npc = target as? Npc
+            if (npc != null && npc.id in demonTypeIds && missed && type == HitType.Magic) {
+                splashed = npc
             }
         }
 
@@ -340,10 +350,9 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         val shieldWasUp = npc.vars["varn.td_shield_up"] == 1
         val overheadStyle = overheadStyleOf(npc.vars["varn.td_overhead_style"])
 
-        if (npc.vars["varn.td_first_hit_taken"] != deps.mapClock.cycle) {
-            npc.vars["varn.td_first_hit_taken"] = deps.mapClock.cycle
-            onDemonAttacked(npc, hit)
-        }
+        val isSplash = splashed === npc
+        splashed = null
+        onDemonAttacked(npc, hit, isSplash)
 
         val blockedByOverhead = shieldWasUp && overheadStyle == style
         if (!blockedByOverhead) npc.vars["varn.td_damage_since_swap"] += hit.damage
@@ -362,18 +371,20 @@ constructor(deps: BossDeps, private val routeFactory: RouteFactory) : BossPlugin
         }
     }
 
-    private fun onDemonAttacked(npc: Npc, hit: HitBuilder) {
+    private fun onDemonAttacked(npc: Npc, hit: HitBuilder, isSplash: Boolean) {
+        val attacker = hit.sourceUid?.let { PlayerUid(it).resolve(deps.playerList) }
+        val startsFight = attacker != null && !npc.isFighting()
+        if (isSplash && !startsFight) return
+        if (npc.vars["varn.td_first_hit_taken"] == deps.mapClock.cycle) return
+        npc.vars["varn.td_first_hit_taken"] = deps.mapClock.cycle
+
         val shieldUp = npc.vars["varn.td_shield_up"] == 1
-        val splashed = hit.type == HitType.Magic && hit.damage == 0
-        if (shieldUp && !splashed) {
+        if (shieldUp && !isSplash) {
             npc.spotanim("spotanim.luc2_undead_demon_shield_spot", slot = SHIELD_SPOT_SLOT)
         }
 
-        val attacker = hit.sourceUid?.let { PlayerUid(it).resolve(deps.playerList) }
-        if (attacker != null && !npc.isFighting()) {
+        if (attacker != null && startsFight) {
             startFight(npc, attacker)
-        } else if (splashed) {
-            return
         } else if (npc.vars["varn.td_defenceless"] and SHIELD_DROPPED != 0) {
             restoreBody(npc)
         } else if (!shieldUp) {
