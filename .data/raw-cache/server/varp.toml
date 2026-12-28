@@ -965,3 +965,15 @@ isServerOnly = true
 id = "varp.clue_drop_rate_percent"
 scope = "Perm"
 transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.stat_regen_elapsed"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.stat_boost_elapsed"
+scope = "Perm"
+transmit = "Never"

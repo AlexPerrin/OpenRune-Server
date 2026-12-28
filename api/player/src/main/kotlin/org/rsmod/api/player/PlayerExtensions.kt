@@ -133,7 +133,6 @@ private fun Player.resetPrayerState() {
 
 public fun Player.resetPrayersAndTimersOnDeath() {
     clearPrayers()
-    softTimer("timer.stat_regen", constants.stat_regen_interval)
     softTimer("timer.stat_boost_restore", constants.stat_boost_restore_interval)
     softTimer("timer.health_regen", constants.health_regen_interval)
 
