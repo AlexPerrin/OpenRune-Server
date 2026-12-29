@@ -98,4 +98,5 @@ private val SALAMANDERS =
         "obj.red_salamander",
         "obj.black_salamander",
         "obj.green_salamander",
+        "obj.mountain_salamander",
     )

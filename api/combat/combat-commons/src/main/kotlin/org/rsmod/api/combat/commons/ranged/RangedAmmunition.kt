@@ -129,6 +129,23 @@ public object RangedAmmunition {
             }
         }
 
+        val salamander = weapon.isCategoryType("category.salamander")
+        if (salamander) {
+            if (ammo == null) {
+                // UNVERIFIED: a salamander's message without tar (the bows' message).
+                player.mes("There is no ammo left in your quiver.")
+                return false
+            }
+
+            val requiredAmmo = weapon.paramOrNull(params.required_ammo)
+            if (requiredAmmo == null || !ammo.isCategory(requiredAmmo)) {
+                // UNVERIFIED: a salamander's message with another's tar (the bows' wording).
+                player.mes("You can't use that ammo with your salamander.")
+                return false
+            }
+            return true
+        }
+
         return true
     }
 
