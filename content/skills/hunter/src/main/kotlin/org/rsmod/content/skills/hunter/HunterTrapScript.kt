@@ -142,6 +142,7 @@ constructor(
             mes(refusal)
             return
         }
+        // UNVERIFIED: the line where other scenery is in the way (guess: that of a tile with a trap)
         if (
             traps.containsKey(tile) ||
                 locRepo.findAll(tile).any { it.shape != LocShape.GroundDecor }
@@ -162,6 +163,7 @@ constructor(
         if (traps.containsKey(tile) || !objRepo.del(laid, Int.MAX_VALUE)) return
         anim(LAY_SEQ)
         val loc = placeLoc(tile, kind.setLoc)
+        // UNVERIFIED: one salt a trap, taken as it stands (guess)
         val salted = invDel(inv, ANTI_ODOUR_SALT).success
         val trap = Trap(player.uid, kind, tile, loc, TrapState.Set, null, clock.cycle, smoked = salted)
         traps[tile] = trap
@@ -169,21 +171,22 @@ constructor(
         player.softTimer(TIMER, 1)
     }
 
-    private suspend fun ProtectedAccess.dismantle(coords: CoordGrid) {
-        val trap = ownTrap(coords) ?: return
-        if (trap.state != TrapState.Set && trap.state != TrapState.Broken) return
+    private suspend fun ProtectedAccess.dismantle(coords: CoordGrid): Boolean {
+        val trap = ownTrap(coords) ?: return false
+        if (trap.state != TrapState.Set && trap.state != TrapState.Broken) return false
         if (!inv.hasFreeSpace() && inv.count(trap.kind.item) == 0) {
             // UNVERIFIED: refusal wording (guess: that of other full inventories)
             mes("You don't have enough inventory space.")
-            return
+            return false
         }
         anim(trap.kind.checkSeq)
         delay(CHECK_TICKS)
-        if (traps[coords] !== trap || trap.state == TrapState.Trapping || trap.state == TrapState.Full) return
-        if (invAdd(inv, trap.kind.item).failure) return
+        if (traps[coords] !== trap || trap.state == TrapState.Trapping || trap.state == TrapState.Full) return false
+        if (invAdd(inv, trap.kind.item).failure) return false
         removeTrap(trap)
         mes("You dismantle the trap.", ChatType.Spam)
         soundSynth(DISMANTLE_SYNTH)
+        return true
     }
 
     private fun ProtectedAccess.investigate(coords: CoordGrid) {
@@ -261,13 +264,11 @@ constructor(
 
     private suspend fun ProtectedAccess.reset(coords: CoordGrid) {
         val trap = ownTrap(coords) ?: return
-        when (trap.state) {
-            TrapState.Full -> if (!check(coords)) return
-            TrapState.Broken -> dismantle(coords)
-            else -> return
-        }
-        if (traps.containsKey(coords) || trap.kind.item !in inv) return
+        if (trap.state != TrapState.Full && trap.state != TrapState.Broken) return
         if (!walkOnto(coords)) return
+        if (!(if (trap.state == TrapState.Full) check(coords) else dismantle(coords))) return
+        delay(RESET_TICKS)
+        if (trap.kind.item !in inv) return
         lay(trap.kind, null)
     }
 
@@ -435,7 +436,7 @@ constructor(
     private fun leaveSnare(npc: Npc, from: CoordGrid) {
         val dx = from.x - npc.coords.x
         val dz = from.z - npc.coords.z
-        // UNVERIFIED: west mirrors the recorded east (the one miss seen from there went north)
+        // UNVERIFIED: west mirrors the recorded east (the two misses seen from there went north and east)
         val (x, z) = if (abs(dx) > abs(dz)) dx.sign to 0 else 0 to if (dz < 0) -1 else 1
         // UNVERIFIED: a blocked tile sends the bird to the opposite one (guess)
         val tile = listOf(npc.coords.translate(x, z), npc.coords.translate(-x, -z)).firstOrNull { !collision.isWalkBlocked(it) }
@@ -461,11 +462,12 @@ constructor(
     private fun nearbyCreature(trap: Trap): Npc? {
         val center = trap.coords
         val busy = traps.values.mapNotNull { it.approach?.npc }.toSet()
-        return npcRepo
-            .findAll(ZoneKey.from(center), zoneRadius = 1)
-            .filter { trap.kind.creatureFor(it.id) != null && it.isSlotAssigned && it.isVisible && it.uid !in busy }
-            .filter { it.coords.level == center.level && distance(it.coords, center) <= RANGE }
-            .minByOrNull { distance(it.coords, center) }
+        val near =
+            npcRepo
+                .findAll(ZoneKey.from(center), zoneRadius = 1)
+                .filter { trap.kind.creatureFor(it.id) != null && it.isSlotAssigned && it.isVisible && it.uid !in busy }
+                .filter { it.coords.level == center.level && distance(it.coords, center) <= RANGE }
+        return random.pickOrNull(near.toList())
     }
 
     private fun sideTile(trap: CoordGrid, from: CoordGrid): CoordGrid? =
@@ -519,9 +521,10 @@ constructor(
     private fun placeLoc(coords: CoordGrid, internal: String): LocInfo =
         locRepo.add(coords, internal, Int.MAX_VALUE, LocAngle.East, LocShape.CentrepieceStraight)
 
+    // UNVERIFIED: east, then south, then north where the west is blocked (guess)
     private fun stepOffTile(from: CoordGrid): CoordGrid? =
         listOf(from.translate(-1, 0), from.translate(1, 0), from.translate(0, -1), from.translate(0, 1))
-            .firstOrNull { !collision.isWalkBlocked(it) && !traps.containsKey(it) }
+            .firstOrNull { !collision.isWalkBlocked(it) }
 
     private fun loadKinds(): List<TrapKind> {
         val creatures = HunterTrapCreaturesRow.all().groupBy { it.trap.rowId }
@@ -666,7 +669,7 @@ constructor(
         val item: String = itemType.internalName
         val failTicks: Int = if (snare) 1 else SETTLE_TICKS
 
-        // UNVERIFIED: a broken box trap's 100 ticks (Leagues capture only, one case)
+        // UNVERIFIED: a box trap's 100 ticks once broken or full (Leagues captures only)
         val brokenTicks: Int = if (snare) COLLAPSE_TICKS - failTicks else COLLAPSE_TICKS
         val trappingSynth: String = if (snare) SNARE_TRAPPING_SYNTH else BOX_TRAPPING_SYNTH
 
@@ -690,6 +693,7 @@ constructor(
         const val LAY_TICKS = 3
         const val STEP_OFF_TICKS = 2
         const val CHECK_TICKS = 2
+        const val RESET_TICKS = 3
         const val FIRST_ATTEMPT_TICKS = 19
         const val ATTEMPT_TICKS = 3
 

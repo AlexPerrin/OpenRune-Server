@@ -79,12 +79,14 @@ object HunterTrapsTable {
                 columnRSCM(SET_LOC, "loc.hunting_snare")
                 columnRSCM(FAILING_LOC, "loc.hunting_snare_failed")
                 columnRSCM(BROKEN_LOC, "loc.hunting_snare_failed")
+                // UNVERIFIED: the animations, sounds and ticks of its lay, check and fall (guess: those of the bird snare)
                 columnRSCM(CHECK_SEQ, "seq.human_hunting_dismantle_net")
                 columnRSCM(LAY_SYNTH, "synth.hunting_setnoose")
                 // UNVERIFIED: the line (guess: that of the bird snare)
                 column(COLLAPSE_TEXT, "The rabbit snare that you laid has fallen over.")
                 column(QUEST, "quest_eaglespeak")
                 column(QUEST_STAGE, 40)
+                // UNVERIFIED: no overlay timer (guess)
                 column(OVERLAY_TIMER, false)
                 column(SNARE, false)
                 // UNVERIFIED: the loot tracker's source (its name in enum 4976)
@@ -248,6 +250,7 @@ object HunterTrapCreaturesTable {
                 "loc.hunting_ojibway_trap_trapping_polar", "loc.hunting_ojibway_trap_full_polar",
                 "obj.hunting_polar_feather", 82, 380,
             ),
+            // UNVERIFIED: its line and animations (Leagues captures only); its 6 ticks (guess: the other birds')
             bird(
                 "dbrow.hunter_trap_creature_tropical_wagtail", "tropical wagtail", "npc.multicoloured_bird", 19, 952,
                 "loc.hunting_ojibway_trap_trapping_coloured", "loc.hunting_ojibway_trap_full_coloured",
@@ -262,7 +265,7 @@ object HunterTrapCreaturesTable {
                     "loc.hunting_boxtrap_trapping_ferret_w",
                 ),
                 "loc.hunting_boxtrap_full_ferret",
-                // UNVERIFIED: the curve (guess); the 6 ticks of the birds and chinchompas (guess)
+                // UNVERIFIED: the curve (guess); the 6 ticks of the birds and chinchompas (guess); its backoff (guess)
                 "obj.hunting_ferret", 15, 335, RESPAWN, "seq.hunting_ferret_approaching", "seq.hunting_ferret_backoff",
             ),
             boxed(
@@ -309,7 +312,7 @@ object HunterTrapCreaturesTable {
                     "loc.hunting_boxtrap_trapping_chinchompa_black_w",
                 ),
                 "loc.hunting_boxtrap_full_chinchompa_black",
-                // UNVERIFIED: the 6 ticks (guess: those of the other two chinchompas)
+                // UNVERIFIED: the 6 ticks, animations and sounds (guess: those of the other two chinchompas)
                 "obj.chinchompa_black", -78, 228, RESPAWN, CHINCHOMPA_APPROACH, CHINCHOMPA_BACKOFF, SPICY_MEAT, "obj.skillpethunter_black", 82_758,
             ),
             boxed(
@@ -321,7 +324,7 @@ object HunterTrapCreaturesTable {
                     "loc.hunting_boxtrap_trapping_letvek_w",
                 ),
                 "loc.hunting_boxtrap_full_letvek",
-                // UNVERIFIED: the curve (guess); the 6 ticks of the birds and chinchompas (guess)
+                // UNVERIFIED: the curve (guess); the 6 ticks of the birds and chinchompas (guess); its animations and sounds (guess)
                 "obj.letvek", -78, 228, RESPAWN, "seq.npc_letvek_approach", "seq.npc_letvek_backoff", quest = "quest_bloodmoonrises",
             ),
             Row(
