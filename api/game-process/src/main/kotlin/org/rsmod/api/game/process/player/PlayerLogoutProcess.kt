@@ -109,14 +109,12 @@ constructor(
     }
 
     private fun Player.queueLogout(cause: String) {
-        check(!pendingLogout) { "`queueLogout` has already been called." }
         check(!loggingOut) { "`loggingOut` flag has already been set." }
         pendingLogout = true
         logger.info { "Logout: player=$username cause=$cause" }
     }
 
     private fun Player.closeClient() {
-        check(!pendingCloseClient) { "`closeClient` has already been called." }
         check(!closeClient) { "`closeClient` flag has already been set." }
         pendingCloseClient = true
     }
