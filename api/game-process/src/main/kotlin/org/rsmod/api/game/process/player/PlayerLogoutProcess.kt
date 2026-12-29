@@ -107,13 +107,11 @@ constructor(
     }
 
     private fun Player.queueLogout() {
-        check(!pendingLogout) { "`queueLogout` has already been called." }
         check(!loggingOut) { "`loggingOut` flag has already been set." }
         pendingLogout = true
     }
 
     private fun Player.closeClient() {
-        check(!pendingCloseClient) { "`closeClient` has already been called." }
         check(!closeClient) { "`closeClient` flag has already been set." }
         pendingCloseClient = true
     }
