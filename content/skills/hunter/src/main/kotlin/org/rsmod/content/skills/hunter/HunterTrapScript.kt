@@ -16,6 +16,7 @@ import jakarta.inject.Singleton
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.invTransaction
@@ -144,7 +145,7 @@ constructor(
                 traps.containsKey(tile) ||
                 locRepo.findAll(tile).any { it.shape != LocShape.GroundDecor }
         ) {
-            mes("You can't set up a trap here.")
+            mes(HunterTrapPlaces.NO_TRAP)
             return
         }
         mes("You begin setting up the trap.", ChatType.Spam)
@@ -310,13 +311,13 @@ constructor(
                     when {
                         approach != null -> approachTick(trap, approach)
                         age > COLLAPSE_TICKS -> collapse(trap)
-                        age > 0 && age % ATTEMPT_TICKS == 0 -> attempt(trap)
+                        age >= FIRST_ATTEMPT_TICKS && (age - FIRST_ATTEMPT_TICKS) % ATTEMPT_TICKS == 0 -> attempt(trap)
                     }
                 }
                 TrapState.Trapping -> if (age >= SETTLE_TICKS) settle(trap)
                 TrapState.Failing -> if (age >= trap.kind.failTicks) breakTrap(trap)
-                TrapState.Full,
-                TrapState.Broken -> if (age >= COLLAPSE_TICKS) collapse(trap)
+                TrapState.Full -> if (age >= COLLAPSE_TICKS) collapse(trap)
+                TrapState.Broken -> if (age >= trap.kind.brokenTicks) collapse(trap)
             }
         }
     }
@@ -324,15 +325,28 @@ constructor(
     private fun attempt(trap: Trap) {
         val npc = nearbyCreature(trap) ?: return
         val creature = trap.kind.creatureFor(npc.id) ?: return
-        val approach = Approach(npc.uid, creature, clock.cycle)
+        val now = clock.cycle
         if (trap.kind.snare) {
+            val step = stepBeforeLanding(trap.coords, npc.coords)
             npc.noneMode()
-            npc.teleport(collision, trap.coords)
+            if (step != null) npc.walk(step)
+            trap.approach = Approach(npc.uid, creature, if (step != null) now + 2 else now + 1)
         } else {
             val side = sideTile(trap.coords, npc.coords) ?: return
+            npc.noneMode()
             npc.walkTo(routes, side)
+            trap.approach = Approach(npc.uid, creature, now)
         }
-        trap.approach = approach
+    }
+
+    private fun stepBeforeLanding(trap: CoordGrid, bird: CoordGrid): CoordGrid? {
+        val dx = bird.x - trap.x
+        val dz = bird.z - trap.z
+        return when {
+            dx == 0 && dz == 0 -> trap.translate(random.of(0, 1) * 2 - 1, random.of(0, 1) * 2 - 1)
+            abs(dx) == RANGE && abs(dz) == RANGE -> trap.translate(dx / RANGE, dz / RANGE)
+            else -> null
+        }
     }
 
     private fun Player.approachTick(trap: Trap, approach: Approach) {
@@ -346,6 +360,10 @@ constructor(
 
     private fun Player.landTick(trap: Trap, approach: Approach, npc: Npc) {
         when (clock.cycle - approach.started) {
+            0 -> {
+                approach.landedFrom = npc.coords
+                npc.teleport(collision, trap.coords)
+            }
             FACE_TICKS -> npc.faceSquare(trap.coords.translate(0, 1))
             LAND_TICKS -> npc.anim(approach.creature.approachSeq)
             LAND_TICKS + 1 ->
@@ -365,15 +383,14 @@ constructor(
             return
         }
         if (approach.ready == 0) {
-            if (npc.coords in cardinal(trap.coords)) {
-                npc.noneMode()
-                approach.ready = now
-            } else if (now - approach.started > APPROACH_TIMEOUT) {
-                trap.approach = null
+            if (npc.coords !in cardinal(trap.coords)) {
+                if (now - approach.started > APPROACH_TIMEOUT) release(trap)
+                return
             }
-            return
+            npc.noneMode()
+            approach.ready = if (npc.hasMovedThisCycle) now + PAUSE_TICKS else max(now, npc.lastMovement + STILL_TICKS)
         }
-        if (now - approach.ready < PAUSE_TICKS) return
+        if (now < approach.ready) return
         npc.faceSquare(trap.coords)
         if (rollCatch(trap, approach.creature)) {
             npc.anim(approach.creature.approachSeq)
@@ -417,17 +434,21 @@ constructor(
     }
 
     private fun release(trap: Trap) {
-        val npc = trap.approach?.npc?.resolve(npcList)
+        val approach = trap.approach ?: return
         trap.approach = null
+        val npc = approach.npc.resolve(npcList)
         if (npc == null || !npc.isSlotAssigned || !npc.isVisible) return
         npc.defaultMode()
-        if (trap.kind.snare) scatter(npc)
+        val from = approach.landedFrom
+        if (from != null && npc.coords == trap.coords) leaveSnare(npc, from)
     }
 
-    private fun scatter(npc: Npc) {
-        val tile = random.of(npc.coords, SCATTER_RANGE)
-        if (tile == npc.coords || collision.isWalkBlocked(tile) || traps.containsKey(tile)) return
-        npc.teleport(collision, tile)
+    private fun leaveSnare(npc: Npc, from: CoordGrid) {
+        val dx = from.x - npc.coords.x
+        val dz = from.z - npc.coords.z
+        val (x, z) = if (abs(dx) > abs(dz)) dx.sign to 0 else 0 to if (dz < 0) -1 else 1
+        val tile = listOf(npc.coords.translate(x, z), npc.coords.translate(-x, -z)).firstOrNull { !collision.isWalkBlocked(it) }
+        if (tile != null) npc.teleport(collision, tile)
     }
 
     internal fun catchWithoutLure(trap: Trap, creature: Creature, loc: String): Boolean {
@@ -577,6 +598,7 @@ constructor(
     }
 
     internal class Approach(val npc: NpcUid, val creature: Creature, val started: Int) {
+        var landedFrom: CoordGrid? = null
         var ready: Int = 0
         var caught: Boolean = false
     }
@@ -656,6 +678,7 @@ constructor(
     ) {
         val item: String = itemType.internalName
         val failTicks: Int = if (snare) 1 else SETTLE_TICKS
+        val brokenTicks: Int = if (snare) COLLAPSE_TICKS - failTicks else COLLAPSE_TICKS
         val trappingSynth: String = if (snare) SNARE_TRAPPING_SYNTH else BOX_TRAPPING_SYNTH
 
         fun creatureFor(npc: Int): Creature? = creatures.firstOrNull { npc in it.npcIds }
@@ -678,13 +701,14 @@ constructor(
         const val LAY_TICKS = 3
         const val STEP_OFF_TICKS = 2
         const val CHECK_TICKS = 2
+        const val FIRST_ATTEMPT_TICKS = 19
         const val ATTEMPT_TICKS = 3
         const val APPROACH_TIMEOUT = 6
         const val SETTLE_TICKS = 2
         const val FACE_TICKS = 1
         const val LAND_TICKS = 3
         const val PAUSE_TICKS = 2
-        const val SCATTER_RANGE = 2
+        const val STILL_TICKS = 3
         const val RANGE = 2
         val COLLAPSE_TICKS: Int get() = RULES.collapseTicks
         val OBJ_DURATION: Int get() = RULES.objDuration
