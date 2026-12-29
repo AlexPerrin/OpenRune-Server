@@ -17420,35 +17420,41 @@ inherit = "npc.pmoon_boss_winter_storm"
 moveRestrict = "NoClip"
 defaultMode = "None"
 
+# UNVERIFIED: 200 ticks unseen for each tier (the wiki, which marks the two minutes unconfirmed)
 [[npc]]
 id = "npc.ii_common_impling_precursor"
 inherit = "npc.ii_common_impling_precursor"
 moveRestrict = "BlockedNormal"
 wanderRange = 100
+timer = 200
 
 [[npc]]
 id = "npc.ii_uncommon_impling_precursor"
 inherit = "npc.ii_uncommon_impling_precursor"
 moveRestrict = "BlockedNormal"
 wanderRange = 100
+timer = 200
 
 [[npc]]
 id = "npc.ii_rare_impling_precursor"
 inherit = "npc.ii_rare_impling_precursor"
 moveRestrict = "BlockedNormal"
 wanderRange = 100
+timer = 200
 
 [[npc]]
 id = "npc.ii_rare_impling_precursor_maze"
 inherit = "npc.ii_rare_impling_precursor_maze"
 moveRestrict = "BlockedNormal"
 wanderRange = 100
+timer = 200
 
 [[npc]]
 id = "npc.ii_impling_type_12_precursor"
 inherit = "npc.ii_impling_type_12_precursor"
 moveRestrict = "BlockedNormal"
 wanderRange = 100
+timer = 300
 
 [[npc]]
 id = "npc.ii_impling_type_1_maze"
