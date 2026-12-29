@@ -337,9 +337,11 @@ entrana = 32694
 kruks_dungeon_laboratory = 32693
 hunter_trap_puro_puro = 32692
 imp_box_stuck = 32691
+kruks_dungeon_tunnels = 12268
 
 [gamevals.category]
 hunting_antler_bolts = 584
+greegree = 95
 
 [gamevals.enum]
 hunter_guild_bar_prices = 65447
