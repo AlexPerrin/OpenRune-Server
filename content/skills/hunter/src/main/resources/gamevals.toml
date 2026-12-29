@@ -315,7 +315,6 @@ hunter_deadfalls = 65534
 hunter_falconry = 65533
 hunter_pitfalls = 65532
 hunter_aerial_fishing = 65531
-hunter_aerial_spot_move = 65530
 hunter_crab_traps = 65529
 hunter_monkey_traps = 65528
 hunter_stymphikes = 65521
