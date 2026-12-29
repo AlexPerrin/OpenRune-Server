@@ -31,8 +31,8 @@ class KebbitTrackingTest {
             HunterLootTracker(),
             mockk(relaxed = true),
         )
-    private val area by lazy { f.field<List<KebbitTrackingScript.Area>>(script, "areas").single { it.name == "polar kebbit" } }
-    private val trails: HashMap<PlayerUid, KebbitTrackingScript.Trail> by lazy { f.field(script, "trails") }
+    private val area = f.field<List<KebbitTrackingScript.Area>>(script, "areas").single { it.name == "polar kebbit" }
+    private val trails: HashMap<PlayerUid, KebbitTrackingScript.Trail> = f.field(script, "trails")
 
     private fun attackTwice() {
         f.player.statMap.setBaseLevel(KebbitTrackingScript.HUNTER, 99)
