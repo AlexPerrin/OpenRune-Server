@@ -307,6 +307,8 @@ herbiboar_fossil_large_unid = 63382
 herbiboar_fossil_rare_unid = 63381
 herbiboar_leg_46 = 63369
 herbiboar_leg_47 = 63312
+hunter_trap_creature_godwars_imp = 63310
+impling_loot_lucky = 63309
 
 [gamevals.timer]
 hunter_traps = 436
@@ -350,6 +352,7 @@ hunter_trap_wall_safes = 32695
 hunter_trap_no_trap = 32696
 entrana = 32694
 kruks_dungeon_laboratory = 32693
+hunter_trap_puro_puro = 32692
 
 [gamevals.category]
 hunting_antler_bolts = 584

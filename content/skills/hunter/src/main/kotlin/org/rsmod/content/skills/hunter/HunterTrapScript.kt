@@ -141,8 +141,7 @@ constructor(
             return
         }
         if (
-            ImplingScript.inPuroPuro(tile) ||
-                traps.containsKey(tile) ||
+            traps.containsKey(tile) ||
                 locRepo.findAll(tile).any { it.shape != LocShape.GroundDecor }
         ) {
             mes(HunterTrapPlaces.NO_TRAP)
