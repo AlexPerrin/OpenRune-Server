@@ -45,12 +45,11 @@ class BoxSnareTrapTest {
             mockk(relaxed = true),
             HunterLootTracker(),
         )
-    private val traps: HashMap<CoordGrid, HunterTrapScript.Trap> by lazy { f.field(script, "traps") }
-    private val kind by lazy {
+    private val traps: HashMap<CoordGrid, HunterTrapScript.Trap> = f.field(script, "traps")
+    private val kind =
         f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { k -> k.creatures.any { "chinchompa" in it.name } }
-    }
-    private val snare by lazy { f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { it.snare } }
-    private val chosen by lazy { kind.creatures.first { "chinchompa" in it.name } }
+    private val snare = f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { it.snare }
+    private val chosen = kind.creatures.first { "chinchompa" in it.name }
     private val tile = CoordGrid(3223, 3222, 0)
 
     private fun place(state: HunterTrapScript.TrapState) =
