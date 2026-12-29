@@ -92,35 +92,58 @@ class CookingEvents @Inject constructor(
                 is CookingSurface.Fire -> 0
             }
 
-        if (food.supportsGauntlet == true && "obj.gauntlets_of_cooking" in player.worn) {
+        if (usesGauntlets(food)) {
             reduction += 6
         }
 
         return reduction
     }
 
+    private fun ProtectedAccess.usesGauntlets(food: CookingFoodsRow): Boolean =
+        food.supportsGauntlet == true && "obj.gauntlets_of_cooking" in player.worn
+
     private fun ProtectedAccess.isBurned(food: CookingFoodsRow, surface: CookingSurface): Boolean {
         if (hasCookingCape()) return false
 
         val isRange = surface is CookingSurface.Range
-        val baseStop = if (isRange) food.stopBurnRange else food.stopBurnFire
-        val stopBurn = baseStop - burnReduction(surface, food)
+        val stopBurn = if (isRange) food.stopBurnRange else food.stopBurnFire
+        if (stopBurn != null && player.cookingLvl >= stopBurn - burnReduction(surface, food)) {
+            return false
+        }
 
-        if (player.cookingLvl >= stopBurn) return false
-        val (low, high) = food.low to food.high
+        val rangeChart = isRange || usesGauntlets(food)
+        val bonus = if (stopBurn == null) hosidiusBonus(surface) else 0
+        val low = food.rangeLow?.takeIf { rangeChart } ?: food.low
+        val high = food.rangeHigh?.takeIf { rangeChart } ?: food.high
         return !player.skillSuccess(
             "stat.cooking",
-            low,
-            high,
+            low + bonus,
+            high + bonus,
             player.cookingLvl,
             food.input.internalName,
         )
     }
 
+    private fun ProtectedAccess.hosidiusBonus(surface: CookingSurface): Int =
+        when {
+            surface !is CookingSurface.Range || surface.rangeType != RangeType.HOSIDIUS -> 0
+            vars["varbit.kourend_diary_elite_complete"] != 0 -> 25
+            else -> 12
+        }
+
     private fun ProtectedAccess.hasCookingCape(): Boolean {
         return "obj.skillcape_cooking" in player.worn ||
             "obj.skillcape_cooking_trimmed" in player.worn
     }
+
+    private fun ProtectedAccess.hasRumours(food: CookingFoodsRow): Boolean {
+        val required = food.rumours ?: return true
+        return vars["varp.hunter_rumours_completed"] >= required
+    }
+
+    private fun CookingFoodsRow.shortName(): String = cooked.name.lowercase().removePrefix("cooked ")
+
+    private fun CookingFoodsRow.called(): String = "${successArticle ?: "the"} ${shortName()}"
 
     private fun cookAnim(surface: CookingSurface) =
         when (surface) {
@@ -130,7 +153,12 @@ class CookingEvents @Inject constructor(
 
     private suspend fun ProtectedAccess.cookUsedFood(food: CookingFoodsRow, surface: CookingSurface) {
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
+            return
+        }
+        if (!hasRumours(food)) {
+            // UNVERIFIED: the line's words (the wiki has the number of rumours alone)
+            mes("You need to complete ${food.rumours} Hunters' Rumours to cook ${food.called()}.")
             return
         }
         openCookingMenu(surface, listOf(food))
@@ -139,7 +167,7 @@ class CookingEvents @Inject constructor(
     private suspend fun ProtectedAccess.openCookingMenu(
         surface: CookingSurface,
         cookable: List<CookingFoodsRow> = foods.filter {
-            inv.contains(it.raw.internalName) && player.cookingLvl >= it.level
+            inv.contains(it.raw.internalName) && player.cookingLvl >= it.level && hasRumours(it)
         },
     ) {
         if (cookable.isEmpty()) {
@@ -197,7 +225,7 @@ class CookingEvents @Inject constructor(
 
     private fun ProtectedAccess.cookFood(food: CookingFoodsRow, surface: CookingSurface, amount: Int) {
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
             return
         }
         anim(cookAnim(surface))
@@ -210,7 +238,7 @@ class CookingEvents @Inject constructor(
         if (!inv.contains(food.raw.internalName)) return
 
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
             return
         }
 
@@ -243,10 +271,9 @@ class CookingEvents @Inject constructor(
             return
         }
         if (burned) {
-            spam("You accidentally burn the ${food.cooked.name.lowercase()}.")
+            spam("You accidentally burn the ${food.shortName()}.")
         } else {
-            val article = food.successArticle ?: "the"
-            spam("You successfully cook $article ${food.cooked.name.lowercase()}.")
+            spam("You successfully cook ${food.called()}.")
         }
     }
 
