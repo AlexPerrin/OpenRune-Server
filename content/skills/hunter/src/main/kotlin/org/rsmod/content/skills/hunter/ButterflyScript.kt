@@ -86,7 +86,8 @@ constructor(
         actionDelay = mapClock + SWING_TICKS
         faceEntitySquare(npc)
         anim(catchSeq(net))
-        soundSynth(SWING_SYNTH)
+        // UNVERIFIED: that no barehanded swing has the net's sound (Leagues captures of moths only)
+        if (net != null) soundSynth(SWING_SYNTH)
         if (!rollCatch(row, net)) {
             soundSynth(MISS_SYNTH)
             npcPlayerEscape(npc)
