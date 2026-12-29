@@ -5,6 +5,7 @@ hunter_outfit = 65459
 hunter_traps = 56004
 hunter_trap_creatures = 56005
 hunter_aerial_fish = 65432
+hunter_aerial_shore = -1
 
 [gamevals.dbrow]
 hunter_rabbit_snare = 63520
@@ -29,6 +30,9 @@ hunter_aerial_fish_greater_siren = 63427
 hunter_aerial_fish_mottled_eel = 63419
 hunter_aerial_fish_common_tench = 63341
 hunter_aerial_fish_bluegill = 63340
+hunter_aerial_shore_west = -1
+hunter_aerial_shore_east = -1
+hunter_aerial_shore_south = -1
 shop_currency_molch_pearl = 63339
 
 [gamevals.timer]
