@@ -23,5 +23,6 @@ object GuildHunterOutfit {
 
     internal fun wearsFullSet(player: Player): Boolean = PIECES.all { (obj, _) -> obj in player.worn }
 
+    // UNVERIFIED: the bonus multiplies the chance (the wiki: unknown whether it adds or multiplies)
     internal fun applyTo(chance256: Int, player: Player): Int = chance256 * (1000 + catchBonusTenths(player)) / 1000
 }
