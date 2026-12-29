@@ -49,6 +49,7 @@ constructor(
         spotanim(CAST_SPOTANIM, height = CAST_SPOTANIM_HEIGHT)
         // UNVERIFIED: the sound of the cast (Leagues capture only).
         soundSynth(CAST_SYNTH)
+        // UNVERIFIED: the runes, XP and kit on the tick of the cast (Leagues capture only).
         statAdvance(MAGIC, spell.castXp)
         invAdd(inv, KIT)
         delay(CAST_TICKS)
@@ -78,6 +79,8 @@ constructor(
     private companion object {
         const val SPELL = "component.magic_spellbook:hunter_kit"
         const val SPELL_OBJ = "obj.71_hunter_kit"
+
+        // UNVERIFIED: the outline inside which a Hunter kit stays shut (guess).
         const val ENTRANA = "area.entrana"
         const val KIT = "obj.dream_hunter_box"
         const val MAGIC = "stat.magic"
