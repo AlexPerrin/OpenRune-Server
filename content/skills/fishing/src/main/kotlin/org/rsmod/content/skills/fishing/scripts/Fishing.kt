@@ -36,6 +36,7 @@ import org.rsmod.api.table.fishing.FishingSpotRow
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.fishing.FishRow
 import org.rsmod.content.skills.fishing.FishingCatchLogic
+import org.rsmod.content.skills.fishing.FishingLootTracker
 import org.rsmod.content.skills.fishing.Gate
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
@@ -49,6 +50,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
+    private val lootTracker: FishingLootTracker,
 ) : PluginScript() {
 
     private val vowels = setOf('a', 'e', 'i', 'o', 'u')
@@ -79,6 +81,7 @@ constructor(
                         strReq = r.strReq,
                         agiReq = r.agiReq,
                         baitOverride = if (r.fish.internalName == rainbowFishId) "obj.hunting_stripy_bird_feather" else null,
+                        lootSource = r.lootSource,
                     )
                 }
                 .also { cachedRows = it }
@@ -298,9 +301,7 @@ constructor(
                 source = SkillingProductSource.Fishing(type),
             )
         val item = product.item
-        if (awardCatch(product, infernalHarpoon) != SkillingAwardResult.Success) {
-            return
-        }
+        val landed = awardCatch(product, infernalHarpoon) ?: return
 
         val name = type.name.lowercase().removePrefix("raw ")
         val article = if (active.article == "some") "some" else if (name.firstOrNull() in vowels) "an" else "a"
@@ -321,7 +322,11 @@ constructor(
         if (lures > 0 && caught.fishId == rawSharkId.asRSCM()) {
             invDel(inv, SHARK_LURE, lures)
         }
-        rollExtraFish(item, product.count, hasFlakes)
+        val kept = landed + rollExtraFish(item, product.count, hasFlakes)
+        // UNVERIFIED: a fish the infernal harpoon cooks is not sent (guess).
+        if (caught.lootSource != null && kept > 0) {
+            lootTracker.track(player, caught.lootSource, item.asRSCM(RSCMType.OBJ), kept)
+        }
     }
 
     // Diabolic worms give a 50% chance for the catch roll to come a tick sooner.
@@ -409,16 +414,20 @@ constructor(
      * chances stack, the extra fish grants no experience and consumes no extra bait, and it needs a
      * free inventory slot to land in.
      */
-    private fun ProtectedAccess.rollExtraFish(item: String, count: Int, hasFlakes: Boolean) {
+    private fun ProtectedAccess.rollExtraFish(item: String, count: Int, hasFlakes: Boolean): Int {
         val blessing = radasBlessingChance()
         val chance = (if (hasFlakes) SPIRIT_FLAKES_CHANCE else 0) + blessing
-        if (chance <= 0 || inv.isFull() || random.of(100) >= chance) {
-            return
+        if (chance <= 0 || inv.isFull()) {
+            return 0
         }
-        invAdd(inv, item, count)
-        if (!hasFlakes && blessing > 0) {
-            spam("Rada's blessing enabled you to catch an extra fish.")
+        val roll = random.of(100)
+        if (roll >= chance || invAdd(inv, item, count).failure) {
+            return 0
         }
+        // UNVERIFIED: with a blessing and flakes, the line is of the one that won the roll (guess).
+        val source = if (roll < chance - blessing) "The spirit flakes" else "Rada's blessing"
+        spam("$source enabled you to catch an extra fish.")
+        return count
     }
 
     private fun ProtectedAccess.radasBlessingChance(): Int =
@@ -456,14 +465,14 @@ constructor(
     private fun ProtectedAccess.awardCatch(
         product: SkillingProduct,
         infernalHarpoon: Boolean,
-    ): SkillingAwardResult {
+    ): Int? {
         val cookingXp = if (infernalHarpoon) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
-            return awardSkillingProduct(product)
+            return if (awardSkillingProduct(product) == SkillingAwardResult.Success) product.count else null
         }
         publish(SkillingProductPrepareEvent(product))
         if (product.cancelled) {
-            return SkillingAwardResult.Cancelled
+            return null
         }
         val fishingXp = if (product.grantsExperience) product.experience else 0.0
         if (fishingXp > 0.0) {
@@ -483,7 +492,7 @@ constructor(
                 ),
             )
         )
-        return SkillingAwardResult.Success
+        return 0
     }
 
     private fun cookingXpByRaw(): Map<String, Int> =
