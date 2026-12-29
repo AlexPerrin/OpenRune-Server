@@ -4,35 +4,31 @@ import dev.openrune.types.ItemServerType
 import org.rsmod.game.inv.InvObj
 
 public class WeaponRegistry {
-    private val weapons = hashMapOf<Int, Weapon<*>>()
+    private val melee = hashMapOf<Int, MeleeWeapon>()
+    private val ranged = hashMapOf<Int, RangedWeapon>()
+    private val magic = hashMapOf<Int, MagicWeapon>()
 
-    private operator fun get(obj: InvObj?): Weapon<*>? = weapons[obj?.id]
+    public fun getMelee(obj: InvObj?): MeleeWeapon? = melee[obj?.id]
 
-    public fun getMelee(obj: InvObj?): MeleeWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? MeleeWeapon
-    }
+    public fun getRanged(obj: InvObj): RangedWeapon? = ranged[obj.id]
 
-    public fun getRanged(obj: InvObj): RangedWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? RangedWeapon
-    }
-
-    public fun getMagic(obj: InvObj): MagicWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? MagicWeapon
-    }
+    public fun getMagic(obj: InvObj): MagicWeapon? = magic[obj.id]
 
     public fun add(obj: ItemServerType, weapon: Weapon<*>): Result.Add {
-        if (obj.id in weapons) {
-            return Result.Add.AlreadyAdded
-        }
-        weapons[obj.id] = weapon
-        return Result.Add.Success
+        val previous =
+            when (weapon) {
+                is MeleeWeapon -> melee.putIfAbsent(obj.id, weapon)
+                is RangedWeapon -> ranged.putIfAbsent(obj.id, weapon)
+                is MagicWeapon -> magic.putIfAbsent(obj.id, weapon)
+                else -> error("Weapon has no combat style: $weapon")
+            }
+        return if (previous == null) Result.Add.Success else Result.Add.AlreadyAdded
     }
 
     public fun remove(obj: ItemServerType) {
-        weapons.remove(obj.id)
+        melee.remove(obj.id)
+        ranged.remove(obj.id)
+        magic.remove(obj.id)
     }
 
     public class Result {

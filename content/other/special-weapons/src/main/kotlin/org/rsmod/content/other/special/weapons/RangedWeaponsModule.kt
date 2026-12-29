@@ -9,5 +9,6 @@ class RangedWeaponsModule : PluginModule() {
     override fun bind() {
         addSetBinding<WeaponMap>(DarkBowWeapons::class.java)
         addSetBinding<WeaponMap>(VenatorBowWeapons::class.java)
+        addSetBinding<WeaponMap>(SalamanderWeapons::class.java)
     }
 }

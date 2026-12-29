@@ -58,6 +58,8 @@ object BaseParams {
     val statreq1_level: ParamInt = param("statreq1_level")
     val statreq2_skill: ParamStat = param("statreq2_skill")
     val statreq2_level: ParamInt = param("statreq2_level")
+    val statreq3_skill: ParamStat = param("statreq3_skill")
+    val statreq3_level: ParamInt = param("statreq3_level")
 
     /**
      * Unlike [statreq1_level] and [statreq2_level], this level requirement is not used when

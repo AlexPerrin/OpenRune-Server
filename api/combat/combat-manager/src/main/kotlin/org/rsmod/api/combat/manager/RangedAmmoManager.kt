@@ -115,6 +115,15 @@ constructor(
             dropDuration = dropDuration,
         )
 
+    public fun burnQuiverAmmo(player: Player, quiverType: ItemServerType) {
+        val record = player.attackRecord
+        val conserve = record?.rollSave(random) == true
+        record?.addResource(ResourceKind.Ammo, quiverType, 1, conserve)
+        if (!conserve) {
+            RangedAmmunition.detractAmmo(player, Wearpos.Quiver, quiverType, 1, eventBus)
+        }
+    }
+
     private fun useAmmo(
         player: Player,
         ammoWearpos: Wearpos,

@@ -6,6 +6,8 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.util.Wearpos
 import jakarta.inject.Inject
+import org.rsmod.api.config.aliases.ParamInt
+import org.rsmod.api.config.aliases.ParamStat
 import org.rsmod.api.config.refs.BaseParams
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
@@ -154,40 +156,32 @@ constructor(
     }
 
     private fun ItemServerType.statRequirements(): List<StatRequirement> {
-        val skillReq1 = paramOrNull(BaseParams.statreq1_skill)
-        val skillReq2 = paramOrNull(BaseParams.statreq2_skill)
-        if (skillReq1 == null && skillReq2 == null) {
-            return emptyList()
-        }
-        val levelReq1 = paramOrNull(BaseParams.statreq1_level) ?: 0
-        val levelReq2 = paramOrNull(BaseParams.statreq2_level) ?: 0
-        val statReq1 = skillReq1?.let { StatRequirement(it, levelReq1) }
-        val statReq2 = skillReq2?.let { StatRequirement(it, levelReq2) }
-        return listOfNotNull(statReq1, statReq2)
+        val req1 = statRequirement(BaseParams.statreq1_skill, BaseParams.statreq1_level)
+        val req2 = statRequirement(BaseParams.statreq2_skill, BaseParams.statreq2_level)
+        val req3 = statRequirement(BaseParams.statreq3_skill, BaseParams.statreq3_level)
+        return listOfNotNull(req1, req2, req3)
     }
+
+    private fun ItemServerType.statRequirement(skill: ParamStat, level: ParamInt): StatRequirement? =
+        paramOrNull(skill)?.let { StatRequirement(it, paramOrNull(level) ?: 0) }
 
     private fun ItemServerType.toMessages(reqs: List<StatRequirement>): Pair<String, String> {
         val message1 = param(BaseParams.statreq_failmessage1)
-        val message2 = paramOrNull(BaseParams.statreq_failmessage2)
-        val replace =
-            when (reqs.size) {
-                1 -> {
-                    val message = message2 ?: DEFAULT_STAT_MESSAGE1
-                    message
-                        .replace("{skill1}", reqs[0].stat.displayName.addArticle())
-                        .replace("{level1}", reqs[0].level.toString())
+        val message2 =
+            paramOrNull(BaseParams.statreq_failmessage2)
+                ?: when (reqs.size) {
+                    1 -> DEFAULT_STAT_MESSAGE1
+                    2 -> DEFAULT_STAT_MESSAGE2
+                    3 -> DEFAULT_STAT_MESSAGE3
+                    else -> error("Obj unexpected stat requirement list size: reqs=$reqs, type=$this")
                 }
-                2 -> {
-                    val message = message2 ?: DEFAULT_STAT_MESSAGE2
-                    message
-                        .replace("{skill1}", reqs[0].stat.displayName.addArticle())
-                        .replace("{level1}", reqs[0].level.toString())
-                        .replace("{skill2}", reqs[1].stat.displayName.addArticle())
-                        .replace("{level2}", reqs[1].level.toString())
-                }
-                else -> error("Obj unexpected stat requirement list size: reqs=$reqs, type=$this")
+        val replaced =
+            reqs.foldIndexed(message2) { index, message, req ->
+                message
+                    .replace("{skill${index + 1}}", req.stat.displayName.addArticle())
+                    .replace("{level${index + 1}}", req.level.toString())
             }
-        return message1 to replace
+        return message1 to replaced
     }
 
     private fun ItemServerType.isTwoHanded(): Boolean =
@@ -198,5 +192,10 @@ constructor(
 
         private const val DEFAULT_STAT_MESSAGE2 =
             "You need to have {skill1} level of {level1} and {skill2} level of {level2}."
+
+        // UNVERIFIED: the wording for three levels missing at once (that of two).
+        private const val DEFAULT_STAT_MESSAGE3 =
+            "You need to have {skill1} level of {level1}, {skill2} level of {level2} " +
+                "and {skill3} level of {level3}."
     }
 }
