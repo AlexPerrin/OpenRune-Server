@@ -32,6 +32,7 @@ import org.rsmod.content.skills.fishing.FishBarrel.SACK_CLOSED
 import org.rsmod.content.skills.fishing.FishBarrel.SACK_OPEN
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.Inventory
+import org.rsmod.game.type.getInvObj
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -140,10 +141,10 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
             return
         }
         var filled = false
-        for (name in FishBarrel.storable) {
+        val held = inv.mapNotNull { it?.let(::getInvObj) }.filter(FishBarrel::stores)
+        for (name in held.map { it.internalName }.distinct()) {
             if (store.total() >= FishBarrel.CAPACITY) break
             val have = invTotal(inv, name)
-            if (have <= 0) continue
             val room = FishBarrel.CAPACITY - store.total()
             val move = minOf(have, room)
             if (move <= 0) break

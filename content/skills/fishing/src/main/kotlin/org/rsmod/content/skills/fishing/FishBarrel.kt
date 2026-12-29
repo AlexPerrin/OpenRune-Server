@@ -1,7 +1,9 @@
 package org.rsmod.content.skills.fishing
 
+import dev.openrune.ServerCacheManager
+import dev.openrune.types.ItemServerType
+import dev.openrune.types.enums.enum
 import org.rsmod.api.attr.AttributeKey
-import org.rsmod.api.table.fishing.FishingSpotRow
 import org.rsmod.game.entity.Player
 
 internal object FishBarrel {
@@ -13,11 +15,10 @@ internal object FishBarrel {
 
     val CONTENTS: AttributeKey<MutableMap<String, Int>> = AttributeKey(persistenceKey = "fish_barrel")
 
-    val storable: Set<String> =
-        FishingSpotRow.all()
-            .map { it.fish }
-            .filterNot { it.isStackable }
-            .mapTo(mutableSetOf("obj.tbwt_raw_karambwan")) { it.internalName }
+    private val EXCEPTIONS = enum<ItemServerType, Boolean>("fish_barrel_exceptions")
+
+    fun stores(type: ItemServerType): Boolean =
+        EXCEPTIONS[type] ?: (type.isCategoryType("category.raw_fish") && !type.isStackable)
 
     fun contents(player: Player): MutableMap<String, Int> =
         player.attr.getOrPut(CONTENTS) { mutableMapOf() }
@@ -31,8 +32,10 @@ internal object FishBarrel {
     }
 
     fun takesIncoming(player: Player, obj: String): Boolean =
-        obj in storable && isOpen(player) && freeSpace(player) > 0
+        isOpen(player) && freeSpace(player) > 0 && ServerCacheManager.getItem(obj)?.let(::stores) == true
 
     private fun isOpen(player: Player): Boolean =
-        SACK_OPEN in player.worn || SACK_OPEN in player.inv || BARREL_OPEN in player.inv
+        player.worn.physicalCount(SACK_OPEN) > 0 ||
+            player.inv.physicalCount(SACK_OPEN) > 0 ||
+            player.inv.physicalCount(BARREL_OPEN) > 0
 }

@@ -6,7 +6,11 @@ fishing_spot_def =65475
 [gamevals.queue]
 fishing_catch=65527
 
+[gamevals.category]
+raw_fish = 57
+
 [gamevals.enum]
+fish_barrel_exceptions = -1
 tackle_box_storable=65472
 
 [gamevals.dbrow]
