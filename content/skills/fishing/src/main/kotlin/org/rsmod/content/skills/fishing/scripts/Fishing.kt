@@ -34,6 +34,7 @@ import org.rsmod.api.table.fishing.FishingMethodRow
 import org.rsmod.api.table.fishing.FishingSpotDefRow
 import org.rsmod.api.table.fishing.FishingSpotRow
 import org.rsmod.content.quest.manager.QuestRequirements
+import org.rsmod.content.skills.fishing.FishBarrel
 import org.rsmod.content.skills.fishing.FishRow
 import org.rsmod.content.skills.fishing.FishingCatchLogic
 import org.rsmod.content.skills.fishing.Gate
@@ -229,7 +230,9 @@ constructor(
             return null
         }
 
-        if (inv.isFull() && player.skillNeedsSpace("stat.fishing")) {
+        val barrelTakes =
+            eligible.any { FishBarrel.takesIncoming(player, types().getValue(it.fishId).internalName) }
+        if (inv.isFull() && !barrelTakes && player.skillNeedsSpace("stat.fishing")) {
             if (verbose) {
                 mes("Your inventory is too full to hold any more fish.")
                 soundSynth("synth.pillory_wrong")
@@ -406,16 +409,15 @@ constructor(
 
     /**
      * Spirit flakes and Rada's blessing each give a chance at a second helping of the catch. The
-     * chances stack, the extra fish grants no experience and consumes no extra bait, and it needs a
-     * free inventory slot to land in.
+     * chances stack, the extra fish grants no experience and consumes no extra bait, and it needs
+     * space to land in.
      */
     private fun ProtectedAccess.rollExtraFish(item: String, count: Int, hasFlakes: Boolean) {
         val blessing = radasBlessingChance()
         val chance = (if (hasFlakes) SPIRIT_FLAKES_CHANCE else 0) + blessing
-        if (chance <= 0 || inv.isFull() || random.of(100) >= chance) {
+        if (chance <= 0 || random.of(100) >= chance || invAdd(inv, item, count).failure) {
             return
         }
-        invAdd(inv, item, count)
         if (!hasFlakes && blessing > 0) {
             spam("Rada's blessing enabled you to catch an extra fish.")
         }
