@@ -102,6 +102,7 @@ hunter_trap_no_trap = 32696
 hunter_guild_top_floor = 32754
 vampyrium_stymphikes = 32756
 kruks_dungeon_laboratory = 32693
+kruks_dungeon_tunnels = -1
 
 [gamevals.inv]
 hunter_fur_pouch = 65534
@@ -112,3 +113,6 @@ goat_lure_telegrab = 65522
 
 [gamevals.queue]
 hunter_crab_trap_rebait = 65508
+
+[gamevals.category]
+greegree = 95
