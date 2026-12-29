@@ -13,6 +13,9 @@ object Cooking {
     const val COL_GAUNTLET = 12
     const val COL_COOK_TICKS = 13
     const val COL_SUCCESS_ARTICLE = 14
+    const val COL_RANGE_LOW = 15
+    const val COL_RANGE_HIGH = 16
+    const val COL_RUMOURS = 17
 
     const val COL_VAT_OFFSET = 7
     const val COL_BARREL_OFFSET = 8
@@ -162,6 +165,9 @@ object Cooking {
             column("supports_gauntlet", COL_GAUNTLET, VarType.BOOLEAN)
             column("cook_ticks", COL_COOK_TICKS, VarType.INT)
             column("success_article", COL_SUCCESS_ARTICLE, VarType.STRING)
+            column("range_low", COL_RANGE_LOW, VarType.INT)
+            column("range_high", COL_RANGE_HIGH, VarType.INT)
+            column("rumours", COL_RUMOURS, VarType.INT)
         },
     ) {
         row("dbrow.cooking_shrimp") {
@@ -508,6 +514,140 @@ object Cooking {
             column(COL_STOP_BURN_RANGE, 34)
             column(COL_LOW, 50)
             column(COL_HIGH, 256)
+        }
+        row("dbrow.cooking_wild_kebbit") {
+            production {
+                input("obj.huntingbeast_wild_meat")
+                statReq("stat.cooking", 23)
+                xp(73)
+                output("obj.wildkebbit_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_kebbit")
+            column(COL_LOW, 84)
+            column(COL_HIGH, 428)
+            column(COL_SUCCESS_ARTICLE, "a")
+        }
+        row("dbrow.cooking_larupia") {
+            production {
+                input("obj.hunting_larupia_meat")
+                statReq("stat.cooking", 31)
+                xp(92)
+                output("obj.larupia_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_largebeast")
+            column(COL_LOW, 65)
+            column(COL_HIGH, 390)
+            column(COL_SUCCESS_ARTICLE, "a")
+        }
+        row("dbrow.cooking_barb_tailed_kebbit") {
+            production {
+                input("obj.huntingbeast_barbed_meat")
+                statReq("stat.cooking", 32)
+                xp(106)
+                output("obj.barbkebbit_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_kebbit")
+            column(COL_LOW, 56)
+            column(COL_HIGH, 370)
+            column(COL_SUCCESS_ARTICLE, "a")
+        }
+        row("dbrow.cooking_graahk") {
+            production {
+                input("obj.hunting_graahk_meat")
+                statReq("stat.cooking", 41)
+                xp(124)
+                output("obj.graahk_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_largebeast")
+            column(COL_LOW, 32)
+            column(COL_HIGH, 328)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RUMOURS, 25)
+        }
+        row("dbrow.cooking_kyatt") {
+            production {
+                input("obj.hunting_kyatt_meat")
+                statReq("stat.cooking", 51)
+                xp(143)
+                output("obj.kyatt_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_largebeast")
+            column(COL_LOW, 18)
+            column(COL_HIGH, 292)
+            column(COL_GAUNTLET, true)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RANGE_LOW, 30)
+            column(COL_RANGE_HIGH, 310)
+            column(COL_RUMOURS, 25)
+        }
+        row("dbrow.cooking_pyre_fox") {
+            production {
+                input("obj.hunting_fennecfox_meat")
+                statReq("stat.cooking", 59)
+                xp(154)
+                output("obj.fennecfox_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_foxmeat")
+            column(COL_LOW, 10)
+            column(COL_HIGH, 273)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RANGE_LOW, 11)
+            column(COL_RANGE_HIGH, 276)
+            column(COL_RUMOURS, 25)
+        }
+        row("dbrow.cooking_sunlight_antelope") {
+            production {
+                input("obj.hunting_antelopesun_meat")
+                statReq("stat.cooking", 68)
+                xp(175)
+                output("obj.antelopesun_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_antelope")
+            column(COL_LOW, 8)
+            column(COL_HIGH, 254)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RANGE_LOW, 8)
+            column(COL_RANGE_HIGH, 265)
+            column(COL_RUMOURS, 50)
+        }
+        row("dbrow.cooking_dashing_kebbit") {
+            production {
+                input("obj.huntingbeast_speedy2_meat")
+                statReq("stat.cooking", 82)
+                xp(215)
+                output("obj.dashingkebbit_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_kebbit")
+            column(COL_LOW, 1)
+            column(COL_HIGH, 194)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 224)
+            column(COL_RUMOURS, 50)
+        }
+        row("dbrow.cooking_moonlight_antelope") {
+            production {
+                input("obj.hunting_antelopemoon_meat")
+                statReq("stat.cooking", 92)
+                xp(220)
+                output("obj.antelopemoon_cooked")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.burnt_antelope")
+            column(COL_LOW, 1)
+            column(COL_HIGH, 185)
+            column(COL_SUCCESS_ARTICLE, "a")
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 200)
+            column(COL_RUMOURS, 50)
         }
         row("dbrow.cooking_cave_eel") {
             production {
