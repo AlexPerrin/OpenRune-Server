@@ -1,6 +1,7 @@
 package org.rsmod.content.skills.cooking
 
 import jakarta.inject.Inject
+import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.player.events.skilling.SkillingInput
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.events.skilling.SkillingProductSource
@@ -22,12 +23,14 @@ import org.rsmod.content.skills.SkillMultiConfig
 import org.rsmod.content.skills.SkillMultiEntry
 import org.rsmod.content.skills.SkillingActionType
 import org.rsmod.content.skills.openSkillMulti
+import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 import skillSuccess
 
 class CookingEvents @Inject constructor(
     private val xpMods: XpModifiers,
+    private val areas: AreaChecker,
 ) : PluginScript() {
 
     private val foods = CookingFoodsRow.all()
@@ -43,13 +46,12 @@ class CookingEvents @Inject constructor(
     private val rangeTypeByContent = mapOf(
         "content.cooking_range_standard" to RangeType.STANDARD,
         "content.cooking_range_lumbridge" to RangeType.LUMBRIDGE,
-        "content.cooking_range_hosidius" to RangeType.HOSIDIUS
     )
 
     private sealed class CookingSurface {
         data class Fire(val locInternal: String) : CookingSurface()
 
-        data class Range(val rangeType: RangeType, val locInternal: String) : CookingSurface()
+        data class Range(val rangeType: RangeType) : CookingSurface()
     }
 
     override fun ScriptContext.startup() {
@@ -61,7 +63,7 @@ class CookingEvents @Inject constructor(
         rangeTypeByContent.forEach { (content, rangeType) ->
             foods.forEach { food ->
                 onOpContentMixedLocU(content, food.raw.internalName) {
-                    val surface = CookingSurface.Range(rangeType, it.type.internalName)
+                    val surface = rangeSurface(rangeType, it.loc)
                     if (canUseRange(surface)) cookUsedFood(food, surface)
                 }
             }
@@ -72,12 +74,17 @@ class CookingEvents @Inject constructor(
         }
         rangeTypeByContent.forEach { (content, rangeType) ->
             onOpContentLoc1(content) {
-                val surface = CookingSurface.Range(rangeType, it.type.internalName)
+                val surface = rangeSurface(rangeType, it.loc)
                 if (canUseRange(surface)) openCookingMenu(surface)
             }
         }
 
         onPlayerQueueWithArgs<CookTask>("queue.cooking_cook") { processCookTick(it.args) }
+    }
+
+    private fun rangeSurface(rangeType: RangeType, loc: BoundLocInfo): CookingSurface.Range {
+        val inKitchen = areas.inArea("area.hosidius_kitchen", loc.coords)
+        return CookingSurface.Range(if (inKitchen) RangeType.HOSIDIUS else rangeType)
     }
 
     private suspend fun ProtectedAccess.canUseRange(surface: CookingSurface.Range): Boolean {
