@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
+import org.rsmod.api.obj.charges.ObjChargeManager
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
@@ -59,6 +60,7 @@ class ExtraFishTest {
     private fun GameTestState.catchTwoTuna(firstCooks: Boolean, extraCooks: Boolean) =
         runGameTest(Fishing::class, FishBarrelScript::class) {
             prepare("obj.infernal_harpoon")
+            InfernalHarpoonCharges(ObjChargeManager()).fill(player.inv, 0)
             player.inv[2] = InvObj("obj.fish_barrel_open", 1)
             val fishingBefore = player.statMap.getFineXP("stat.fishing")
             val cookingBefore = player.statMap.getFineXP("stat.cooking")

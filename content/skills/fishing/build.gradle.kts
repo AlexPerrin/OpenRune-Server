@@ -6,10 +6,12 @@ plugins {
 dependencies {
     implementation(projects.api.attr)
     implementation(projects.api.death)
+    implementation(projects.api.objCharges)
     implementation(projects.content.interfaces.bank)
     implementation(projects.content.quest)
     implementation(projects.content.skills.utils)
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.attr)
+    integrationImplementation(projects.api.objCharges)
     integrationImplementation(projects.api.pluginCommons)
 }

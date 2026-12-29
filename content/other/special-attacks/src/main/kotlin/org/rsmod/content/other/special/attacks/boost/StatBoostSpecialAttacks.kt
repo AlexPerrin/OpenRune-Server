@@ -21,6 +21,7 @@ class StatBoostSpecialAttacks @Inject constructor(private val worldRepo: WorldRe
         registerInstant("obj.dragon_harpoon", ::fishstabberDragonHarpoon)
         registerInstant("obj.trailblazer_harpoon_no_infernal", ::fishstabberDragonHarpoonOr)
         registerInstant("obj.infernal_harpoon", ::fishstabberInfernalHarpoon)
+        registerInstant("obj.infernal_harpoon_empty", ::fishstabberInfernalHarpoon)
         registerInstant("obj.trailblazer_harpoon", ::fishstabberInfernalHarpoonOr)
         registerInstant("obj.trailblazer_harpoon_empty", ::fishstabberInfernalHarpoonOr)
         registerInstant("obj.crystal_harpoon", ::fishstabberCrystalHarpoon)

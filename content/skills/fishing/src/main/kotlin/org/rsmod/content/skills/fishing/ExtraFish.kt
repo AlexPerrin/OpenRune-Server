@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.fishing
 
+import dev.openrune.ServerCacheManager
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.skilling.SkillingAwardResult
@@ -12,6 +13,9 @@ private const val RADAS_BLESSING_2 = "obj.zeah_blessing_medium"
 private const val RADAS_BLESSING_3 = "obj.zeah_blessing_hard"
 private const val RADAS_BLESSING_4 = "obj.zeah_blessing_elite"
 
+internal fun ProtectedAccess.hasRoomFor(item: String): Boolean =
+    !inv.isFull() || (item in inv && ServerCacheManager.getItem(item)?.stackable == true)
+
 internal fun ProtectedAccess.rollExtraFish(
     caught: SkillingProduct,
     award: (SkillingProduct) -> SkillingAwardResult = { awardSkillingProduct(it) },
@@ -19,7 +23,7 @@ internal fun ProtectedAccess.rollExtraFish(
     val hasFlakes = invDel(inv, SPIRIT_FLAKES, 1).success
     val blessing = radasBlessingChance()
     val chance = (if (hasFlakes) SPIRIT_FLAKES_CHANCE else 0) + blessing
-    if (chance <= 0 || inv.isFull() || random.of(100) >= chance) {
+    if (chance <= 0 || !hasRoomFor(caught.item) || random.of(100) >= chance) {
         return
     }
     val extra =

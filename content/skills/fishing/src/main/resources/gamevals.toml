@@ -8,8 +8,22 @@ fishing_catch=65527
 
 [gamevals.enum]
 tackle_box_storable=65472
+minnow_catch_counts=-1
+
+[gamevals.varp]
+infernal_harpoon_settings=-1
+
+[gamevals.varbit]
+infernal_harpoon_keeps_raw=-1
 
 [gamevals.dbrow]
+fishing_big_net_boots =-1
+fishing_big_net_seaweed =-1
+fishing_big_net_gloves =-1
+fishing_big_net_oyster =-1
+fishing_big_net_casket =-1
+fishing_karambwanji_shrimps =-1
+fishing_method_minnow =-1
 fishing_raw_shrimps =63220
 fishing_raw_anchovies =63219
 fishing_raw_sardine =63218

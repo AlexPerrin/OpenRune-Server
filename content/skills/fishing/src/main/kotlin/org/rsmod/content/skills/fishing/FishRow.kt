@@ -11,10 +11,17 @@ data class FishRow(
     val message: String,
     val strXpTenths: Int = 0,
     val agiXpTenths: Int = 0,
-    val countMax: Int = 1,
     val strReq: Int = 0,
     val agiReq: Int = 0,
     val baitOverride: String? = null,
     val countLevels: Int? = null,
+    val countByLevel: Map<Int, Int> = emptyMap(),
+    val rolls: Int = 1,
     val catchAnims: List<String> = emptyList(),
-)
+) {
+    fun countAt(level: Int): Int =
+        when {
+            countLevels != null -> level / countLevels + 1
+            else -> countByLevel.filterKeys { it <= level }.maxByOrNull { it.key }?.value ?: 1
+        }
+}
