@@ -30,4 +30,5 @@ dependencies {
     implementation(projects.content.skills.magic.telekineticGrab)
     implementation(projects.api.utils.utilsSkills)
     implementation(projects.content.skills.utils)
+    implementation(projects.content.travel.mapTransports)
 }
