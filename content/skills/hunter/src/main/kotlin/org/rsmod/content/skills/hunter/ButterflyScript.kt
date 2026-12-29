@@ -64,6 +64,7 @@ constructor(
             onOpHeld1(row.mixOneDose) { drink(row, row.mixOneDose.internalName, null) }
         }
         for (meat in rows.flatMap { it.mixMeats }.distinctBy { it.id }) {
+            // UNVERIFIED: the words on a normal world (Leagues capture only)
             onOpHeldU(meat) { mes("You need to combine this with a filled butterfly jar using a pestle and mortar.") }
         }
     }
@@ -72,6 +73,7 @@ constructor(
         if (!npc.isCatchable()) return
         val net = wieldedNet()
         if (net == null && stat(HUNTER) < row.level + BAREHANDED_EXTRA_LEVELS) {
+            // UNVERIFIED: a butterfly's words (guess) and a moth's (Leagues capture only)
             mes("You need a Hunter level of at least ${row.level + BAREHANDED_EXTRA_LEVELS} to catch this ${row.kind} barehanded.")
             return
         }
@@ -95,6 +97,7 @@ constructor(
             if (npc.respawns) npcRepo.despawn(npc, row.respawnTicks) else npcRepo.del(npc, Int.MAX_VALUE)
         }
         statAdvance(HUNTER, row.xp.toDouble())
+        // UNVERIFIED: for moths and for a catch into a jar (guess from jarless butterflies)
         lootTracker.track(player, LOOT_SOURCE, listOf(row.jar.internalName to 1))
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
             mes("You manage to catch the ${row.name}.", ChatType.Spam)
@@ -108,6 +111,7 @@ constructor(
         player.applyEffect(row)
         restoreRunEnergy(row.runPercent)
         spotanim(row.caughtSpotanim, RELEASE_DELAY, RELEASE_HEIGHT)
+        // UNVERIFIED: that a moth has the sound of a butterfly (guess)
         soundSynth(RELEASE_SYNTH, delay = RELEASE_DELAY)
         mes(row.caughtText, ChatType.Spam)
     }
@@ -128,6 +132,7 @@ constructor(
         if (invReplace(inv, row.jar.internalName, 1, BUTTERFLY_JAR).failure) return
         openJar(row)
         player.applyEffect(row)
+        // UNVERIFIED: message wording (guess)
         mes("You release the ${row.name}.")
     }
 
@@ -145,6 +150,7 @@ constructor(
                 .take(MAX_SHARED)
                 .toList()
         for (receiver in listOf(target) + others) receiver.applyEffect(row)
+        // UNVERIFIED: message wording (guess)
         mes("You release the ${row.name}.")
     }
 
@@ -155,10 +161,12 @@ constructor(
 
     private suspend fun ProtectedAccess.mix(row: HunterButterfliesRow, meat: String) {
         if (PESTLE !in inv) {
+            // UNVERIFIED: refusal wording (guess)
             mes("You need a pestle and mortar to make a hunter's mix.")
             return
         }
         anim(MIX_SEQ)
+        // UNVERIFIED: that mixing takes 3 ticks (guess)
         delay(MIX_TICKS)
         if (row.jar.internalName !in inv || meat !in inv) return
         val mixed =
@@ -187,6 +195,7 @@ constructor(
                 .take(MAX_SHARED)
                 .forEach { it.applyEffect(row, row.mixEffectConstant) }
         }
+        // UNVERIFIED: message wording (guess)
         mes("You drink the ${row.name} mix.", ChatType.Spam)
     }
 
