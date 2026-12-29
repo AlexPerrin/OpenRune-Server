@@ -62,7 +62,7 @@ object BaseParams {
     val statreq3_level: ParamInt = param("statreq3_level")
 
     /**
-     * Unlike [statreq1_level] to [statreq3_level], this level requirement is not used when
+     * Unlike [statreq1_level] and [statreq2_level], this level requirement is not used when
      * equipping objs but applies to specific skill-related actions.
      *
      * For example, arrows can be wielded without meeting a ranged level requirement, but they
