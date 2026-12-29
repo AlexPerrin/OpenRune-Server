@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.api.combat.combatCommons)
     implementation(projects.api.death)
     testImplementation(projects.api.invPlugin)
     testImplementation(projects.api.invStorage)
