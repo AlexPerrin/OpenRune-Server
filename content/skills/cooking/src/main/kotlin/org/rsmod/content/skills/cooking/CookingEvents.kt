@@ -32,11 +32,13 @@ class CookingEvents @Inject constructor(
 
     private val foods = CookingFoodsRow.all()
 
-    enum class RangeType(val burnReduction: Int) {
-        STANDARD(0),
-        LUMBRIDGE(5),
-        HOSIDIUS(5),
+    enum class RangeType {
+        STANDARD,
+        LUMBRIDGE,
+        HOSIDIUS,
     }
+
+    private data class BurnChart(val low: Int, val high: Int)
 
     private val rangeTypeByContent = mapOf(
         "content.cooking_range_standard" to RangeType.STANDARD,
@@ -85,42 +87,71 @@ class CookingEvents @Inject constructor(
         return false
     }
 
-    private fun ProtectedAccess.burnReduction(surface: CookingSurface, food: CookingFoodsRow): Int {
-        var reduction =
-            when (surface) {
-                is CookingSurface.Range -> surface.rangeType.burnReduction
-                is CookingSurface.Fire -> 0
-            }
-
-        if (food.supportsGauntlet == true && "obj.gauntlets_of_cooking" in player.worn) {
-            reduction += 6
-        }
-
-        return reduction
-    }
-
     private fun ProtectedAccess.isBurned(food: CookingFoodsRow, surface: CookingSurface): Boolean {
         if (hasCookingCape()) return false
 
-        val isRange = surface is CookingSurface.Range
-        val baseStop = if (isRange) food.stopBurnRange else food.stopBurnFire
-        val stopBurn = baseStop - burnReduction(surface, food)
-
-        if (player.cookingLvl >= stopBurn) return false
-        val (low, high) = food.low to food.high
+        val chart = burnChart(food, surface) ?: return false
+        val bonus = hosidiusBonus(surface)
         return !player.skillSuccess(
             "stat.cooking",
-            low,
-            high,
+            chart.low + bonus,
+            chart.high + bonus,
             player.cookingLvl,
             food.input.internalName,
         )
     }
 
+    private fun ProtectedAccess.burnChart(
+        food: CookingFoodsRow,
+        surface: CookingSurface,
+    ): BurnChart? {
+        val gauntlets =
+            if ("obj.gauntlets_of_cooking" in player.worn) {
+                chartOf(food.gauntletsLow, food.gauntletsHigh)
+            } else {
+                null
+            }
+        return gauntlets ?: food.rangeChart(surface) ?: food.fireChart()
+    }
+
+    private fun CookingFoodsRow.rangeChart(surface: CookingSurface): BurnChart? {
+        if (surface !is CookingSurface.Range) return null
+        val lumbridge =
+            if (surface.rangeType == RangeType.LUMBRIDGE) {
+                chartOf(lumbridgeLow, lumbridgeHigh)
+            } else {
+                null
+            }
+        return lumbridge ?: chartOf(rangeLow, rangeHigh)
+    }
+
+    private fun CookingFoodsRow.fireChart(): BurnChart? = chartOf(low, high)
+
+    private fun chartOf(low: Int?, high: Int?): BurnChart? =
+        if (low != null && high != null) BurnChart(low, high) else null
+
+    private fun ProtectedAccess.hosidiusBonus(surface: CookingSurface): Int =
+        when {
+            surface !is CookingSurface.Range || surface.rangeType != RangeType.HOSIDIUS -> 0
+            vars["varbit.kourend_diary_elite_complete"] != 0 -> 25
+            else -> 12
+        }
+
     private fun ProtectedAccess.hasCookingCape(): Boolean {
         return "obj.skillcape_cooking" in player.worn ||
             "obj.skillcape_cooking_trimmed" in player.worn
     }
+
+    private fun CookingFoodsRow.shortName(): String = cooked.name.lowercase().removePrefix("cooked ")
+
+    // UNVERIFIED: "a" where no recording cooks the food (seen: "a" of the fish, "some" of shrimps)
+    private fun CookingFoodsRow.called(): String = "${successArticle ?: "a"} ${shortName()}"
+
+    private fun CookingFoodsRow.levelRefusal(): String =
+        "You need a Cooking level of $level to cook ${called()}."
+
+    private fun CookingFoodsRow.cooksOn(surface: CookingSurface): Boolean =
+        surface is CookingSurface.Range || fireChart() != null
 
     private fun cookAnim(surface: CookingSurface) =
         when (surface) {
@@ -129,8 +160,12 @@ class CookingEvents @Inject constructor(
         }
 
     private suspend fun ProtectedAccess.cookUsedFood(food: CookingFoodsRow, surface: CookingSurface) {
+        if (!food.cooksOn(surface)) {
+            mesbox("You need a proper oven to cook that.")
+            return
+        }
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mesbox(food.levelRefusal())
             return
         }
         openCookingMenu(surface, listOf(food))
@@ -139,7 +174,9 @@ class CookingEvents @Inject constructor(
     private suspend fun ProtectedAccess.openCookingMenu(
         surface: CookingSurface,
         cookable: List<CookingFoodsRow> = foods.filter {
-            inv.contains(it.raw.internalName) && player.cookingLvl >= it.level
+            inv.contains(it.raw.internalName) &&
+                player.cookingLvl >= it.level &&
+                it.cooksOn(surface)
         },
     ) {
         if (cookable.isEmpty()) {
@@ -197,7 +234,7 @@ class CookingEvents @Inject constructor(
 
     private fun ProtectedAccess.cookFood(food: CookingFoodsRow, surface: CookingSurface, amount: Int) {
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mes(food.levelRefusal())
             return
         }
         anim(cookAnim(surface))
@@ -210,7 +247,7 @@ class CookingEvents @Inject constructor(
         if (!inv.contains(food.raw.internalName)) return
 
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
+            mes(food.levelRefusal())
             return
         }
 
@@ -243,10 +280,9 @@ class CookingEvents @Inject constructor(
             return
         }
         if (burned) {
-            spam("You accidentally burn the ${food.cooked.name.lowercase()}.")
+            spam(food.burnMessage ?: "You accidentally burn the ${food.shortName()}.")
         } else {
-            val article = food.successArticle ?: "the"
-            spam("You successfully cook $article ${food.cooked.name.lowercase()}.")
+            spam(food.successMessage ?: "You successfully cook ${food.called()}.")
         }
     }
 
