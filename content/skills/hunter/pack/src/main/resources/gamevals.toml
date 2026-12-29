@@ -1,2 +1,5 @@
 [gamevals.varp]
 goat_pit_trapped = 65464
+
+[gamevals.bas]
+monkeybars = -1
