@@ -32,3 +32,6 @@ hunter_rumour_part_source = 65434
 
 [gamevals.varbit]
 hunter_cape_guild_unlocked = 65391
+
+[gamevals.bas]
+monkeybars = 29876
