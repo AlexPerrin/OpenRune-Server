@@ -48,6 +48,7 @@ hunter_rumours = 56011
 hunter_pouches = 65474
 hunter_leon_bolts = 65468
 hunter_bolt_fletching = 65467
+birdhouse_spaces = 65431
 
 [gamevals.dbrow]
 hunter_goat_pit = 63375
@@ -309,6 +310,10 @@ herbiboar_leg_46 = 63369
 herbiboar_leg_47 = 63312
 hunter_trap_creature_godwars_imp = 63310
 impling_loot_lucky = 63309
+birdhouse_space_1 = 63308
+birdhouse_space_2 = 63307
+birdhouse_space_3 = 63306
+birdhouse_space_4 = 63305
 
 [gamevals.timer]
 hunter_traps = 436
@@ -359,7 +364,6 @@ hunting_antler_bolts = 584
 
 [gamevals.enum]
 hunter_guild_bar_prices = 65447
-birdhouse_feather_counts = 65446
 hunter_goat_pit_tiles = 65444
 butterfly_restored_stats = 65443
 herbiboar_spot_messages = 65455
@@ -379,7 +383,6 @@ herbiboar_tunnels = 65457
 herbiboar_tunnel_xp = 65456
 hunter_trap_prohibited_areas = 65437
 birdhouse_clue_nest_rates = 65448
-birdhouse_nest_weights = 65436
 herbiboar_burrowing = 65435
 fossil_herbiboar_tunnels = 4595
 hunter_custom_furs = 1559
