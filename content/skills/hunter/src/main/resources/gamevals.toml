@@ -383,6 +383,7 @@ birdhouse_nest_weights = 65436
 herbiboar_burrowing = 65435
 fossil_herbiboar_tunnels = 4595
 hunter_custom_furs = 1559
+hunter_radas_blessing_chances = 65434
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
