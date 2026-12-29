@@ -36,16 +36,3 @@ valueType = "STRING"
 "area.hunter_trap_wall_safes" = "There isn't anything to catch indoors!"
 "area.hunter_trap_no_trap" = "You can't set up a trap here."
 "area.farming_guild_advanced" = "You can't lay a trap here."
-
-[[enum]]
-isServerOnly = true
-id = "enum.hunter_crab_trap_limits"
-keyType = "INT"
-valueType = "INT"
-
-[enum.values]
-1 = 1
-21 = 2
-40 = 3
-60 = 4
-80 = 5

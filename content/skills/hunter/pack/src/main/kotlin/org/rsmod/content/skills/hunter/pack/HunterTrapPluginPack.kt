@@ -23,6 +23,5 @@ class HunterTrapPluginPack : PluginPack() {
             HunterActivityTables.crabTrapBuild(),
             HunterCrabTrapTable.crabTraps(),
             HunterActivityTables.goatPit(),
-            HunterGoatLureTable.goatLures(),
         )
 }
