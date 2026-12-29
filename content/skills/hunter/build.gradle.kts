@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.content.drops)
     implementation(projects.api.areaChecker)
     implementation(projects.api.utils.utilsTime)
+    implementation(projects.content.generic.genericLocs)
     implementation(projects.content.interfaces.bank)
     implementation(projects.content.interfaces.collectionLog)
     implementation(projects.content.other.consumables)
