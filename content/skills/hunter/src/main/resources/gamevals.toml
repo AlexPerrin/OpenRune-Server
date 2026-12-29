@@ -339,6 +339,7 @@ hunter_trap_no_trap = 32696
 entrana = 32694
 kruks_dungeon_laboratory = 32693
 hunter_trap_puro_puro = 32692
+imp_box_stuck = 32691
 
 [gamevals.category]
 hunting_antler_bolts = 584
@@ -368,6 +369,10 @@ herbiboar_burrowing = 65435
 fossil_herbiboar_tunnels = 4595
 hunter_custom_furs = 1559
 hunter_radas_blessing_chances = 65434
+ii_exchange_rewards = 2750
+ii_exchange_reward_counts = 2751
+ii_exchange_costs = 2752
+imp_box_refusals = 65446
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
@@ -384,3 +389,14 @@ hunter_custom_fur_perfect = 734
 hunter_custom_fur_count = 735
 hunter_custom_fur_fee = 736
 hunter_custom_fur_garment = 737
+ii_exchange_jar_1 = 901
+ii_exchange_jar_2 = 902
+ii_exchange_jar_3 = 903
+ii_exchange_count_1 = 907
+ii_exchange_count_2 = 908
+ii_exchange_count_3 = 909
+ii_exchange_any_jar = 913
+
+[gamevals.varp]
+ii_jar_generator_used = 65423
+ii_daily_jars_day = 65424
