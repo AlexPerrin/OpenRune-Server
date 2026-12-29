@@ -354,7 +354,6 @@ crystal_impling_spots = 65453
 birdhouse_seed_weights = 65452
 hunter_trap_limits = 65442
 hunter_crab_trap_limits = 65441
-hunter_pearl_shop_prices = 65465
 hunter_pouch_contents = 65440
 hunter_kit_contents = 65466
 huntsmans_kit_storable = 5397
@@ -373,6 +372,7 @@ ii_exchange_rewards = 2750
 ii_exchange_reward_counts = 2751
 ii_exchange_costs = 2752
 imp_box_refusals = 65446
+aerial_fishing_shop_prices = 65465
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
