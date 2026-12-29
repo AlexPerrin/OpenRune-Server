@@ -150,6 +150,8 @@ constructor(
             mes(HunterTrapPlaces.NO_TRAP)
             return
         }
+        // UNVERIFIED: the clock is the one other skills use (recorded only from one trap to the next)
+        val ready = actionDelay == mapClock
         mes("You begin setting up the trap.", ChatType.Spam)
         val laid =
             ground
@@ -157,9 +159,11 @@ constructor(
                     if (invDel(inv, kind.item).failure) return
                     objRepo.add(kind.item, tile, LAID_OBJ_DURATION, receiver = player, reveal = LAID_OBJ_REVEAL)
                 }
-        anim(LAY_SEQ)
-        soundSynth(SynthType(kind.laySynth))
-        delay(LAY_TICKS)
+        if (!ready) {
+            anim(LAY_SEQ)
+            soundSynth(SynthType(kind.laySynth))
+        }
+        delay(if (ready) READY_LAY_TICKS else LAY_TICKS)
         if (traps.containsKey(tile) || !objRepo.del(laid, Int.MAX_VALUE)) return
         anim(LAY_SEQ)
         val loc = placeLoc(tile, kind.setLoc)
@@ -167,6 +171,7 @@ constructor(
         val salted = invDel(inv, ANTI_ODOUR_SALT).success
         val trap = Trap(player.uid, kind, tile, loc, TrapState.Set, null, clock.cycle, smoked = salted)
         traps[tile] = trap
+        if (actionDelay <= mapClock) actionDelay = mapClock + LAY_TICKS
         player.overlay(trap, SET_COLOUR)
         player.softTimer(TIMER, 1)
     }
@@ -211,7 +216,7 @@ constructor(
         mes("You use the smoke from the torch to remove your scent from the trap.", ChatType.Spam)
     }
 
-    // UNVERIFIED: the wording and animation of baiting a trap (guess)
+    // UNVERIFIED: the wording and animation of baiting a trap, and the bowl given back (guess)
     private fun ProtectedAccess.bait(coords: CoordGrid, bait: String, leftover: String?) {
         val trap = ownTrap(coords) ?: return
         if (trap.state != TrapState.Set) return
@@ -691,6 +696,7 @@ constructor(
         const val SNARE_FULL_SYNTH = "synth.hunting_birdcaught"
         val TORCHES = listOf("obj.torch_lit", "obj.wint_torch")
         const val LAY_TICKS = 3
+        const val READY_LAY_TICKS = 1
         const val STEP_OFF_TICKS = 2
         const val CHECK_TICKS = 2
         const val RESET_TICKS = 3
