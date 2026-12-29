@@ -47,6 +47,8 @@ hunter_pouches = 65474
 hunter_leon_bolts = 65468
 hunter_bolt_fletching = 65467
 birdhouse_spaces = 65431
+hunter_wheat_push = 65442
+hunter_wheat_shifts = 65434
 
 [gamevals.dbrow]
 hunter_goat_pit = 63375
@@ -289,6 +291,11 @@ birdhouse_space_4 = 63305
 impling_points_prifddinas = 63396
 hunter_pouch_fur = 63456
 hunter_pouch_meat = 63395
+hunter_wheat_push_efficient = 63394
+hunter_wheat_push_normal = 63392
+hunter_wheat_push_hard = 63393
+hunter_wheat_shifts_rings = 63390
+hunter_wheat_shifts_passages = 63391
 
 [gamevals.timer]
 hunter_traps = 436
