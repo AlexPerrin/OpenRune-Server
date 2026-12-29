@@ -29,9 +29,11 @@ class NetTrapTest {
             mockk(relaxed = true),
             mockk(relaxed = true),
             mockk(relaxed = true),
+            mockk(relaxed = true),
             f.random,
             MapClock(100),
             HunterTrapLimits(),
+            mockk(relaxed = true),
             mockk(relaxed = true),
         )
     private val traps: HashMap<CoordGrid, NetTrapScript.NetTrap> by lazy { f.field(script, "traps") }

@@ -3,10 +3,11 @@ package org.rsmod.content.skills.hunter
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.ItemServerType
+import dev.openrune.types.enums.enum
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.config.refs.params
-import org.rsmod.api.enums.HunterEnums.hunter_pouch_contents
 import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
@@ -34,19 +35,20 @@ import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-enum class HunterPouch(val noun: String, val plural: String, val inv: String) {
-    Fur("fur", "furs", "inv.hunter_fur_pouch"),
-    Meat("meat", "meats", "inv.hunter_meat_pouch");
+class HunterPouch internal constructor(row: HunterPouchesRow) {
+    internal class Size(val closed: String, val open: String, val capacity: Int)
 
-    internal data class Size(val closed: String, val open: String, val capacity: Int)
+    val noun: String = row.noun
+    val plural: String = row.plural
+    val inv: String = checkNotNull(ServerCacheManager.getInventory(row.inv)).gameval
+    val emptiesNearBank: Boolean = row.emptiesNearBank
+    val refusingBankers: Set<Int> = row.refusingBankers.map { it.id }.toSet()
 
-    internal val sizes: List<Size> by lazy {
-        HunterPouchesRow.all().filter { it.kind == ordinal }.map { Size(it.closed.internalName, it.open.internalName, it.capacity) }
-    }
+    internal val sizes: List<Size> =
+        row.sizes.map { (closed, open, capacity) -> Size(closed.internalName, open.internalName, capacity) }.sortedBy { it.capacity }
 
-    internal val storable: List<String> by lazy {
-        hunter_pouch_contents.filter { it.value == ordinal }.map { it.key.internalName }
-    }
+    internal val storable: List<String> =
+        enum<ItemServerType, Int>("hunter_pouch_contents").filter { it.value == row.inv }.map { it.key.internalName }
 
     internal fun store(player: Player): Inventory = player.invMap.getOrPut(inv)
 
@@ -57,9 +59,11 @@ enum class HunterPouch(val noun: String, val plural: String, val inv: String) {
     internal fun openHeld(player: Player): Size? = sizes.lastOrNull { it.open in player.inv }
 
     internal companion object {
-        fun of(obj: String): HunterPouch? = entries.firstOrNull { obj in it.storable }
+        val ALL: List<HunterPouch> = HunterPouchesRow.all().map(::HunterPouch)
 
-        fun ofPouch(obj: String): HunterPouch? = entries.firstOrNull { p -> p.sizes.any { obj == it.closed || obj == it.open } }
+        fun of(obj: String): HunterPouch? = ALL.firstOrNull { obj in it.storable }
+
+        fun ofPouch(obj: String): HunterPouch? = ALL.firstOrNull { p -> p.sizes.any { obj == it.closed || obj == it.open } }
 
         fun ProtectedAccess.pouchHunted(obj: String, count: Int = 1): Boolean {
             val pouch = of(obj) ?: return false
@@ -99,7 +103,7 @@ constructor(
     private val areas: AreaChecker,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
-        for (pouch in HunterPouch.entries) {
+        for (pouch in HunterPouch.ALL) {
             for (size in pouch.sizes) {
                 for (item in listOf(size.closed, size.open)) {
                     onOpHeld1(item) { fill(pouch) }
@@ -117,6 +121,7 @@ constructor(
     private fun ProtectedAccess.toggle(pouch: HunterPouch, from: String, into: String, verb: String) {
         if (invReplace(inv, from, 1, into).failure) return
         val name = ServerCacheManager.getItem(from.asRSCM(RSCMType.OBJ))?.name?.lowercase()?.removeSuffix(" (open)")
+        // UNVERIFIED: the line for opening a meat pouch is from Leagues captures only, the others follow it (guess)
         mes("You $verb your $name.")
     }
 
@@ -135,6 +140,7 @@ constructor(
             moved += count
         }
         if (moved == 0) {
+            // UNVERIFIED: the line for meat is from Leagues captures only, for furs and a full pouch it follows it (guess)
             mes("You don't have any ${pouch.plural} that can go into this pouch.")
         }
     }
@@ -142,10 +148,12 @@ constructor(
     private fun ProtectedAccess.empty(pouch: HunterPouch) {
         val store = pouch.store(player)
         if (store.isEmpty()) {
+            // UNVERIFIED: the line (guess)
             mes("Your ${pouch.noun} pouch is empty.")
             return
         }
-        if (pouch != HunterPouch.Meat || !(nearBank(player.coords) || areas.inArea(GUILD_TOP_FLOOR, player.coords))) {
+        if (!pouch.emptiesNearBank || !(nearBank(pouch, player.coords) || areas.inArea(GUILD_TOP_FLOOR, player.coords))) {
+            // UNVERIFIED: the line for meat is from Leagues captures only, for furs it follows it (guess)
             mes("You can't empty your ${pouch.noun} pouch here.")
             return
         }
@@ -160,6 +168,7 @@ constructor(
     private fun emptyIntoBank(player: Player, pouch: HunterPouch) {
         val store = pouch.store(player)
         if (store.isEmpty()) {
+            // UNVERIFIED: the line (guess)
             player.mes("Your ${pouch.noun} pouch is empty.")
             return
         }
@@ -168,10 +177,12 @@ constructor(
             val obj = store[slot] ?: continue
             player.invTransfer(store, slot, obj.count, bank)
         }
+        // UNVERIFIED: the line for meat is from Leagues captures only, for furs it follows it (guess)
         player.mes("You deposit some ${pouch.noun} into your bank.", ChatType.Spam)
     }
 
     private fun ProtectedAccess.check(pouch: HunterPouch) {
+        // UNVERIFIED: the line for meat is from Leagues captures only, for furs it follows it (guess)
         mes("Your ${pouch.noun} pouch is currently holding ${pouch.stored(player)} ${pouch.noun}.")
     }
 
@@ -184,9 +195,9 @@ constructor(
         for (slot in store.indices) store[slot] = null
     }
 
-    private fun nearBank(coords: CoordGrid): Boolean {
+    private fun nearBank(pouch: HunterPouch, coords: CoordGrid): Boolean {
         val zone = ZoneKey.from(coords)
-        if (npcRepo.findAll(zone, BANK_ZONE_RADIUS).any { it.type.isContentType(BANKER) && it.type.gameval !in REFUSING_BANKERS }) return true
+        if (npcRepo.findAll(zone, BANK_ZONE_RADIUS).any { it.type.isContentType(BANKER) && it.id !in pouch.refusingBankers }) return true
         for (dx in -BANK_ZONE_RADIUS..BANK_ZONE_RADIUS) {
             for (dz in -BANK_ZONE_RADIUS..BANK_ZONE_RADIUS) {
                 val locs = locRepo.findAll(zone.translate(dx, dz))
@@ -199,9 +210,9 @@ constructor(
     }
 
     private companion object {
+        // UNVERIFIED: near a bank is within about a zone (guess)
         const val BANK_ZONE_RADIUS = 1
         const val BANKER = "content.banker"
-        val REFUSING_BANKERS = setOf("npc.roguesden_banker", "npc.lotr_banker")
         val BANK_LOCS = listOf("content.bank_booth", "content.bank_chest", "content.bank_deposit_box")
         const val GUILD_TOP_FLOOR = "area.hunter_guild_top_floor"
     }

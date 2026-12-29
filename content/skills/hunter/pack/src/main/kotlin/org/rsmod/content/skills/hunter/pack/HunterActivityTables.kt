@@ -182,26 +182,20 @@ object HunterActivityTables {
     fun netTrap() =
         dbTable("dbtable.hunter_net_trap", serverOnly = true) {
             column("level", 0, VarType.INT)
-            column("full_ticks", 1, VarType.INT)
-            column("obj_duration", 2, VarType.INT)
 
-            row("dbrow.hunter_net_trap") {
-                column(0, 29)
-                column(1, 100)
-                column(2, 100)
-            }
+            row("dbrow.hunter_net_trap") { column(0, 29) }
         }
 
     fun deadfallRules() =
         dbTable("dbtable.hunter_deadfall_rules", serverOnly = true) {
             column("limit", 0, VarType.INT)
             column("log_keep_rate", 1, VarType.INT)
-            column("collapse_ticks", 2, VarType.INT)
+            column("refused_logs", 2, VarType.OBJ)
 
             row("dbrow.hunter_deadfall_rules") {
                 column(0, 2)
                 column(1, 4)
-                column(2, 100)
+                columnRSCM(2, "obj.redwood_logs", "obj.arctic_pine_log")
             }
         }
 
@@ -213,18 +207,28 @@ object HunterActivityTables {
             column("spiked_collapse_ticks", 3, VarType.INT)
             column("full_collapse_ticks", 4, VarType.INT)
             column("pit_locs", 5, VarType.LOC)
-            column("pit_varbits", 6, VarType.STRING)
+            column("gear", 6, VarType.OBJ, VarType.OBJ, VarType.OBJ, VarType.INT, VarType.INT)
 
             row("dbrow.hunter_pitfall_rules") {
+                // UNVERIFIED: 13 of 256 for the 5% of the spear (rounded)
                 column(0, 13)
+                // UNVERIFIED: a perfect fur by the Hunter level, from 96 to 320 of 256 (guess)
                 column(1, 96)
                 column(2, 320)
+                // UNVERIFIED: 300 ticks for a spiked pit and 142 for a full one (Leagues captures only)
                 column(3, 300)
                 column(4, 142)
                 column(5, PIT_LOCS.map { ConstantProvider.getMapping(it) })
-                column(6, PIT_VARBITS)
+                column(6, PIT_GEAR.flatMap { (pieces, set, each) -> pieces.map { ConstantProvider.getMapping(it) } + set + each })
             }
         }
+
+    private val PIT_GEAR =
+        listOf(
+            Triple(listOf("obj.hunting_hat_jaguar", "obj.hunting_torso_jaguar", "obj.hunting_trousers_jaguar"), 20, 0),
+            Triple(listOf("obj.hunting_hat_leopard", "obj.hunting_torso_leopard", "obj.hunting_trousers_leopard"), 40, 0),
+            Triple(listOf("obj.hunting_hat_tiger", "obj.hunting_torso_tiger", "obj.hunting_trousers_tiger"), 60, 20),
+        )
 
     private val PIT_LOCS =
         listOf(
@@ -253,34 +257,5 @@ object HunterActivityTables {
             "loc.hunting_pitfall_23",
             "loc.hunting_pitfall_24",
             "loc.hunting_pitfall_25",
-        )
-
-    private val PIT_VARBITS =
-        listOf(
-            "varbit.hunt_pitfall_state1",
-            "varbit.hunt_pitfall_state2",
-            "varbit.hunt_pitfall_state3",
-            "varbit.hunt_pitfall_state4",
-            "varbit.hunt_pitfall_state5",
-            "varbit.hunt_pitfall_state6",
-            "varbit.hunt_pitfall_state7",
-            "varbit.hunt_pitfall_state8",
-            "varbit.hunt_pitfall_state9",
-            "varbit.hunt_pitfall_state10",
-            "varbit.hunt_pitfall_state11",
-            "varbit.hunt_pitfall_state12",
-            "varbit.hunt_pitfall_state13",
-            "varbit.hunt_pitfall_state14",
-            "varbit.hunt_pitfall_state15",
-            "varbit.hunt_pitfall_state16",
-            "varbit.hunt_pitfall_state17",
-            "varbit.hunt_pitfall_state18",
-            "varbit.hunt_pitfall_state19",
-            "varbit.hunt_pitfall_state20",
-            "varbit.hunt_pitfall_state21",
-            "varbit.hunt_pitfall_state22",
-            "varbit.hunt_pitfall_state23",
-            "varbit.hunt_pitfall_state24",
-            "varbit.hunt_pitfall_state25",
         )
 }
