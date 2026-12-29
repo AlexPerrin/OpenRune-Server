@@ -5,7 +5,6 @@ plugins {
 
 dependencies {
     implementation(projects.api.death)
-    implementation(projects.api.dropTable)
     testImplementation(projects.api.invPlugin)
     testImplementation(projects.api.invStorage)
     testImplementation(projects.api.registry)
