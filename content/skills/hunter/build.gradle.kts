@@ -5,6 +5,8 @@ plugins {
 
 dependencies {
     implementation(projects.api.death)
+    implementation(projects.api.dropTable)
+    implementation(projects.api.dropTablePlugin)
     implementation(projects.api.utils.utilsSkills)
     implementation(projects.content.other.pets)
     implementation(projects.content.quest)
