@@ -70,7 +70,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
             }
         }
 
-        onIfModalButton(DepositBoxConstants.COMP_EMPTY_CONTAINERS) {
+        onIfModalButton("component.bank_depositbox:deposit_lootingbag") {
             if (bankEmptyContainers(bankInv)) {
                 playDepositAnim()
             }

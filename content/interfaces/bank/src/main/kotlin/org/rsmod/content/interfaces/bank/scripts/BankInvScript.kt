@@ -231,6 +231,56 @@ constructor(
         invDeposit(slot, count, inv)
     }
 
+    private fun ProtectedAccess.intoSelectedTab(
+        bankType: ItemServerType,
+        from: Inventory,
+        into: Inventory?,
+        deposit: Transaction<InvObj>.(TransactionInventory<InvObj>, Int) -> Unit,
+    ): TransactionResult {
+        val tab = selectedTab
+
+        val placeholder = placeholder(bankType)
+        val containedObjSlot = bank.indexOfFirst { it?.id == bankType.id || it?.id == placeholder.id }
+        val prioritySlot =
+            if (containedObjSlot != -1) {
+                containedObjSlot
+            } else {
+                tab.slotRange(this).firstOrNull { bank[it] == null }
+            }
+
+        // Mainly done for emulation purposes - compress all other bank tabs. This is not done
+        // for main bank tab.
+        if (prioritySlot == null && !tab.isMainTab) {
+            val others = BankTab.entries - tab
+            for (other in others) {
+                val slots = other.slotRange(this)
+                compressTabObjs(other)
+                trimGapsAndReturnTrailingGaps(slots)
+            }
+        }
+
+        val tabSlots = tab.slotRange(this)
+        val insertQuery =
+            player.invTransaction(from, into) {
+                val bankInv = select(bank)
+                if (prioritySlot == null && !tab.isMainTab) {
+                    rightShift {
+                        this.from = bankInv
+                        this.startSlot = tabSlots.last + 1
+                        this.shiftCount = 1
+                    }
+                }
+                deposit(bankInv, prioritySlot ?: tabSlots.first)
+            }
+        val result = insertQuery.results.last()
+
+        val expectedSlot = tabSlots.last + 1
+        if (result.isOk() && prioritySlot == null && bank[expectedSlot]?.id == bankType.id) {
+            tab.increaseSize(this)
+        }
+        return result
+    }
+
     public fun ProtectedAccess.invDeposit(slot: Int, count: Int, inventory: Inventory): Boolean {
         val obj = inventory[slot]
         if (obj == null) {
@@ -289,56 +339,6 @@ constructor(
 
         setBanksideExtraOps()
         return true
-    }
-
-    private fun ProtectedAccess.intoSelectedTab(
-        bankType: ItemServerType,
-        from: Inventory,
-        into: Inventory?,
-        deposit: Transaction<InvObj>.(TransactionInventory<InvObj>, Int) -> Unit,
-    ): TransactionResult {
-        val tab = selectedTab
-
-        val placeholder = placeholder(bankType)
-        val containedObjSlot = bank.indexOfFirst { it?.id == bankType.id || it?.id == placeholder.id }
-        val prioritySlot =
-            if (containedObjSlot != -1) {
-                containedObjSlot
-            } else {
-                tab.slotRange(this).firstOrNull { bank[it] == null }
-            }
-
-        // Mainly done for emulation purposes - compress all other bank tabs. This is not done
-        // for main bank tab.
-        if (prioritySlot == null && !tab.isMainTab) {
-            val others = BankTab.entries - tab
-            for (other in others) {
-                val slots = other.slotRange(this)
-                compressTabObjs(other)
-                trimGapsAndReturnTrailingGaps(slots)
-            }
-        }
-
-        val tabSlots = tab.slotRange(this)
-        val insertQuery =
-            player.invTransaction(from, into) {
-                val bankInv = select(bank)
-                if (prioritySlot == null && !tab.isMainTab) {
-                    rightShift {
-                        this.from = bankInv
-                        this.startSlot = tabSlots.last + 1
-                        this.shiftCount = 1
-                    }
-                }
-                deposit(bankInv, prioritySlot ?: tabSlots.first)
-            }
-        val result = insertQuery.results.last()
-
-        val expectedSlot = tabSlots.last + 1
-        if (result.isOk() && prioritySlot == null && bank[expectedSlot]?.id == bankType.id) {
-            tab.increaseSize(this)
-        }
-        return result
     }
 
     private fun ProtectedAccess.resolveUnlockedSlot(

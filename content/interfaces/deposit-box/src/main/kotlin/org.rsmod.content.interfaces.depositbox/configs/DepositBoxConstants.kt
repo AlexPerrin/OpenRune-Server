@@ -11,10 +11,9 @@ object DepositBoxConstants {
     // The deposit box's own inventory grid (clicked to deposit).
     const val COMP_ITEMS = "component.bank_depositbox:inventory"
 
-    // "Deposit inventory", "Deposit worn items" and "Empty containers" buttons.
+    // "Deposit inventory" and "Deposit worn items" buttons.
     const val COMP_DEPOSIT_INV = "component.bank_depositbox:deposit_inv"
     const val COMP_DEPOSIT_WORN = "component.bank_depositbox:deposit_worn"
-    const val COMP_EMPTY_CONTAINERS = "component.bank_depositbox:deposit_lootingbag"
 
     // "Hide deposit worn items" checkbox in the top-left menu dropdown.
     const val COMP_DEPOSITWORN_TOGGLE = "component.bank_depositbox:depositworn_toggle"
@@ -26,7 +25,7 @@ object DepositBoxConstants {
     const val COMP_QUANTITY_X = "component.bank_depositbox:x"
     const val COMP_QUANTITY_ALL = "component.bank_depositbox:all"
 
-    // TODO: Inventory slot-lock settings button is not implemented.
+    //TODO: Inventory slot-lock settings button is not implemented.
     const val COM_LOCK_MENU = "component.bank_depositbox:lock_menu"
 
     // Wearpos of each equipment slot shown in the box; the per-slot component is "slot<wearpos>".
