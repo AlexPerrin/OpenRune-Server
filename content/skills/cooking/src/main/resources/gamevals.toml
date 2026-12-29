@@ -1,3 +1,6 @@
+[gamevals.area]
+hosidius_kitchen =21443
+
 [gamevals.varp]
 cooking_skillmulti_quantity = 64480
 brewing_pending_batch_1 = 64462

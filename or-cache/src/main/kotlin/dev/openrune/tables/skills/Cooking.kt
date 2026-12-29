@@ -6,18 +6,21 @@ import dev.openrune.tables.production.productionTable
 object Cooking {
 
     const val COL_BURNT = 7
-    const val COL_STOP_BURN_FIRE = 8
-    const val COL_STOP_BURN_RANGE = 9
-    const val COL_LOW = 10
-    const val COL_HIGH = 11
-    const val COL_GAUNTLET = 12
-    const val COL_COOK_TICKS = 13
-    const val COL_SUCCESS_ARTICLE = 14
-    const val COL_RANGE_LOW = 15
-    const val COL_RANGE_HIGH = 16
-    const val COL_RUMOURS = 17
-    const val COL_SPIT_MEAT = 18
-    const val COL_XP_EXTRA_TENTHS = 19
+    const val COL_LOW = 8
+    const val COL_HIGH = 9
+    const val COL_RANGE_LOW = 10
+    const val COL_RANGE_HIGH = 11
+    const val COL_LUMBRIDGE_LOW = 12
+    const val COL_LUMBRIDGE_HIGH = 13
+    const val COL_GAUNTLETS_LOW = 14
+    const val COL_GAUNTLETS_HIGH = 15
+    const val COL_COOK_TICKS = 16
+    const val COL_SUCCESS_ARTICLE = 17
+    const val COL_SUCCESS_MESSAGE = 18
+    const val COL_BURN_MESSAGE = 19
+    const val COL_RUMOURS = 20
+    const val COL_SPIT_MEAT = 21
+    const val COL_XP_EXTRA_TENTHS = 22
 
     const val COL_VAT_OFFSET = 7
     const val COL_BARREL_OFFSET = 8
@@ -203,15 +206,19 @@ object Cooking {
         serverOnly = true,
         extraColumns = {
             column("burnt", COL_BURNT, VarType.OBJ)
-            column("stop_burn_fire", COL_STOP_BURN_FIRE, VarType.INT)
-            column("stop_burn_range", COL_STOP_BURN_RANGE, VarType.INT)
             column("low", COL_LOW, VarType.INT)
             column("high", COL_HIGH, VarType.INT)
-            column("supports_gauntlet", COL_GAUNTLET, VarType.BOOLEAN)
-            column("cook_ticks", COL_COOK_TICKS, VarType.INT)
-            column("success_article", COL_SUCCESS_ARTICLE, VarType.STRING)
             column("range_low", COL_RANGE_LOW, VarType.INT)
             column("range_high", COL_RANGE_HIGH, VarType.INT)
+            column("lumbridge_low", COL_LUMBRIDGE_LOW, VarType.INT)
+            column("lumbridge_high", COL_LUMBRIDGE_HIGH, VarType.INT)
+            column("gauntlets_low", COL_GAUNTLETS_LOW, VarType.INT)
+            column("gauntlets_high", COL_GAUNTLETS_HIGH, VarType.INT)
+            column("cook_ticks", COL_COOK_TICKS, VarType.INT)
+            column("success_article", COL_SUCCESS_ARTICLE, VarType.STRING)
+            // UNVERIFIED: the pies' and the cake's (seen: a redberry pie's)
+            column("success_message", COL_SUCCESS_MESSAGE, VarType.STRING)
+            column("burn_message", COL_BURN_MESSAGE, VarType.STRING)
             column("rumours", COL_RUMOURS, VarType.INT)
             column("spit_meat", COL_SPIT_MEAT, VarType.OBJ)
             column("xp_extra_tenths", COL_XP_EXTRA_TENTHS, VarType.INT)
@@ -226,10 +233,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_shrimp")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
             column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_anchovies") {
@@ -241,10 +248,11 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish1")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_sardine") {
             production {
@@ -255,10 +263,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish1")
-            column(COL_STOP_BURN_FIRE, 38)
-            column(COL_STOP_BURN_RANGE, 38)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 118)
+            column(COL_HIGH, 492)
+            column(COL_LUMBRIDGE_LOW, 128)
+            column(COL_LUMBRIDGE_HIGH, 512)
         }
         row("dbrow.cooking_herring") {
             production {
@@ -269,10 +277,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish2")
-            column(COL_STOP_BURN_FIRE, 41)
-            column(COL_STOP_BURN_RANGE, 41)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 108)
+            column(COL_HIGH, 472)
+            column(COL_LUMBRIDGE_LOW, 118)
+            column(COL_LUMBRIDGE_HIGH, 492)
         }
         row("dbrow.cooking_mackerel") {
             production {
@@ -283,10 +291,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish3")
-            column(COL_STOP_BURN_FIRE, 45)
-            column(COL_STOP_BURN_RANGE, 45)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 98)
+            column(COL_HIGH, 452)
+            column(COL_LUMBRIDGE_LOW, 108)
+            column(COL_LUMBRIDGE_HIGH, 472)
         }
         row("dbrow.cooking_trout") {
             production {
@@ -297,10 +305,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish3")
-            column(COL_STOP_BURN_FIRE, 49)
-            column(COL_STOP_BURN_RANGE, 49)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 88)
+            column(COL_HIGH, 432)
+            column(COL_LUMBRIDGE_LOW, 98)
+            column(COL_LUMBRIDGE_HIGH, 452)
         }
         row("dbrow.cooking_cod") {
             production {
@@ -311,10 +319,12 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish3")
-            column(COL_STOP_BURN_FIRE, 52)
-            column(COL_STOP_BURN_RANGE, 52)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 83)
+            column(COL_HIGH, 422)
+            column(COL_RANGE_LOW, 88)
+            column(COL_RANGE_HIGH, 432)
+            column(COL_LUMBRIDGE_LOW, 93)
+            column(COL_LUMBRIDGE_HIGH, 442)
         }
         row("dbrow.cooking_pike") {
             production {
@@ -325,10 +335,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish3")
-            column(COL_STOP_BURN_FIRE, 64)
-            column(COL_STOP_BURN_RANGE, 64)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 78)
+            column(COL_HIGH, 412)
+            column(COL_LUMBRIDGE_LOW, 88)
+            column(COL_LUMBRIDGE_HIGH, 432)
         }
         row("dbrow.cooking_salmon") {
             production {
@@ -339,10 +349,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish3")
-            column(COL_STOP_BURN_FIRE, 58)
-            column(COL_STOP_BURN_RANGE, 58)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 68)
+            column(COL_HIGH, 392)
+            column(COL_LUMBRIDGE_LOW, 78)
+            column(COL_LUMBRIDGE_HIGH, 402)
         }
         row("dbrow.cooking_tuna") {
             production {
@@ -353,10 +363,9 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish4")
-            column(COL_STOP_BURN_FIRE, 63)
-            column(COL_STOP_BURN_RANGE, 63)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 58)
+            column(COL_HIGH, 372)
+            column(COL_SUCCESS_MESSAGE, "You manage to cook a tuna.")
         }
         row("dbrow.cooking_lobster") {
             production {
@@ -367,11 +376,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_lobster")
-            column(COL_STOP_BURN_FIRE, 74)
-            column(COL_STOP_BURN_RANGE, 68)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 38)
+            column(COL_HIGH, 332)
+            column(COL_GAUNTLETS_LOW, 55)
+            column(COL_GAUNTLETS_HIGH, 368)
         }
         row("dbrow.cooking_bass") {
             production {
@@ -382,10 +390,9 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burntfish4")
-            column(COL_STOP_BURN_FIRE, 80)
-            column(COL_STOP_BURN_RANGE, 80)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 33)
+            column(COL_HIGH, 312)
+            column(COL_SUCCESS_MESSAGE, "You cook a bass.")
         }
         row("dbrow.cooking_swordfish") {
             production {
@@ -396,11 +403,12 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_swordfish")
-            column(COL_STOP_BURN_FIRE, 86)
-            column(COL_STOP_BURN_RANGE, 81)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 18)
+            column(COL_HIGH, 292)
+            column(COL_RANGE_LOW, 30)
+            column(COL_RANGE_HIGH, 310)
+            column(COL_GAUNTLETS_LOW, 30)
+            column(COL_GAUNTLETS_HIGH, 310)
         }
         row("dbrow.cooking_monkfish") {
             production {
@@ -411,11 +419,12 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_monkfish")
-            column(COL_STOP_BURN_FIRE, 92)
-            column(COL_STOP_BURN_RANGE, 90)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 11)
+            column(COL_HIGH, 275)
+            column(COL_RANGE_LOW, 13)
+            column(COL_RANGE_HIGH, 280)
+            column(COL_GAUNTLETS_LOW, 24)
+            column(COL_GAUNTLETS_HIGH, 290)
         }
         row("dbrow.cooking_shark") {
             production {
@@ -426,11 +435,12 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_shark")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 94)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 1)
+            column(COL_HIGH, 202)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 232)
+            column(COL_GAUNTLETS_LOW, 15)
+            column(COL_GAUNTLETS_HIGH, 270)
         }
         row("dbrow.cooking_manta_ray") {
             production {
@@ -441,11 +451,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_mantaray")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 1)
+            column(COL_HIGH, 202)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 222)
         }
         row("dbrow.cooking_sea_turtle") {
             production {
@@ -456,11 +465,10 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_seaturtle")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 1)
+            column(COL_HIGH, 202)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 222)
         }
         row("dbrow.cooking_dark_crab") {
             production {
@@ -471,11 +479,8 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_dark_crab")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 10)
+            column(COL_HIGH, 222)
         }
         row("dbrow.cooking_anglerfish") {
             production {
@@ -486,11 +491,13 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_anglerfish")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
-            column(COL_GAUNTLET, true)
+            column(COL_LOW, 1)
+            column(COL_HIGH, 200)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 220)
+            column(COL_GAUNTLETS_LOW, 12)
+            column(COL_GAUNTLETS_HIGH, 260)
+            column(COL_SUCCESS_ARTICLE, "an")
         }
         row("dbrow.cooking_chicken") {
             production {
@@ -501,10 +508,10 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_chicken")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
         }
         row("dbrow.cooking_meat") {
             production {
@@ -515,10 +522,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_meat")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_bear_meat") {
             production {
@@ -529,10 +537,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_meat")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_rat_meat") {
             production {
@@ -543,10 +552,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_meat")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_LUMBRIDGE_LOW, 138)
+            column(COL_LUMBRIDGE_HIGH, 532)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_rabbit") {
             production {
@@ -557,10 +567,9 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_meat")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 128)
+            column(COL_HIGH, 512)
+            column(COL_SUCCESS_MESSAGE, "You cook the rabbit.")
         }
         row("dbrow.cooking_wild_kebbit") {
             production {
@@ -573,7 +582,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_kebbit")
             column(COL_LOW, 84)
             column(COL_HIGH, 428)
-            column(COL_SUCCESS_ARTICLE, "a")
         }
         row("dbrow.cooking_larupia") {
             production {
@@ -586,7 +594,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_largebeast")
             column(COL_LOW, 65)
             column(COL_HIGH, 390)
-            column(COL_SUCCESS_ARTICLE, "a")
         }
         row("dbrow.cooking_barb_tailed_kebbit") {
             production {
@@ -599,7 +606,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_kebbit")
             column(COL_LOW, 56)
             column(COL_HIGH, 370)
-            column(COL_SUCCESS_ARTICLE, "a")
         }
         row("dbrow.cooking_graahk") {
             production {
@@ -612,7 +618,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_largebeast")
             column(COL_LOW, 32)
             column(COL_HIGH, 328)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RUMOURS, 25)
         }
         row("dbrow.cooking_kyatt") {
@@ -626,10 +631,10 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_largebeast")
             column(COL_LOW, 18)
             column(COL_HIGH, 292)
-            column(COL_GAUNTLET, true)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RANGE_LOW, 30)
             column(COL_RANGE_HIGH, 310)
+            column(COL_GAUNTLETS_LOW, 30)
+            column(COL_GAUNTLETS_HIGH, 310)
             column(COL_RUMOURS, 25)
         }
         row("dbrow.cooking_pyre_fox") {
@@ -643,7 +648,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_foxmeat")
             column(COL_LOW, 10)
             column(COL_HIGH, 273)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RANGE_LOW, 11)
             column(COL_RANGE_HIGH, 276)
             column(COL_RUMOURS, 25)
@@ -659,7 +663,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_antelope")
             column(COL_LOW, 8)
             column(COL_HIGH, 254)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RANGE_LOW, 8)
             column(COL_RANGE_HIGH, 265)
             column(COL_RUMOURS, 50)
@@ -675,7 +678,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_kebbit")
             column(COL_LOW, 1)
             column(COL_HIGH, 194)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RANGE_LOW, 1)
             column(COL_RANGE_HIGH, 224)
             column(COL_RUMOURS, 50)
@@ -691,7 +693,6 @@ object Cooking {
             columnRSCM(COL_BURNT, "obj.burnt_antelope")
             column(COL_LOW, 1)
             column(COL_HIGH, 185)
-            column(COL_SUCCESS_ARTICLE, "a")
             column(COL_RANGE_LOW, 1)
             column(COL_RANGE_HIGH, 200)
             column(COL_RUMOURS, 50)
@@ -705,10 +706,8 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_cave_eel")
-            column(COL_STOP_BURN_FIRE, 74)
-            column(COL_STOP_BURN_RANGE, 74)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 38)
+            column(COL_HIGH, 332)
         }
         row("dbrow.cooking_lava_eel") {
             production {
@@ -719,9 +718,7 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.burnt_eel")
-            column(COL_STOP_BURN_FIRE, 53)
-            column(COL_STOP_BURN_RANGE, 53)
-            column(COL_LOW, 50)
+            column(COL_LOW, 256)
             column(COL_HIGH, 256)
         }
         row("dbrow.cooking_red_crab_meat") {
@@ -733,10 +730,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_crab_meat")
-            column(COL_STOP_BURN_FIRE, 56)
-            column(COL_STOP_BURN_RANGE, 51)
             column(COL_LOW, 36)
             column(COL_HIGH, 426)
+            column(COL_RANGE_LOW, 36)
+            column(COL_RANGE_HIGH, 466)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_blue_crab_meat") {
             production {
@@ -747,10 +745,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_crab_meat")
-            column(COL_STOP_BURN_FIRE, 83)
-            column(COL_STOP_BURN_RANGE, 77)
             column(COL_LOW, -80)
             column(COL_HIGH, 320)
+            column(COL_RANGE_LOW, -80)
+            column(COL_RANGE_HIGH, 352)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_rainbow_crab_meat") {
             production {
@@ -761,10 +760,11 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.burnt_rainbow_crab_meat")
-            column(COL_STOP_BURN_FIRE, 104)
-            column(COL_STOP_BURN_RANGE, 103)
             column(COL_LOW, -325)
             column(COL_HIGH, 230)
+            column(COL_RANGE_LOW, -325)
+            column(COL_RANGE_HIGH, 250)
+            column(COL_SUCCESS_ARTICLE, "some")
         }
         row("dbrow.cooking_karambwan") {
             production {
@@ -775,10 +775,8 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.tbwt_burnt_karambwan")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 70)
+            column(COL_HIGH, 255)
         }
         row("dbrow.cooking_bread") {
             production {
@@ -789,10 +787,12 @@ object Cooking {
                 category("Bread")
             }
             columnRSCM(COL_BURNT, "obj.burnt_bread")
-            column(COL_STOP_BURN_FIRE, 34)
-            column(COL_STOP_BURN_RANGE, 34)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 118)
+            column(COL_RANGE_HIGH, 492)
+            column(COL_LUMBRIDGE_LOW, 128)
+            column(COL_LUMBRIDGE_HIGH, 512)
+            column(COL_SUCCESS_ARTICLE, "some")
+            column(COL_SUCCESS_MESSAGE, "You successfully bake some bread.")
         }
         row("dbrow.cooking_redberry_pie") {
             production {
@@ -803,10 +803,12 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 50)
-            column(COL_STOP_BURN_RANGE, 50)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 98)
+            column(COL_RANGE_HIGH, 452)
+            column(COL_LUMBRIDGE_LOW, 108)
+            column(COL_LUMBRIDGE_HIGH, 462)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious redberry pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_meat_pie") {
             production {
@@ -817,10 +819,12 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 50)
-            column(COL_STOP_BURN_RANGE, 50)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 78)
+            column(COL_RANGE_HIGH, 412)
+            column(COL_LUMBRIDGE_LOW, 88)
+            column(COL_LUMBRIDGE_HIGH, 432)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious meat pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_apple_pie") {
             production {
@@ -831,10 +835,11 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 50)
-            column(COL_STOP_BURN_RANGE, 50)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 58)
+            column(COL_RANGE_HIGH, 372)
+            column(COL_SUCCESS_ARTICLE, "an")
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious apple pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_pizza") {
             production {
@@ -845,10 +850,10 @@ object Cooking {
                 category("Pizza")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pizza")
-            column(COL_STOP_BURN_FIRE, 68)
-            column(COL_STOP_BURN_RANGE, 68)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 48)
+            column(COL_RANGE_HIGH, 352)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a pizza.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pizza.")
         }
         row("dbrow.cooking_mud_pie") {
             production {
@@ -859,10 +864,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 50)
-            column(COL_STOP_BURN_RANGE, 50)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 58)
+            column(COL_RANGE_HIGH, 372)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious mud pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_garden_pie") {
             production {
@@ -873,10 +878,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 68)
-            column(COL_STOP_BURN_RANGE, 68)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 48)
+            column(COL_RANGE_HIGH, 352)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious garden pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_fish_pie") {
             production {
@@ -887,10 +892,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 80)
-            column(COL_STOP_BURN_RANGE, 80)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 38)
+            column(COL_RANGE_HIGH, 332)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious fish pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_botanical_pie") {
             production {
@@ -901,10 +906,12 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 85)
-            column(COL_STOP_BURN_RANGE, 85)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 20)
+            column(COL_RANGE_HIGH, 300)
+            column(COL_LUMBRIDGE_LOW, 108)
+            column(COL_LUMBRIDGE_HIGH, 462)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious botanical pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_mushroom_pie") {
             production {
@@ -915,10 +922,12 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 90)
-            column(COL_STOP_BURN_RANGE, 90)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 17)
+            column(COL_RANGE_HIGH, 285)
+            column(COL_LUMBRIDGE_LOW, 140)
+            column(COL_LUMBRIDGE_HIGH, 450)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious mushroom pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_admiral_pie") {
             production {
@@ -929,10 +938,11 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 94)
-            column(COL_STOP_BURN_RANGE, 94)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 15)
+            column(COL_RANGE_HIGH, 270)
+            column(COL_SUCCESS_ARTICLE, "an")
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious admiral pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_dragonfruit_pie") {
             production {
@@ -943,10 +953,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 97)
-            column(COL_STOP_BURN_RANGE, 97)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 8)
+            column(COL_RANGE_HIGH, 250)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious dragonfruit pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_wild_pie") {
             production {
@@ -957,10 +967,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 222)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious wild pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_summer_pie") {
             production {
@@ -971,10 +981,10 @@ object Cooking {
                 category("Pie")
             }
             columnRSCM(COL_BURNT, "obj.burnt_pie")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_RANGE_LOW, 1)
+            column(COL_RANGE_HIGH, 212)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a delicious summer pie.")
+            column(COL_BURN_MESSAGE, "You accidentally burn the pie.")
         }
         row("dbrow.cooking_stew") {
             production {
@@ -985,10 +995,10 @@ object Cooking {
                 category("Stew")
             }
             columnRSCM(COL_BURNT, "obj.burnt_stew")
-            column(COL_STOP_BURN_FIRE, 58)
-            column(COL_STOP_BURN_RANGE, 58)
-            column(COL_LOW, 50)
-            column(COL_HIGH, 256)
+            column(COL_LOW, 68)
+            column(COL_HIGH, 392)
+            column(COL_LUMBRIDGE_LOW, 78)
+            column(COL_LUMBRIDGE_HIGH, 412)
         }
         row("dbrow.cooking_roast_bird_meat") {
             production {
@@ -1000,8 +1010,6 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.spit_burned_bird_meat")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
             column(COL_LOW, 155)
             column(COL_HIGH, 255)
             columnRSCM(COL_SPIT_MEAT, "obj.spit_raw_bird_meat")
@@ -1017,8 +1025,6 @@ object Cooking {
                 category("Meat")
             }
             columnRSCM(COL_BURNT, "obj.spit_burned_beast_meat")
-            column(COL_STOP_BURN_FIRE, 99)
-            column(COL_STOP_BURN_RANGE, 99)
             column(COL_LOW, 180)
             column(COL_HIGH, 255)
             columnRSCM(COL_SPIT_MEAT, "obj.spit_raw_beast_meat")
@@ -1033,10 +1039,8 @@ object Cooking {
                 category("Fish")
             }
             columnRSCM(COL_BURNT, "obj.gauntlet_burnt_food")
-            column(COL_STOP_BURN_FIRE, 47)
-            column(COL_STOP_BURN_RANGE, 47)
-            column(COL_LOW, 155)
-            column(COL_HIGH, 368)
+            column(COL_RANGE_LOW, 155)
+            column(COL_RANGE_HIGH, 368)
             column(COL_COOK_TICKS, 1)
         }
         row("dbrow.cooking_cake") {
@@ -1048,10 +1052,9 @@ object Cooking {
                 category("Cake")
             }
             columnRSCM(COL_BURNT, "obj.burnt_cake")
-            column(COL_STOP_BURN_FIRE, 74)
-            column(COL_STOP_BURN_RANGE, 74)
-            column(COL_LOW, 38)
-            column(COL_HIGH, 332)
+            column(COL_RANGE_LOW, 38)
+            column(COL_RANGE_HIGH, 332)
+            column(COL_SUCCESS_MESSAGE, "You successfully bake a cake.")
         }
     }
 }

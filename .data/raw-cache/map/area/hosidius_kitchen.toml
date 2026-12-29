@@ -1,0 +1,12 @@
+[[area]]
+name = "Hosidius Kitchen"
+area_id = "area.hosidius_kitchen"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [1675, 3612],
+    [1684, 3612],
+    [1684, 3623],
+    [1675, 3623],
+]

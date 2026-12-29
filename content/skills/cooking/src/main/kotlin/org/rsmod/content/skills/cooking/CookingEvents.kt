@@ -1,6 +1,7 @@
 package org.rsmod.content.skills.cooking
 
 import jakarta.inject.Inject
+import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.player.events.skilling.SkillingByproduct
 import org.rsmod.api.player.events.skilling.SkillingInput
 import org.rsmod.api.player.events.skilling.SkillingProduct
@@ -24,6 +25,7 @@ import org.rsmod.content.skills.SkillMultiConfig
 import org.rsmod.content.skills.SkillMultiEntry
 import org.rsmod.content.skills.SkillingActionType
 import org.rsmod.content.skills.openSkillMulti
+import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -31,26 +33,28 @@ import skillSuccess
 
 class CookingEvents @Inject constructor(
     private val xpMods: XpModifiers,
+    private val areas: AreaChecker,
 ) : PluginScript() {
 
     private val foods = CookingFoodsRow.all()
 
-    enum class RangeType(val burnReduction: Int) {
-        STANDARD(0),
-        LUMBRIDGE(5),
-        HOSIDIUS(5),
+    enum class RangeType {
+        STANDARD,
+        LUMBRIDGE,
+        HOSIDIUS,
     }
+
+    private data class BurnChart(val low: Int, val high: Int)
 
     private val rangeTypeByContent = mapOf(
         "content.cooking_range_standard" to RangeType.STANDARD,
         "content.cooking_range_lumbridge" to RangeType.LUMBRIDGE,
-        "content.cooking_range_hosidius" to RangeType.HOSIDIUS
     )
 
     private sealed class CookingSurface {
         data class Fire(val locInternal: String, val coords: CoordGrid) : CookingSurface()
 
-        data class Range(val rangeType: RangeType, val locInternal: String) : CookingSurface()
+        data class Range(val rangeType: RangeType) : CookingSurface()
     }
 
     override fun ScriptContext.startup() {
@@ -64,7 +68,7 @@ class CookingEvents @Inject constructor(
         rangeTypeByContent.forEach { (content, rangeType) ->
             foods.filter { it.spitMeat == null }.forEach { food ->
                 onOpContentMixedLocU(content, food.raw.internalName) {
-                    val surface = CookingSurface.Range(rangeType, it.type.internalName)
+                    val surface = rangeSurface(rangeType, it.loc)
                     if (canUseRange(surface)) cookUsedFood(food, surface)
                 }
             }
@@ -75,7 +79,7 @@ class CookingEvents @Inject constructor(
         }
         rangeTypeByContent.forEach { (content, rangeType) ->
             onOpContentLoc1(content) {
-                val surface = CookingSurface.Range(rangeType, it.type.internalName)
+                val surface = rangeSurface(rangeType, it.loc)
                 if (canUseRange(surface)) openCookingMenu(surface)
             }
         }
@@ -83,51 +87,66 @@ class CookingEvents @Inject constructor(
         onPlayerQueueWithArgs<CookTask>("queue.cooking_cook") { processCookTick(it.args) }
     }
 
+    private fun rangeSurface(rangeType: RangeType, loc: BoundLocInfo): CookingSurface.Range {
+        val inKitchen = areas.inArea("area.hosidius_kitchen", loc.coords)
+        return CookingSurface.Range(if (inKitchen) RangeType.HOSIDIUS else rangeType)
+    }
+
     private suspend fun ProtectedAccess.canUseRange(surface: CookingSurface.Range): Boolean {
+        if (surface.rangeType == RangeType.HOSIDIUS) {
+            if (vars["varbit.kourend_diary_easy_complete"] != 0) return true
+            // UNVERIFIED: the line's words (the wiki has the requirement alone)
+            mes("You need to complete the easy Kourend & Kebos Diary to use this range.")
+            return false
+        }
         if (surface.rangeType != RangeType.LUMBRIDGE) return true
         if (QuestRequirements.hasCompleted(player, "quest_cooksassistant")) return true
         startDialogue { chatNpcSpecific("Cook", "npc.cook", angry, "Hey, who said you could use that?") }
         return false
     }
 
-    private fun ProtectedAccess.burnReduction(surface: CookingSurface, food: CookingFoodsRow): Int {
-        var reduction =
-            when (surface) {
-                is CookingSurface.Range -> surface.rangeType.burnReduction
-                is CookingSurface.Fire -> 0
-            }
-
-        if (usesGauntlets(food)) {
-            reduction += 6
-        }
-
-        return reduction
-    }
-
-    private fun ProtectedAccess.usesGauntlets(food: CookingFoodsRow): Boolean =
-        food.supportsGauntlet == true && "obj.gauntlets_of_cooking" in player.worn
-
     private fun ProtectedAccess.isBurned(food: CookingFoodsRow, surface: CookingSurface): Boolean {
         if (hasCookingCape()) return false
 
-        val isRange = surface is CookingSurface.Range
-        val stopBurn = if (isRange) food.stopBurnRange else food.stopBurnFire
-        if (stopBurn != null && player.cookingLvl >= stopBurn - burnReduction(surface, food)) {
-            return false
-        }
-
-        val rangeChart = isRange || usesGauntlets(food)
-        val bonus = if (stopBurn == null) hosidiusBonus(surface) else 0
-        val low = food.rangeLow?.takeIf { rangeChart } ?: food.low
-        val high = food.rangeHigh?.takeIf { rangeChart } ?: food.high
+        val chart = burnChart(food, surface) ?: return false
+        val bonus = hosidiusBonus(surface)
         return !player.skillSuccess(
             "stat.cooking",
-            low + bonus,
-            high + bonus,
+            chart.low + bonus,
+            chart.high + bonus,
             player.cookingLvl,
             food.input.internalName,
         )
     }
+
+    private fun ProtectedAccess.burnChart(
+        food: CookingFoodsRow,
+        surface: CookingSurface,
+    ): BurnChart? {
+        val gauntlets =
+            if ("obj.gauntlets_of_cooking" in player.worn) {
+                chartOf(food.gauntletsLow, food.gauntletsHigh)
+            } else {
+                null
+            }
+        return gauntlets ?: food.rangeChart(surface) ?: food.fireChart()
+    }
+
+    private fun CookingFoodsRow.rangeChart(surface: CookingSurface): BurnChart? {
+        if (surface !is CookingSurface.Range) return null
+        val lumbridge =
+            if (surface.rangeType == RangeType.LUMBRIDGE) {
+                chartOf(lumbridgeLow, lumbridgeHigh)
+            } else {
+                null
+            }
+        return lumbridge ?: chartOf(rangeLow, rangeHigh)
+    }
+
+    private fun CookingFoodsRow.fireChart(): BurnChart? = chartOf(low, high)
+
+    private fun chartOf(low: Int?, high: Int?): BurnChart? =
+        if (low != null && high != null) BurnChart(low, high) else null
 
     private fun ProtectedAccess.hosidiusBonus(surface: CookingSurface): Int =
         when {
@@ -148,7 +167,14 @@ class CookingEvents @Inject constructor(
 
     private fun CookingFoodsRow.shortName(): String = cooked.name.lowercase().removePrefix("cooked ")
 
-    private fun CookingFoodsRow.called(): String = "${successArticle ?: "the"} ${shortName()}"
+    // UNVERIFIED: "a" where no recording cooks the food (seen: "a" of the fish, "some" of shrimps)
+    private fun CookingFoodsRow.called(): String = "${successArticle ?: "a"} ${shortName()}"
+
+    private fun CookingFoodsRow.levelRefusal(): String =
+        "You need a Cooking level of $level to cook ${called()}."
+
+    private fun CookingFoodsRow.cooksOn(surface: CookingSurface): Boolean =
+        surface is CookingSurface.Range || fireChart() != null
 
     private fun ProtectedAccess.cookAnim(food: CookingFoodsRow, surface: CookingSurface) =
         when (surface) {
@@ -174,8 +200,12 @@ class CookingEvents @Inject constructor(
     }
 
     private suspend fun ProtectedAccess.cookUsedFood(food: CookingFoodsRow, surface: CookingSurface) {
+        if (!food.cooksOn(surface)) {
+            mesbox("You need a proper oven to cook that.")
+            return
+        }
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
+            mesbox(food.levelRefusal())
             return
         }
         if (!hasRumours(food)) {
@@ -192,6 +222,7 @@ class CookingEvents @Inject constructor(
             inv.contains(it.raw.internalName) &&
                 player.cookingLvl >= it.level &&
                 hasRumours(it) &&
+                it.cooksOn(surface) &&
                 canCookOn(it, surface)
         },
     ) {
@@ -251,7 +282,7 @@ class CookingEvents @Inject constructor(
 
     private fun ProtectedAccess.cookFood(food: CookingFoodsRow, surface: CookingSurface, amount: Int) {
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
+            mes(food.levelRefusal())
             return
         }
         if (!hasRoomToCook(food)) return
@@ -265,7 +296,7 @@ class CookingEvents @Inject constructor(
         if (!inv.contains(food.raw.internalName)) return
 
         if (player.cookingLvl < food.level) {
-            mes("You need a Cooking level of ${food.level} to cook ${food.called()}.")
+            mes(food.levelRefusal())
             return
         }
 
@@ -309,9 +340,9 @@ class CookingEvents @Inject constructor(
             return
         }
         if (burned) {
-            spam("You accidentally burn the ${food.shortName()}.")
+            spam(food.burnMessage ?: "You accidentally burn the ${food.shortName()}.")
         } else {
-            spam("You successfully cook ${food.called()}.")
+            spam(food.successMessage ?: "You successfully cook ${food.called()}.")
         }
     }
 
