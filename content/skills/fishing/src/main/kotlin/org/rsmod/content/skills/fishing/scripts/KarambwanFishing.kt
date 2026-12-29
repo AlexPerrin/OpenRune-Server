@@ -17,6 +17,7 @@ import org.rsmod.api.script.onOpContentNpcU
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.stats.levelmod.InvisibleLevels
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.skills.fishing.FishBarrel
 import org.rsmod.content.skills.fishing.FishingLootTracker
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
@@ -67,7 +68,8 @@ constructor(
             return
         }
 
-        if (inv.isFull() && player.skillNeedsSpace("stat.fishing")) {
+        val barrelTakes = FishBarrel.takesIncoming(player, RAW_KARAMBWAN)
+        if (inv.isFull() && !barrelTakes && player.skillNeedsSpace("stat.fishing")) {
             mes("Your inventory is too full to hold any more fish.")
             soundSynth("synth.pillory_wrong")
             return

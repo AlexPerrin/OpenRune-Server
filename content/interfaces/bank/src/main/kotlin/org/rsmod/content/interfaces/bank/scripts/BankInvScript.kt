@@ -1162,7 +1162,7 @@ constructor(
         val obj = inv[slot] ?: return resendSlot(inv, 0)
         val type = getInvObj(obj)
 
-        if (type.wearpos1 != -1) {
+        if (type.wearpos1 != -1 && type.param(params.bankside_extraop).isBlank()) {
             equipFromBankside(slot, type)
             return
         }

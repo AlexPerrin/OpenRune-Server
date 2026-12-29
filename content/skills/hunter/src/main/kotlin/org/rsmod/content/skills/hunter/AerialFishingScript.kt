@@ -500,7 +500,6 @@ constructor(
         val eaten = !fed && !tench
         if (eaten) publish(SkillingProductPrepareEvent(product))
         val landed = !eaten && awardSkillingProduct(product) == SkillingAwardResult.Success
-        // UNVERIFIED: a full inventory loses the fish though an open barrel has room (guess).
         if (!landed) creditLost(product)
         if (tench && !landed) invAddOrDrop(objRepo, GOLDEN_TENCH)
         var kept = if (landed || tench) 1 else 0
@@ -551,7 +550,7 @@ constructor(
         val blessing = extraFishChances.entries.firstOrNull { it.key in player.worn }?.value ?: 0
         val flakesChance = if (flakes) extraFishChances.getValue(SPIRIT_FLAKES) else 0
         val chance = flakesChance + blessing
-        if (chance == 0 || inv.isFull()) return 0
+        if (chance == 0) return 0
         val roll = random.of(100)
         if (roll >= chance) return 0
         val extra =

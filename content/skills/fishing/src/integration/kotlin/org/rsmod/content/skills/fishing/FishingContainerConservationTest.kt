@@ -2,13 +2,12 @@ package org.rsmod.content.skills.fishing
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.types.ItemServerType
+import dev.openrune.util.Wearpos
 import org.junit.jupiter.api.Test
 import org.rsmod.api.attr.AttributeKey
+import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
-import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
-import org.rsmod.api.player.events.skilling.SkillingActionContext
-import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
@@ -50,34 +49,63 @@ class FishingContainerConservationTest {
         }
 
     @Test
-    fun GameTestState.`an aerial fish is stored once a catch, and never when it is gone or lost`() =
+    fun GameTestState.`an aerial fish enters an open barrel and stays outside a full one`() =
         runGameTest(FishBarrelScript::class) {
+            seedBarrel(27)
             player.clearInv()
             player.inv[0] = InvObj(BARREL, 1)
-            player.inv[1] = InvObj(EEL, 1)
 
-            completeCatch(EEL, count = 0)
-            assertEquals(0, storedOf(EEL))
-            assertEquals(1, player.inv.count(EEL))
+            repeat(2) { assertTrue(player.invAdd(player.inv, EEL).success) }
 
-            repeat(2) { completeCatch(EEL, count = 1) }
             assertEquals(1, storedOf(EEL))
-            assertEquals(0, player.inv.count(EEL))
+            assertEquals(1, player.inv.count(EEL))
         }
 
     @Test
-    fun GameTestState.`an aerial fish stays in the inventory when the barrel is full`() =
+    fun GameTestState.`incoming fish fill a worn open sack barrel once and then stop at a full inventory`() =
         runGameTest(FishBarrelScript::class) {
-            seedBarrel(28)
-            player.clearInv()
-            player.inv[0] = InvObj(BARREL, 1)
-            player.inv[1] = InvObj(EEL, 1)
+            seedBarrel(27)
+            fillInvAndWear(SACK_OPEN)
 
-            completeCatch(EEL, count = 1)
+            assertTrue(player.invAdd(player.inv, SHARK).success)
+            assertEquals(28, stored())
+            assertTrue(player.invAdd(player.inv, SHARK).failure)
 
             assertEquals(28, stored())
-            assertEquals(0, storedOf(EEL))
-            assertEquals(1, player.inv.count(EEL))
+            assertEquals(0, player.inv.count(SHARK))
+        }
+
+    @Test
+    fun GameTestState.`fish past the space of the barrel and the inventory are refused whole`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(27)
+            fillInvAndWear(SACK_OPEN)
+            player.inv[0] = null
+
+            assertTrue(player.invAdd(player.inv, SHARK, 3).failure)
+            assertEquals(27, stored())
+            assertEquals(0, player.inv.count(SHARK))
+
+            assertTrue(player.invAdd(player.inv, SHARK, 2).success)
+            assertEquals(28, stored())
+            assertEquals(1, player.inv.count(SHARK))
+        }
+
+    @Test
+    fun GameTestState.`a worn closed sack barrel and a stackable fish leave the barrel as it is`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(1)
+            player.clearInv()
+            player.worn[Wearpos.Back.slot] = InvObj(SACK_CLOSED, 1)
+            assertTrue(player.invAdd(player.inv, SHARK).success)
+
+            player.worn[Wearpos.Back.slot] = InvObj(SACK_OPEN, 1)
+            assertTrue(player.invAdd(player.inv, MINNOW, 10).success)
+
+            assertEquals(1, stored())
+            assertEquals(0, storedOf(MINNOW))
+            assertEquals(1, player.inv.count(SHARK))
+            assertEquals(10, player.inv.count(MINNOW))
         }
 
     @Test
@@ -275,17 +303,9 @@ class FishingContainerConservationTest {
         check(stored() == count) { "Barrel seeded with ${stored()} instead of $count." }
     }
 
-    private fun GameTestScope.completeCatch(obj: String, count: Int) {
-        val type = checkNotNull(ServerCacheManager.getItem(obj))
-        val product =
-            SkillingActionContext.Product(
-                skill = "stat.fishing",
-                item = obj,
-                count = count,
-                experienceGranted = 0.0,
-                source = SkillingProductSource.Fishing(type),
-            )
-        eventBus.publish(SkillingActionCompleteEvent(player, product))
+    private fun GameTestScope.fillInvAndWear(barrel: String) {
+        for (slot in player.inv.indices) player.inv[slot] = InvObj(HARPOON, 1)
+        player.worn[Wearpos.Back.slot] = InvObj(barrel, 1)
     }
 
     private fun GameTestScope.stored(): Int =
@@ -353,6 +373,9 @@ class FishingContainerConservationTest {
 
     private companion object {
         const val BARREL = "obj.fish_barrel_open"
+        const val SACK_OPEN = "obj.fish_sack_barrel_open"
+        const val SACK_CLOSED = "obj.fish_sack_barrel_closed"
+        const val MINNOW = "obj.minnow"
         const val SHARK = "obj.raw_shark"
         const val TUNA = "obj.raw_tuna"
         const val EEL = "obj.aerial_fishing_mottled_eel"
