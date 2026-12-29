@@ -341,12 +341,10 @@ object HunterActivityTables {
         dbTable("dbtable.hunter_tracking_rules", serverOnly = true) {
             column("fail_levels", 0, VarType.INT)
             column("pursuit_charges", 1, VarType.INT)
-            column("boot_rate", 2, VarType.INT)
 
             row("dbrow.hunter_tracking_rules") {
                 column(0, 2)
                 column(1, 10)
-                column(2, 128)
             }
         }
 
@@ -489,6 +487,7 @@ object HunterActivityTables {
                 )
                 column(3, 110)
                 column(4, 200)
+                // UNVERIFIED: perches at most 4 tiles away (guess; none farther is recorded)
                 column(5, 4)
                 column(6, 17)
                 column(7, 13)

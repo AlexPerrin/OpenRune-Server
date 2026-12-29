@@ -94,6 +94,7 @@ constructor(
         onOpLoc3(STILE) { leave(it.loc) }
         onAreaExit(AREA) { if (wearsGlove(player) && !inArea(AREA, coords)) flyBack() }
         onPlayerSoftTimer(TIMER) { player.flightTick() }
+        // UNVERIFIED: one line for each falcon left on its prey (guess; one is recorded)
         onPlayerLogout { player.loseFalcons() }
     }
 
@@ -113,6 +114,7 @@ constructor(
                 choice2("Actually, I'd like to keep trying a little longer.", false, "I think I'll leave it for now.", true)
             if (!leave) {
                 chatPlayer(neutral, "Actually, I'd like to keep trying a little longer.")
+                // UNVERIFIED: Matthias says it (the transcript has it as the player's)
                 chatNpc(neutral, "Ok then, just come talk to me when you're done.")
                 return
             }
@@ -334,24 +336,28 @@ constructor(
         }
     }
 
-    private fun ProtectedAccess.quickFalcon() {
+    private suspend fun ProtectedAccess.quickFalcon() {
         if (wearsGlove(player)) {
+            // UNVERIFIED: Quick-falcon does nothing with a falcon at hand (guess)
             if (hasFalcon(player) || isFlying(player)) return
             player.swapGlove(FALCON_GLOVE)
-            mes("The falconer brings a bird over to land on your glove.")
+            // UNVERIFIED: Quick-falcon shows the box that talking does (guess)
+            mesbox("The falconer brings a bird over to land on your glove.")
             return
         }
         val fee = if (vars[INVESTED] == 1) 0 else fees.fee
         if (inv.count(COINS) < fee) {
+            // UNVERIFIED: the words without the coins (guess)
             mes("You need 500 coins to hire a falcon.")
             return
         }
         if (!freeHands()) {
+            // UNVERIFIED: the words without room for what is held (guess)
             mes("You need to free your hands before you can take a falcon.")
             return
         }
         if (!takeFalcon(fee)) return
-        mes("The falconer gives you a large leather glove and brings one of the smaller birds over to land on it.")
+        mesbox("The falconer gives you a large leather glove and brings one of the smaller birds over to land on it.")
     }
 
     private fun ProtectedAccess.freeHands(): Boolean =
@@ -388,6 +394,7 @@ constructor(
     }
 
     private fun ProtectedAccess.returnGlove() {
+        // UNVERIFIED: falcons on their prey are gone with the glove, and no line says so (guess)
         if (flights.remove(player.uid) != null) player.pointArrow()
         for (glove in GLOVES) if (glove in player.worn) invDel(player.worn, glove)
         rebuildAppearance()
@@ -409,6 +416,7 @@ constructor(
     }
 
     private fun Player.pointArrow() {
+        // UNVERIFIED: the last falcon out has the arrow, shown to all (guess; one player had none)
         val falcon = flightsOf(this).lastOrNull { it.state == FlightState.OnPrey }?.npc?.resolve(npcList)
         MiscOutput.hintArrowReset(this)
         currentHintArrow = if (falcon == null) 0 else HINT_ARROW_NPC
@@ -423,6 +431,7 @@ constructor(
     private fun Npc.canBeCaught(): Boolean = isSlotAssigned && isVisible && transmog == null
 
     private fun ProtectedAccess.send(npc: Npc, kebbit: Kebbit) {
+        // UNVERIFIED: no line without a falcon to send (guess)
         if (!hasFalcon(player) || !npc.canBeCaught()) return
         val level = stat(HUNTER)
         if (level < kebbit.level) {
@@ -468,6 +477,7 @@ constructor(
     private suspend fun ProtectedAccess.retrieve(falcon: Npc) {
         val flight = flightOn(player, falcon)
         if (flight == null) {
+            // UNVERIFIED: the words at another player's falcon (guess)
             mes("This isn't your falcon.")
             return
         }
@@ -487,6 +497,7 @@ constructor(
 
     private fun ProtectedAccess.collect(kebbit: Kebbit) {
         val fur = pouchHunted(kebbit.fur) || invAdd(inv, kebbit.fur).success
+        // UNVERIFIED: what a pouch or a bonecrusher takes is listed as given (guess)
         val listed = mutableListOf<Pair<String, Int>>()
         if (fur) listed += kebbit.fur to 1
         for (obj in kebbit.loot) {
@@ -525,6 +536,7 @@ constructor(
 
     private fun Player.land(flight: Flight) {
         val target = flight.npc.resolve(npcList)
+        // UNVERIFIED: a kebbit caught meanwhile counts as a miss (guess)
         if (!flight.hit || target == null || !target.canBeCaught()) {
             end(this, flight)
             if (EMPTY_GLOVE in worn) swapGlove(FALCON_GLOVE)
@@ -574,6 +586,7 @@ constructor(
     private suspend fun ProtectedAccess.cross(stile: BoundLocInfo) {
         val south = stile.coords
         val north = south.translate(stile.adjustedWidth - 1, stile.adjustedLength - 1)
+        // UNVERIFIED: northward is as southward (guess; only southward is recorded)
         val fromSouth = player.coords.z <= south.z
         val (start, dest) = if (fromSouth) south to north else north to south
         val step = if (dest.z > start.z) 1 else -1
