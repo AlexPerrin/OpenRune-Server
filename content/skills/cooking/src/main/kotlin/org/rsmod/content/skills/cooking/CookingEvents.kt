@@ -88,6 +88,12 @@ class CookingEvents @Inject constructor(
     }
 
     private suspend fun ProtectedAccess.canUseRange(surface: CookingSurface.Range): Boolean {
+        if (surface.rangeType == RangeType.HOSIDIUS) {
+            if (vars["varbit.kourend_diary_easy_complete"] != 0) return true
+            // UNVERIFIED: the line's words (the wiki has the requirement alone)
+            mes("You need to complete the easy Kourend & Kebos Diary to use this range.")
+            return false
+        }
         if (surface.rangeType != RangeType.LUMBRIDGE) return true
         if (QuestRequirements.hasCompleted(player, "quest_cooksassistant")) return true
         startDialogue { chatNpcSpecific("Cook", "npc.cook", angry, "Hey, who said you could use that?") }
