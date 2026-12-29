@@ -23,6 +23,7 @@ import org.rsmod.api.player.stat.skillTool
 import org.rsmod.api.player.stat.statRate
 import org.rsmod.api.player.stat.strengthLvl
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.script.onOpContentNpc1
 import org.rsmod.api.script.onOpContentNpc3
 import org.rsmod.api.script.onOpHeldU
@@ -37,6 +38,7 @@ import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.fishing.FishRow
 import org.rsmod.content.skills.fishing.FishingCatchLogic
 import org.rsmod.content.skills.fishing.Gate
+import org.rsmod.content.skills.fishing.rollExtraFish
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.npc.NpcUid
@@ -49,9 +51,9 @@ constructor(
     private val xpMods: XpModifiers,
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
+    private val worldRepo: WorldRepository,
 ) : PluginScript() {
 
-    private val vowels = setOf('a', 'e', 'i', 'o', 'u')
     private val rainbowFishId = "obj.hunting_raw_fish_special"
     private val rawSharkId = "obj.raw_shark"
     private val rawAnglerfishId = "obj.raw_anglerfish"
@@ -73,12 +75,15 @@ constructor(
                         xpTenths = r.xp,
                         low = r.low,
                         high = r.high,
+                        message = r.message,
                         strXpTenths = r.strXp,
                         agiXpTenths = r.agiXp,
                         countMax = r.count,
                         strReq = r.strReq,
                         agiReq = r.agiReq,
                         baitOverride = if (r.fish.internalName == rainbowFishId) "obj.hunting_stripy_bird_feather" else null,
+                        countLevels = r.countLevels,
+                        catchAnims = listOfNotNull(r.catchAnim, r.catchAnimAlt),
                     )
                 }
                 .also { cachedRows = it }
@@ -143,7 +148,12 @@ constructor(
         }
 
         clearWeakQueue(CATCH_QUEUE)
-        weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), FishTask(npc, npc.uid, spot, method))
+        val task = FishTask(npc, npc.uid, spot, method)
+        if (attempt.bareHanded) {
+            weakQueue(CATCH_QUEUE, 1, task.copy(readyTicks = bareHandReadyTicks()))
+        } else {
+            weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), task)
+        }
     }
 
     private suspend fun ProtectedAccess.attemptCatch(task: FishTask) {
@@ -152,14 +162,37 @@ constructor(
             return
         }
         val attempt = prepare(task.spot, task.method, verbose = false) ?: return
+        if (attempt.bareHanded) {
+            fishBareHanded(task, attempt)
+            return
+        }
         refreshAnim(attempt)
         rollAndAward(attempt, task.npc.visType.internalName)
-        weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), task)
+        weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), task.copy(readyTicks = 0))
     }
+
+    private suspend fun ProtectedAccess.fishBareHanded(task: FishTask, attempt: FishAttempt) {
+        if (task.readyTicks > 0) {
+            anim(attempt.active.anim)
+            weakQueue(CATCH_QUEUE, NEXT_TICK, task.copy(readyTicks = task.readyTicks - 1))
+            return
+        }
+        val caught = rollAndAward(attempt, task.npc.visType.internalName)
+        if (caught != null) {
+            anim(random.pick(caught.catchAnims))
+            soundArea(worldRepo, player.coords, PULL_OUT_SOUND, radius = 1)
+        } else {
+            attempt.active.animMiss?.let { anim(it) }
+        }
+        weakQueue(CATCH_QUEUE, NEXT_TICK, task.copy(readyTicks = bareHandReadyTicks()))
+    }
+
+    private fun ProtectedAccess.bareHandReadyTicks(): Int =
+        player.skillCycles("stat.fishing", BARE_HAND_CYCLE) - 1
 
     private fun ProtectedAccess.startAnim(attempt: FishAttempt) {
         skillAnimDelay = mapClock + ANIM_REFRESH
-        anim(attempt.active.anim)
+        anim(attempt.active.animStart ?: attempt.active.anim)
     }
 
     private fun ProtectedAccess.refreshAnim(attempt: FishAttempt) {
@@ -240,10 +273,9 @@ constructor(
         return FishAttempt(active, bait, eligible)
     }
 
-    private fun ProtectedAccess.rollAndAward(attempt: FishAttempt, subject: String) {
+    private fun ProtectedAccess.rollAndAward(attempt: FishAttempt, subject: String): FishRow? {
         val active = attempt.active
         val activeBait = attempt.bait
-        val hasFlakes = invTotal(inv, SPIRIT_FLAKES) > 0
         val harpoonBonus = if (active.tool == HARPOON) harpoonCatchBonus() else 0
         val infernalHarpoon = active.tool == HARPOON && usableInfernalHarpoon()
         val lures = sharkLureQuantity()
@@ -276,7 +308,7 @@ constructor(
                 rolled != null,
                 subject,
             )
-        val caught = FishingCatchLogic.settleCatch(attempt.eligible, rolled, success) ?: return
+        val caught = FishingCatchLogic.settleCatch(attempt.eligible, rolled, success) ?: return null
 
         val type = types()[caught.fishId]!!
         var xp = caught.xpTenths / 10.0 * xpMods.get(player, "stat.fishing")
@@ -286,7 +318,12 @@ constructor(
         if (diabolicWorms && caught.fishId == rawAnglerfishId.asRSCM()) {
             xp *= DIABOLIC_WORMS_XP_MULTIPLIER
         }
-        val count = if (caught.countMax > 1) random.of(1, caught.countMax) else 1
+        val count =
+            when {
+                caught.countLevels != null -> player.fishingLvl / caught.countLevels + 1
+                caught.countMax > 1 -> random.of(1, caught.countMax)
+                else -> 1
+            }
         val product =
             SkillingProduct(
                 player = player,
@@ -297,14 +334,11 @@ constructor(
                 grantsExperience = true,
                 source = SkillingProductSource.Fishing(type),
             )
-        val item = product.item
         if (awardCatch(product, infernalHarpoon) != SkillingAwardResult.Success) {
-            return
+            return null
         }
 
-        val name = type.name.lowercase().removePrefix("raw ")
-        val article = if (active.article == "some") "some" else if (name.firstOrNull() in vowels) "an" else "a"
-        spam("You catch $article $name.")
+        spam(caught.message.format(product.count))
         if (caught.strXpTenths > 0) {
             statAdvance("stat.strength", caught.strXpTenths / 10.0 * xpMods.get(player, "stat.strength"))
         }
@@ -315,13 +349,11 @@ constructor(
         if (consumedBait != null && player.skillNeedsBait("stat.fishing")) {
             invDel(inv, consumedBait, 1)
         }
-        if (hasFlakes) {
-            invDel(inv, SPIRIT_FLAKES, 1)
-        }
         if (lures > 0 && caught.fishId == rawSharkId.asRSCM()) {
             invDel(inv, SHARK_LURE, lures)
         }
-        rollExtraFish(item, product.count, hasFlakes)
+        rollExtraFish(product) { awardCatch(it, infernalHarpoon) }
+        return caught
     }
 
     // Diabolic worms give a 50% chance for the catch roll to come a tick sooner.
@@ -330,18 +362,21 @@ constructor(
         return player.skillCycles("stat.fishing", cycle)
     }
 
-    private class FishTask(
+    private data class FishTask(
         val npc: Npc,
         val uid: NpcUid,
         val spot: FishingSpotDefRow,
         val method: FishingMethodRow,
+        val readyTicks: Int = 0,
     )
 
     private class FishAttempt(
         val active: FishingMethodRow,
         val bait: String?,
         val eligible: List<FishRow>,
-    )
+    ) {
+        val bareHanded: Boolean = active.animMiss != null
+    }
 
     // Pearl rods are equipable, so alternate tools count from the worn slot too.
     private fun ProtectedAccess.hasMethodTool(method: FishingMethodRow): Boolean {
@@ -405,32 +440,6 @@ constructor(
     }
 
     /**
-     * Spirit flakes and Rada's blessing each give a chance at a second helping of the catch. The
-     * chances stack, the extra fish grants no experience and consumes no extra bait, and it needs a
-     * free inventory slot to land in.
-     */
-    private fun ProtectedAccess.rollExtraFish(item: String, count: Int, hasFlakes: Boolean) {
-        val blessing = radasBlessingChance()
-        val chance = (if (hasFlakes) SPIRIT_FLAKES_CHANCE else 0) + blessing
-        if (chance <= 0 || inv.isFull() || random.of(100) >= chance) {
-            return
-        }
-        invAdd(inv, item, count)
-        if (!hasFlakes && blessing > 0) {
-            spam("Rada's blessing enabled you to catch an extra fish.")
-        }
-    }
-
-    private fun ProtectedAccess.radasBlessingChance(): Int =
-        when {
-            RADAS_BLESSING_4 in player.worn -> 8
-            RADAS_BLESSING_3 in player.worn -> 6
-            RADAS_BLESSING_2 in player.worn -> 4
-            RADAS_BLESSING_1 in player.worn -> 2
-            else -> 0
-        }
-
-    /**
      * How many shark lures are spent per shark. The selected amount is read from the client-side
      * quantity setting; anything the player cannot afford falls back to using none.
      */
@@ -461,7 +470,9 @@ constructor(
         if (cookingXp == null || random.of(3) != 0) {
             return awardSkillingProduct(product)
         }
-        publish(SkillingProductPrepareEvent(product))
+        if (!product.isBonus) {
+            publish(SkillingProductPrepareEvent(product))
+        }
         if (product.cancelled) {
             return SkillingAwardResult.Cancelled
         }
@@ -480,6 +491,7 @@ constructor(
                     count = 0,
                     experienceGranted = fishingXp,
                     source = product.source,
+                    isBonus = product.isBonus,
                 ),
             )
         )
@@ -497,6 +509,9 @@ constructor(
 
         private const val CATCH_CYCLE = 5
         private const val ANIM_REFRESH = 4
+        private const val BARE_HAND_CYCLE = 6
+        private const val NEXT_TICK = 2
+        private const val PULL_OUT_SOUND = "synth.brutal_pulloutfish"
         private const val SMALL_NET = "obj.net"
         private const val HARPOON = "obj.harpoon"
         private const val DRAGON_HARPOON = "obj.dragon_harpoon"
@@ -516,17 +531,11 @@ constructor(
         private const val OILY_FISHING_ROD = "obj.oily_fishing_rod"
         private const val BARBARIAN_ROD = "obj.brut_fishing_rod"
         private const val SANDWORMS = "obj.piscarilius_sandworms"
-        private const val SPIRIT_FLAKES = "obj.spirit_flakes"
-        private const val SPIRIT_FLAKES_CHANCE = 50
         private const val SHARK_LURE = "obj.shark_lure"
         private const val DIABOLIC_WORMS = "obj.diabolic_worms"
         private const val DIABOLIC_WORMS_XP_MULTIPLIER = 0.66
         private const val FISH_OFFCUTS = "obj.brut_fish_cuts"
         private const val FINE_FISH_OFFCUTS = "obj.sailing_fine_fish_offcuts"
-        private const val RADAS_BLESSING_1 = "obj.zeah_blessing_easy"
-        private const val RADAS_BLESSING_2 = "obj.zeah_blessing_medium"
-        private const val RADAS_BLESSING_3 = "obj.zeah_blessing_hard"
-        private const val RADAS_BLESSING_4 = "obj.zeah_blessing_elite"
 
         private val SHARK_LURE_QUANTITIES = listOf(1, 3, 5)
 

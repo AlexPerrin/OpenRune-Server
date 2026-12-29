@@ -8,10 +8,13 @@ data class FishRow(
     val xpTenths: Int,
     val low: Int,
     val high: Int,
+    val message: String,
     val strXpTenths: Int = 0,
     val agiXpTenths: Int = 0,
     val countMax: Int = 1,
     val strReq: Int = 0,
     val agiReq: Int = 0,
     val baitOverride: String? = null,
+    val countLevels: Int? = null,
+    val catchAnims: List<String> = emptyList(),
 )

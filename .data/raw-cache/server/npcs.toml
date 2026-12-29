@@ -5048,6 +5048,24 @@ contentGroup = "content.cave_eel_fishing_spot"
 moveRestrict = "NoMove"
 wanderRange = 0
 [[npc]]
+id = "npc.0_50_149_cavefish"
+inherit = "npc.0_50_149_cavefish"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
+id = "npc.0_42_81_cavefish_east"
+inherit = "npc.0_42_81_cavefish_east"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
+id = "npc.0_42_81_cavefish_west"
+inherit = "npc.0_42_81_cavefish_west"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
 id = "npc.0_45_152_lavafish"
 inherit = "npc.0_45_152_lavafish"
 contentGroup = "content.lava_eel_fishing_spot"
