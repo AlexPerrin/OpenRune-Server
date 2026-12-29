@@ -17,6 +17,7 @@ import org.rsmod.api.script.onOpContentNpcU
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.stats.levelmod.InvisibleLevels
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.skills.fishing.FishingLootTracker
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.plugin.scripts.PluginScript
@@ -28,6 +29,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
+    private val lootTracker: FishingLootTracker,
 ) : PluginScript() {
 
     private val karambwanType: ItemServerType by lazy {
@@ -98,6 +100,7 @@ constructor(
                 )
             if (awardSkillingProduct(product) == SkillingAwardResult.Success) {
                 spam("You catch a karambwan!")
+                lootTracker.track(player, KARAMBWAN_LOOT_SOURCE, karambwanType.id, product.count)
             }
         }
 
@@ -109,5 +112,6 @@ constructor(
         const val EMPTY_VESSEL = "obj.tbwt_karambwan_vessel"
         const val LOADED_VESSEL = "obj.tbwt_karambwan_vessel_loaded_with_karambwanji"
         const val RAW_KARAMBWAN = "obj.tbwt_raw_karambwan"
+        const val KARAMBWAN_LOOT_SOURCE = 99
     }
 }
