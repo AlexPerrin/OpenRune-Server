@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.api.combat.combatCommons)
     implementation(projects.api.death)
     implementation(projects.api.dropTable)
     implementation(projects.api.dropTablePlugin)

@@ -2,22 +2,31 @@ package org.rsmod.content.skills.hunter
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dtx.core.ArgMap
+import dtx.rs.RSWeightedTable
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import kotlin.math.abs
 import org.rsmod.api.area.checker.AreaChecker
+import org.rsmod.api.droptable.DropRollItem
+import org.rsmod.api.droptable.toDropList
 import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.delete
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
+import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
+import org.rsmod.api.player.events.skilling.SkillingActionContext
+import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.stat.statBase
+import org.rsmod.api.player.stat.stat
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onOpHeld5
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpLoc1
@@ -30,6 +39,7 @@ import org.rsmod.api.table.hunter.HunterNetTrapsRow
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.catchChance256
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
 import org.rsmod.game.MapClock
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcUid
@@ -52,15 +62,17 @@ constructor(
     private val npcRepo: NpcRepository,
     private val objRepo: ObjRepository,
     private val worldRepo: WorldRepository,
+    private val rayCast: RayCastValidator,
     private val collision: CollisionFlagMap,
     private val areas: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
     private val limits: HunterTrapLimits,
     private val npcList: NpcList,
+    private val lootTracker: HunterLootTracker,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, NetTrap>()
-    private val trees: List<Tree> by lazy { HunterNetTrapsRow.all().map(::Tree) }
+    private val trees: List<Tree> = HunterNetTrapsRow.all().map(::Tree)
 
     override fun ScriptContext.startup() {
         limits.register { player -> traps.values.count { it.owner == player.uid } }
@@ -89,11 +101,13 @@ constructor(
             onOpLoc2(tree.full) { trapAt(it.loc)?.let { trap -> reset(trap) } }
         }
         onPlayerSoftTimer(TIMER) { player.tick() }
+        // UNVERIFIED: a set net trap falls to the ground for its owner at a log out (guess)
         onPlayerLogout { player.returnTraps() }
     }
 
     private fun ProtectedAccess.makeNetTrap() {
         if (stat(HUNTER) < NET_TRAP_LEVEL) {
+            // UNVERIFIED: the wording (guess)
             mes("You need a Hunter level of $NET_TRAP_LEVEL to make a net trap.")
             return
         }
@@ -105,17 +119,19 @@ constructor(
                 add(target, NET_TRAP.asRSCM(RSCMType.OBJ), 1)
             }
         if (made.failure) return
+        // UNVERIFIED: the line, and that there is no animation or sound (guess)
         mes("You tie the rope to the small fishing net to make a net trap.", ChatType.Spam)
     }
 
     private fun ProtectedAccess.release(obj: String, slot: Int) {
         if (invDel(inv, obj, slot = slot).failure) return
-        mes("You release the salamander and it darts away.", ChatType.Spam)
+        mes(trees.first { tree -> tree.loot.any { it.first == obj } }.releaseText, ChatType.Spam)
     }
 
     private fun ProtectedAccess.trapAt(loc: BoundLocInfo): NetTrap? {
         val trap = traps.values.firstOrNull { it.covers(loc.coords) } ?: return null
         if (trap.owner != player.uid) {
+            // UNVERIFIED: the line at the trap of another player (guess)
             mes("This isn't your trap.")
             return null
         }
@@ -124,27 +140,31 @@ constructor(
 
     private suspend fun ProtectedAccess.set(tree: Tree, original: LocInfo) {
         if (stat(HUNTER) < tree.level) {
+            // UNVERIFIED: the wording (guess)
             mes("You need a Hunter level of ${tree.level} to set up a net trap here.")
             return
         }
         if (NET_TRAP !in inv) {
+            // UNVERIFIED: the line (guess)
             mes("You need a net trap to set a trap here.")
             return
         }
         if (traps.containsKey(original.coords) || !limits.canLay(player, areas)) return
         val net = netTile(original)
         if (collision.isWalkBlocked(net)) {
-            mes("You can't set up a trap here.")
+            // UNVERIFIED: the line for a blocked net tile (normal worlds have it for a box trap and a snare)
+            mes("You can't lay a trap here.")
             return
         }
         val trap = NetTrap(player.uid, tree, original, net)
         traps[original.coords] = trap
         trap.treeLoc = replaceTree(trap, tree.setting)
-        delay(1)
+        arriveDelay()
+        // UNVERIFIED: the line (Leagues captures only)
         mes("You begin setting up a trap.", ChatType.Spam)
         anim(SET_SEQ)
         worldRepo.locAnim(trap.treeLoc!!, SETTING_LOC_SEQ)
-        soundSynth(SET_SYNTH)
+        worldRepo.soundArea(trap.tree.coords, SET_SYNTH)
         delay(1)
         if (traps[original.coords] !== trap) return
         if (invDel(inv, NET_TRAP).failure) {
@@ -152,8 +172,10 @@ constructor(
             return
         }
         trap.treeLoc = replaceTree(trap, tree.set)
-        HunterTrapScript.overlayTimer(player, trap.treeLoc!!, HunterTrapScript.SET_COLOUR)
-        trap.netLoc = locRepo.add(net, tree.netSet, Int.MAX_VALUE, original.angle, original.shape)
+        val netLoc = locRepo.add(net, tree.netSet, Int.MAX_VALUE, original.angle, original.shape)
+        trap.netLoc = netLoc
+        // UNVERIFIED: the timer over a set net (Leagues captures only)
+        HunterTrapScript.overlayTimer(player, netLoc, HunterTrapScript.SET_COLOUR)
         enter(trap, State.Set)
         player.softTimer(TIMER, 1)
     }
@@ -161,65 +183,89 @@ constructor(
     private suspend fun ProtectedAccess.dismantle(trap: NetTrap) {
         if (trap.state != State.Set && trap.state != State.Reset) return
         if (inv.freeSpace() < 1 && NET_TRAP !in inv) {
+            // UNVERIFIED: the line (guess)
             mes("You don't have enough inventory space.")
             return
         }
+        // UNVERIFIED: a net that caught nothing is dismantled with the animation of a full one (Leagues captures only)
         anim(CHECK_SEQ)
+        // UNVERIFIED: the sound (Leagues captures only; a guess for a net that failed)
+        soundSynth(HunterTrapScript.DISMANTLE_SYNTH)
+        // UNVERIFIED: and in the ticks of a full one (Leagues captures only)
         delay(CHECK_TICKS)
         if (traps[trap.tree.coords] !== trap || (trap.state != State.Set && trap.state != State.Reset)) return
         if (invAdd(inv, NET_TRAP).failure) return
         clear(trap)
+        // UNVERIFIED: the line (Leagues captures only; normal worlds have it for a snare)
         mes("You dismantle the trap.", ChatType.Spam)
     }
 
     private fun ProtectedAccess.investigate() {
+        // UNVERIFIED: the line (guess)
         mes("This net trap hasn't caught anything yet.")
     }
 
     private fun ProtectedAccess.bait(trap: NetTrap, bait: String) {
+        // UNVERIFIED: a second bait is refused with no word (guess)
         if (trap.state != State.Set || trap.baited) return
         if (invDel(inv, bait).failure) return
+        // UNVERIFIED: the animation of a baited net trap (guess)
         anim(HunterTrapScript.BAIT_SEQ)
         trap.baited = true
+        // UNVERIFIED: the line (guess)
         mes("You bait the trap.", ChatType.Spam)
     }
 
     private fun ProtectedAccess.smoke(trap: NetTrap) {
         if (trap.state != State.Set) return
         if (stat(HUNTER) < HunterTrapScript.SMOKE_LEVEL) {
+            // UNVERIFIED: the wording (guess)
             mes("You need a Hunter level of ${HunterTrapScript.SMOKE_LEVEL} to smoke a trap.")
             return
         }
         if (trap.smoked) {
+            // UNVERIFIED: the line (guess)
             mes("This trap has already been smoked.")
             return
         }
+        // UNVERIFIED: the animation of a smoked net trap (guess)
         anim(HunterTrapScript.BAIT_SEQ)
         trap.smoked = true
+        // UNVERIFIED: the line (guess)
         mes("You use the smoke from the torch to remove your scent from the trap.", ChatType.Spam)
     }
 
     private suspend fun ProtectedAccess.check(trap: NetTrap): Boolean {
         if (trap.state != State.Full) return false
-        val loot = rollLoot(trap.def)
+        val loot = trap.def.table.roll(player, ArgMap()).toDropList().single().obj
         if (inv.freeSpace() < 1 && NET_TRAP !in inv) {
+            // UNVERIFIED: the line, and that the catch stays in the net (guess)
             mes("You don't have enough inventory space.")
             return false
         }
         anim(CHECK_SEQ)
+        // UNVERIFIED: the sound and its delay (Leagues captures only)
+        soundSynth(HunterTrapScript.DISMANTLE_SYNTH, delay = FULL_SYNTH_DELAY)
         delay(CHECK_TICKS)
         if (traps[trap.tree.coords] !== trap || trap.state != State.Full) return false
         if (invAdd(inv, NET_TRAP).failure) return false
         clear(trap)
+        // UNVERIFIED: a salamander falls to the ground when only the net trap fits (guess)
         invAddOrDrop(objRepo, loot)
+        // UNVERIFIED: a net trap sends the loot tracker its catch (inferred from the recorded snares and falconry)
+        lootTracker.track(player, LOOT_SOURCE, listOf(loot to 1))
         statAdvance(HUNTER, trap.def.xp)
-        if (trap.def.npc == TECU) {
-            mes("The salamander that pops out of the net doesn't look to be fully grown.", ChatType.Spam)
-            mes("You dismantle the trap.", ChatType.Spam)
-        } else {
-            mes("You dismantle the trap.", ChatType.Spam)
-            mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
-        }
+        // UNVERIFIED: a salamander that falls to the ground is a catch of Sherlock's challenge too (guess)
+        publish(
+            SkillingActionCompleteEvent(
+                player,
+                SkillingActionContext.Product(HUNTER, loot, 1, trap.def.xp, SkillingProductSource.Hunting),
+            )
+        )
+        // UNVERIFIED: the lines and their order (Leagues captures only; normal worlds have the second for a snare)
+        trap.def.youngText?.let { mes(it, ChatType.Spam) }
+        mes("You dismantle the trap.", ChatType.Spam)
+        if (trap.def.youngText == null) mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
         return true
     }
 
@@ -235,19 +281,9 @@ constructor(
         set(trap.def, trap.tree)
     }
 
-    private fun rollLoot(tree: Tree): String {
-        val total = tree.loot.sumOf { it.second }
-        var roll = random.of(total)
-        for ((obj, weight) in tree.loot) {
-            if (roll < weight) return obj
-            roll -= weight
-        }
-        return tree.loot.first().first
-    }
-
-    private fun stepOffNet(from: CoordGrid): CoordGrid? =
-        listOf(from.translate(-1, 0), from.translate(1, 0), from.translate(0, -1), from.translate(0, 1))
-            .firstOrNull { tile -> !collision.isWalkBlocked(tile) && traps.values.none { it.net == tile } }
+    private fun tilesBeside(net: CoordGrid): List<CoordGrid> =
+        listOf(net.translate(-1, 0), net.translate(1, 0), net.translate(0, -1), net.translate(0, 1))
+            .filter { tile -> !collision.isWalkBlocked(tile) && traps.values.none { it.net == tile } }
 
     private fun Player.tick() {
         val own = traps.values.filter { it.owner == uid }
@@ -262,55 +298,99 @@ constructor(
                 State.Setting -> {}
                 State.Set -> {
                     if (age == STEP_OFF_TICKS && coords == trap.net && !isBusy && !isBusy2) {
-                        stepOffNet(trap.net)?.let { walk(it) }
+                        // UNVERIFIED: the hunter steps off the net, to the west first (Leagues captures only)
+                        tilesBeside(trap.net).firstOrNull()?.let { walk(it) }
                     }
                     val lured = trap.lured
                     when {
-                        lured != null -> if (now - trap.luredCycle >= ROLL_DELAY) resolve(trap, lured)
+                        lured != null -> approach(trap, lured)
+                        // UNVERIFIED: the ticks until a set net collapses (Leagues captures only; the wiki has about a minute)
                         age > HunterTrapScript.COLLAPSE_TICKS -> collapse(trap)
-                        age > 0 && age % HunterTrapScript.ATTEMPT_TICKS == 0 -> lure(trap)
+                        age >= FIRST_LURE_TICKS -> {
+                            if ((age - FIRST_LURE_TICKS) % HunterTrapScript.ATTEMPT_TICKS == 0) trap.near = around(trap)
+                            lure(trap)
+                        }
                     }
                 }
                 State.Catching -> if (age >= SETTLE_TICKS) {
                     trap.treeLoc = replaceCaught(trap, trap.def.full)
-                    HunterTrapScript.overlayTimer(this, trap.treeLoc!!, HunterTrapScript.FULL_COLOUR, FULL_TIMER_TICKS)
+                    // UNVERIFIED: the timer over a full net (Leagues captures only)
+                    HunterTrapScript.overlayTimer(this, trap.treeLoc!!, HunterTrapScript.FULL_COLOUR, HunterTrapScript.COLLAPSE_TICKS)
                     enter(trap, State.Full)
                 }
-                State.Failing -> if (age >= SETTLE_TICKS) {
-                    trap.treeLoc = replaceCaught(trap, trap.def.failed)
-                    enter(trap, State.Failed)
-                }
-                State.Failed -> if (age >= FAILED_TICKS) toReset(trap)
+                State.Failing -> if (age >= SETTLE_TICKS) toReset(trap)
+                // UNVERIFIED: the ticks until a full or an empty net collapses (Leagues captures only; the wiki has about a minute)
                 State.Full,
                 State.Reset -> if (age >= HunterTrapScript.COLLAPSE_TICKS) collapse(trap)
             }
         }
     }
 
-    private fun lure(trap: NetTrap) {
-        val busy = traps.values.mapNotNull { it.lured }.toSet()
+    private fun around(trap: NetTrap): List<NpcUid> {
         val npcId = trap.def.npc.asRSCM(RSCMType.NPC)
-        val npc =
-            npcRepo
-                .findAll(ZoneKey.from(trap.net), zoneRadius = 1)
-                .filter { it.id == npcId && it.isSlotAssigned && it.isVisible && it.uid !in busy }
-                .filter { it.coords.level == trap.net.level && distance(it.coords, trap.net) <= LURE_RANGE }
-                .minByOrNull { distance(it.coords, trap.net) } ?: return
-        npc.teleport(collision, trap.net)
-        npc.faceSquare(trap.tree.coords)
-        trap.lured = npc.uid
-        trap.luredCycle = clock.cycle
+        return npcRepo
+            .findAll(ZoneKey.from(trap.net), zoneRadius = 1)
+            .filter { it.id == npcId && it.isSlotAssigned && it.isVisible }
+            .filter { it.coords.level == trap.net.level && distance(it.coords, trap.net) <= LURE_RANGE }
+            .map { it.uid }
+            .toList()
     }
 
-    private fun Player.resolve(trap: NetTrap, lured: NpcUid) {
+    private fun lure(trap: NetTrap) {
+        val busy = traps.values.mapNotNull { it.lured?.npc }.toSet()
+        val ready =
+            trap.near
+                .filter { it !in busy }
+                .mapNotNull { it.resolve(npcList) }
+                .filter { it.isSlotAssigned && it.isVisible && canJump(trap, it.coords) }
+        // UNVERIFIED: any of several may jump (recorded six times, not always the nearest)
+        val npc = random.pickOrNull(ready) ?: return
+        npc.noneMode()
+        // UNVERIFIED: what counts as one that stood still, straight before the tree (Leagues captures only)
+        val still = npc.lastMovement <= clock.cycle - STILL_TICKS && npc.coords == trap.net.translate(trap.awayX, trap.awayZ)
+        trap.lured = Lure(npc.uid, if (still) STILL_ROLL_DELAY else ROLL_DELAY)
+    }
+
+    private fun canJump(trap: NetTrap, from: CoordGrid): Boolean {
+        if (from == trap.net || from.level != trap.net.level || distance(from, trap.net) > LURE_RANGE) return false
+        // UNVERIFIED: none jumps from a corner (Leagues captures only)
+        val corner = abs(from.x - trap.net.x) == LURE_RANGE && abs(from.z - trap.net.z) == LURE_RANGE
+        return !corner && rayCast.hasLineOfWalk(from, trap.net) && rayCast.hasLineOfWalk(trap.net, from)
+    }
+
+    private fun Player.approach(trap: NetTrap, lure: Lure) {
+        val now = clock.cycle
+        if (lure.jumped != 0) {
+            if (now - lure.jumped >= lure.rollDelay) resolve(trap)
+            return
+        }
+        val npc = lure.npc.resolve(npcList)
+        if (npc == null || !npc.isSlotAssigned || !npc.isVisible) {
+            release(trap)
+            return
+        }
+        npc.teleport(collision, trap.net)
+        npc.faceSquare(trap.tree.coords)
+        lure.jumped = now
+    }
+
+    private fun release(trap: NetTrap): Npc? {
+        val npc = trap.lured?.npc?.resolve(npcList)
         trap.lured = null
-        val npc = lured.resolve(npcList) ?: return
-        if (!npc.isSlotAssigned || !npc.isVisible) return
-        val level = statBase(HUNTER)
+        if (npc == null || !npc.isSlotAssigned) return null
+        npc.defaultMode()
+        return npc.takeIf { it.isVisible }
+    }
+
+    private fun Player.resolve(trap: NetTrap) {
+        val npc = release(trap) ?: return
+        val level = stat(HUNTER)
         val chance =
             GuildHunterOutfit.applyTo(catchChance256(trap.def.low, trap.def.high, level), this) +
+                // UNVERIFIED: 8 and 5 of 256 for the 3% and 2% of bait and smoke (rounded)
                 (if (trap.baited) HunterTrapScript.BAIT_BONUS else 0) +
                 (if (trap.smoked) HunterTrapScript.SMOKE_BONUS else 0)
+        // UNVERIFIED: a net that its hunter stands on catches nothing (the rule of the box trap)
         val success = coords != trap.net && level >= trap.def.level && random.of(256) < chance
         removeNet(trap)
         if (success) {
@@ -322,6 +402,8 @@ constructor(
         } else {
             trap.treeLoc = replaceCaught(trap, trap.def.failing)
             enter(trap, State.Failing)
+            // UNVERIFIED: each free tile beside the net is as likely (guess)
+            random.pickOrNull(tilesBeside(trap.net))?.let { npc.teleport(collision, it) }
             worldRepo.soundArea(trap.net, SPRING_SYNTH)
         }
     }
@@ -335,7 +417,9 @@ constructor(
 
     private fun Player.collapse(trap: NetTrap) {
         clear(trap)
-        objRepo.add(NET_TRAP, trap.net, OBJ_DURATION, receiver = this, reveal = OBJ_DURATION)
+        // UNVERIFIED: a collapsed net trap lies where the net was, for its owner alone (Leagues captures only)
+        lay(trap.net)
+        // UNVERIFIED: the line (Leagues captures only)
         mes("The net trap that you set has collapsed.", ChatType.Spam)
     }
 
@@ -343,9 +427,15 @@ constructor(
         for (trap in traps.values.filter { it.owner == uid }) {
             clear(trap)
             if (trap.state != State.Setting) {
-                objRepo.add(NET_TRAP, trap.net, OBJ_DURATION, receiver = this, reveal = OBJ_DURATION)
+                lay(trap.net)
             }
         }
+    }
+
+    private fun Player.lay(net: CoordGrid) {
+        // UNVERIFIED: the ticks on the ground (Leagues captures only; the wiki has about a minute)
+        val ticks = HunterTrapScript.OBJ_DURATION
+        objRepo.add(NET_TRAP, net, ticks, receiver = this, reveal = ticks)
     }
 
     private fun enter(trap: NetTrap, state: State) {
@@ -386,7 +476,7 @@ constructor(
 
     private fun clear(trap: NetTrap) {
         traps.remove(trap.tree.coords)
-        trap.lured = null
+        release(trap)
         removeNet(trap)
         restoreTree(trap)
     }
@@ -405,7 +495,6 @@ constructor(
         Catching,
         Full,
         Failing,
-        Failed,
         Reset,
     }
 
@@ -414,12 +503,19 @@ constructor(
         var stateCycle: Int = 0
         var treeLoc: LocInfo? = null
         var netLoc: LocInfo? = null
-        var lured: NpcUid? = null
-        var luredCycle: Int = 0
+        var near: List<NpcUid> = emptyList()
+        var lured: Lure? = null
         var baited: Boolean = false
         var smoked: Boolean = false
 
+        val awayX: Int = net.x - tree.coords.x
+        val awayZ: Int = net.z - tree.coords.z
+
         fun covers(coords: CoordGrid): Boolean = coords == tree.coords || coords == net
+    }
+
+    internal class Lure(val npc: NpcUid, val rollDelay: Int) {
+        var jumped: Int = 0
     }
 
     internal class Tree(row: HunterNetTrapsRow) {
@@ -435,41 +531,58 @@ constructor(
         val catching: String = locs[4]
         val full: String = locs[5]
         val failing: String = locs[6]
-        val failed: String = locs[7]
-        val upReset: String = locs[8]
-        val netReset: String = locs[9]
+        val upReset: String = locs[7]
+        val netReset: String = locs[8]
         val loot: List<Pair<String, Int>> = row.loot.map { it.t0.internalName to it.t1 }
+        val table: RSWeightedTable<Player, DropRollItem> = NetTrapDropTables.salamander(name, loot)
         val low: Int = row.low
         val high: Int = row.high
         val bait: String? = row.bait?.internalName
         val smokable: Boolean = row.smokable
+        val youngText: String? = row.youngText
+        val releaseText: String = row.releaseText
         val article: String = if (name.first() in "aeiou") "an" else "a"
     }
 
     internal companion object {
         const val HUNTER = "stat.hunter"
         const val TIMER = "timer.hunter_net_traps"
-        val FULL_TIMER_TICKS: Int get() = RULES.fullTicks
+        private val RULES = HunterNetTrapRow.getRow("dbrow.hunter_net_trap")
+
+        // UNVERIFIED: the tick (Leagues captures only)
         const val STEP_OFF_TICKS = 1
         const val ROPE = "obj.rope"
         const val SMALL_NET = "obj.net"
         const val NET_TRAP = "obj.net_trap"
-        const val TECU = "npc.salamander_mountain"
         const val SET_SEQ = "seq.hunting_setting_sapling_trap"
         const val SETTING_LOC_SEQ = "seq.hunting_sapling_setting"
         const val CHECK_SEQ = "seq.human_hunting_dismantle_net"
         const val SET_SYNTH = "synth.hunting_set_twitchnet"
         const val CATCH_SYNTH = "synth.salamander_hit"
         const val SPRING_SYNTH = "synth.hunting_twitchnet"
-        private val RULES by lazy { HunterNetTrapRow.getRow("dbrow.hunter_net_trap") }
-        val NET_TRAP_LEVEL: Int get() = RULES.level
+
+        // UNVERIFIED: 56 is the net trap (the names in enum 4976)
+        const val LOOT_SOURCE = 56
+        val NET_TRAP_LEVEL: Int = RULES.level
+        const val FIRST_LURE_TICKS = 19
+
+        // UNVERIFIED: the range (Leagues captures only)
         const val LURE_RANGE = 2
+
+        // UNVERIFIED: the ticks (the rule of the bird snare)
+        const val STILL_TICKS = 3
+
+        // UNVERIFIED: the tick (Leagues captures only)
+        const val STILL_ROLL_DELAY = 1
         const val ROLL_DELAY = 3
         const val SETTLE_TICKS = 2
-        const val FAILED_TICKS = 3
         const val CHECK_TICKS = 2
+        const val FULL_SYNTH_DELAY = 25
+
+        // UNVERIFIED: the ticks (Leagues captures only)
         const val RELAY_TICKS = 4
-        const val RESPAWN_TICKS = 1
-        val OBJ_DURATION: Int get() = RULES.objDuration
+
+        // UNVERIFIED: 6 ticks for each salamander (recorded for the orange one alone)
+        const val RESPAWN_TICKS = 6
     }
 }
