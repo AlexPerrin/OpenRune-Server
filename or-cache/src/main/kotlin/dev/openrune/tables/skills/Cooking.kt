@@ -13,6 +13,8 @@ object Cooking {
     const val COL_GAUNTLET = 12
     const val COL_COOK_TICKS = 13
     const val COL_SUCCESS_ARTICLE = 14
+    const val COL_SPIT_MEAT = 15
+    const val COL_XP_EXTRA_TENTHS = 16
 
     const val COL_VAT_OFFSET = 7
     const val COL_BARREL_OFFSET = 8
@@ -162,6 +164,8 @@ object Cooking {
             column("supports_gauntlet", COL_GAUNTLET, VarType.BOOLEAN)
             column("cook_ticks", COL_COOK_TICKS, VarType.INT)
             column("success_article", COL_SUCCESS_ARTICLE, VarType.STRING)
+            column("spit_meat", COL_SPIT_MEAT, VarType.OBJ)
+            column("xp_extra_tenths", COL_XP_EXTRA_TENTHS, VarType.INT)
         },
     ) {
         row("dbrow.cooking_shrimp") {
@@ -760,6 +764,40 @@ object Cooking {
             column(COL_STOP_BURN_RANGE, 58)
             column(COL_LOW, 50)
             column(COL_HIGH, 256)
+        }
+        row("dbrow.cooking_roast_bird_meat") {
+            production {
+                input("obj.spit_skewered_bird_meat")
+                statReq("stat.cooking", 11)
+                statReq("stat.firemaking", 20)
+                xp(62)
+                output("obj.spit_roasted_bird_meat")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.spit_burned_bird_meat")
+            column(COL_STOP_BURN_FIRE, 99)
+            column(COL_STOP_BURN_RANGE, 99)
+            column(COL_LOW, 155)
+            column(COL_HIGH, 255)
+            columnRSCM(COL_SPIT_MEAT, "obj.spit_raw_bird_meat")
+            column(COL_XP_EXTRA_TENTHS, 5)
+        }
+        row("dbrow.cooking_roast_beast_meat") {
+            production {
+                input("obj.spit_skewered_beast_meat")
+                statReq("stat.cooking", 21)
+                statReq("stat.firemaking", 20)
+                xp(82)
+                output("obj.spit_roasted_beast_meat")
+                category("Meat")
+            }
+            columnRSCM(COL_BURNT, "obj.spit_burned_beast_meat")
+            column(COL_STOP_BURN_FIRE, 99)
+            column(COL_STOP_BURN_RANGE, 99)
+            column(COL_LOW, 180)
+            column(COL_HIGH, 255)
+            columnRSCM(COL_SPIT_MEAT, "obj.spit_raw_beast_meat")
+            column(COL_XP_EXTRA_TENTHS, 5)
         }
         row("dbrow.cooking_paddlefish") {
             production {
