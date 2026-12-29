@@ -31,12 +31,14 @@ object HunterNetTrapTable {
         val bait: String? = null,
         val smokable: Boolean = true,
         val youngText: String? = null,
+        // UNVERIFIED: the line (Leagues captures only)
         val releaseText: String = "You release the salamander and it darts away.",
     )
 
     private val TREES =
         listOf(
             Tree(
+                // UNVERIFIED: its sounds and its ticks (Leagues captures only; normal worlds have the same for three others)
                 "dbrow.hunter_net_trap_swamp",
                 "swamp lizard",
                 "npc.salamander_green",
@@ -57,6 +59,7 @@ object HunterNetTrapTable {
                 52,
                 360,
                 "obj.salamander_tar_green",
+                // UNVERIFIED: the line (Leagues captures only)
                 releaseText = "You release the lizard and it darts away.",
             ),
             Tree(
@@ -104,6 +107,7 @@ object HunterNetTrapTable {
                 "obj.salamander_tar_red",
             ),
             Tree(
+                // UNVERIFIED: its sounds and its ticks are those of the other salamanders (no capture has one caught)
                 "dbrow.hunter_net_trap_black",
                 "black salamander",
                 "npc.salamander_black",
@@ -146,6 +150,7 @@ object HunterNetTrapTable {
                 1,
                 212,
                 smokable = false,
+                // UNVERIFIED: the line, also for a mature one (Leagues captures only)
                 youngText = "The salamander that pops out of the net doesn't look to be fully grown.",
             ),
         )
