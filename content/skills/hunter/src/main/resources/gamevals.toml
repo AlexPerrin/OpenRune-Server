@@ -73,11 +73,6 @@ hunter_crab_trap_build = 63494
 hunter_outfit = 63459
 hunter_goat_lure_telegrab = 63458
 hunter_goat_lure_dark_lure = 63457
-hunter_pouch_fur_small = 63456
-hunter_pouch_fur_medium = 63373
-hunter_pouch_fur_large = 63372
-hunter_pouch_meat_small = 63371
-hunter_pouch_meat_large = 63370
 hunter_leon_bolts_kebbit = 63455
 hunter_leon_bolts_long = 63454
 hunter_bolt_fletching_sunlight = 63368
@@ -292,6 +287,8 @@ birdhouse_space_2 = 63307
 birdhouse_space_3 = 63306
 birdhouse_space_4 = 63305
 impling_points_prifddinas = 63396
+hunter_pouch_fur = 63456
+hunter_pouch_meat = 63395
 
 [gamevals.timer]
 hunter_traps = 436
