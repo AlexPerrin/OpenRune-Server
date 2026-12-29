@@ -14,11 +14,15 @@ import org.rsmod.api.registry.zone.ZoneUpdateMap
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.game.MapClock
+import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.loc.LocEntity
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.map.CoordGrid
+import org.rsmod.routefinder.collision.CollisionFlagMap
+import org.rsmod.routefinder.flag.CollisionFlag
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
@@ -27,6 +31,7 @@ class BoxSnareTrapTest {
     private val objRepo = ObjRepository(MapClock(100), ObjRegistry(ZoneUpdateMap()))
     private val locRepo = mockk<LocRepository>(relaxed = true)
     private val places = mockk<HunterTrapPlaces> { every { refusal(any()) } returns null }
+    private val collision = CollisionFlagMap()
     private val script =
         HunterTrapScript(
             locRepo,
@@ -34,7 +39,7 @@ class BoxSnareTrapTest {
             objRepo,
             mockk(relaxed = true),
             mockk(relaxed = true),
-            mockk(relaxed = true),
+            collision,
             mockk(relaxed = true),
             f.random,
             MapClock(100),
@@ -43,7 +48,7 @@ class BoxSnareTrapTest {
             HunterTrapLimits(),
             places,
             mockk(relaxed = true),
-            mockk(relaxed = true),
+            NpcList(),
             HunterLootTracker(),
         )
     private val traps: HashMap<CoordGrid, HunterTrapScript.Trap> by lazy { f.field(script, "traps") }
@@ -54,8 +59,8 @@ class BoxSnareTrapTest {
     private val chosen by lazy { kind.creatures.first { "chinchompa" in it.name } }
     private val tile = CoordGrid(3223, 3222, 0)
 
-    private fun place(state: HunterTrapScript.TrapState) =
-        HunterTrapScript.Trap(f.player.uid, kind, tile, LocInfo(0, tile, LocEntity(0)), state, chosen, 100).also {
+    private fun place(state: HunterTrapScript.TrapState, of: HunterTrapScript.TrapKind = kind) =
+        HunterTrapScript.Trap(f.player.uid, of, tile, LocInfo(0, tile, LocEntity(0)), state, chosen, 100).also {
             traps[tile] = it
         }
 
@@ -193,6 +198,33 @@ class BoxSnareTrapTest {
     }
 
     @Test
+    fun `a trap laid within 4 ticks of the last one stands at the 4th, any later one takes 3`() {
+        layer()
+        f.player.inv[0] = InvObj(snare.item, 5)
+        f.player.inv[1] = null
+        val started = listOf(100, 105, 110, 115, 120)
+        val stood =
+            started.mapIndexed { i, tick ->
+                f.player.currentMapClock = tick
+                f.player.processedMapClock = tick
+                f.player.coords = tile.translate(i, 0)
+                f.run(script, "lay", snare, null)
+                traps.clear()
+                f.player.currentMapClock
+            }
+        assertEquals(listOf(103, 107, 111, 115, 123), stood)
+        assertEquals(0L, f.total(snare.item))
+    }
+
+    @Test
+    fun `the step off a trap is east where a loc blocks the west`() {
+        for (x in -1..1) collision.allocateIfAbsent(tile.x + x, tile.z, 0)
+        collision.add(tile.x - 1, tile.z, 0, CollisionFlag.LOC)
+        val stepOff = script.javaClass.declaredMethods.single { it.name.startsWith("stepOffTile") }.apply { isAccessible = true }
+        assertEquals(tile.translate(1, 0), stepOff.invoke(script, tile.packed))
+    }
+
+    @Test
     fun `a laid trap taken from the ground is not set`() {
         layer()
         f.call(script, "lay", snare, null)
@@ -202,6 +234,59 @@ class BoxSnareTrapTest {
         assertEquals(1L, f.total(snare.item))
         assertEquals(0L, groundTotal())
         assertEquals(0, traps.size)
+    }
+
+    @Test
+    fun `a full trap reset is checked once and laid once, 3 ticks after the check`() {
+        layer()
+        f.player.inv[0] = null
+        f.player.inv[1] = null
+        f.player.coords = tile
+        place(HunterTrapScript.TrapState.Full)
+        f.run(script, "reset", tile)
+        assertEquals(108, f.player.currentMapClock)
+        assertEquals(0L, f.total(kind.item))
+        assertEquals(chosen.loot.sumOf { it.min.toLong() }, lootTotal())
+        assertEquals(HunterTrapScript.TrapState.Set, traps.getValue(tile).state)
+        assertEquals(0, objRepo.findAll(tile).filter { it.type == kind.itemType.id }.sumOf { it.count })
+    }
+
+    @Test
+    fun `a broken snare reset is dismantled from beside it, and laid from its tile 4 ticks later`() {
+        f.player.coords = tile.translate(-1, 0)
+        place(HunterTrapScript.TrapState.Broken, snare)
+        f.call(script, "reset", tile)
+        repeat(5) {
+            f.player.currentMapClock++
+            f.player.processedMapClock = f.player.currentMapClock
+            f.coroutine.advance()
+            assertEquals(if (it == 0) 0L else 1L, f.total(snare.item))
+        }
+        assertEquals(0, traps.size)
+        f.player.coords = tile
+        f.finish()
+        assertEquals(109, f.player.currentMapClock)
+        assertEquals(0L, f.total(snare.item))
+        assertEquals(HunterTrapScript.TrapState.Set, traps.getValue(tile).state)
+        assertEquals(0, objRepo.findAll(tile).filter { it.type == snare.itemType.id }.sumOf { it.count })
+    }
+
+    @Test
+    fun `a missed creature is free at once by a box trap, and as the snare breaks for a bird`() {
+        fun freeAfter(name: String, trap: HunterTrapScript.Trap): Boolean {
+            script.javaClass
+                .getDeclaredMethod(name, Player::class.java, HunterTrapScript.Trap::class.java)
+                .apply { isAccessible = true }
+                .invoke(script, f.player, trap)
+            return trap.approach == null
+        }
+        val free =
+            listOf(kind, snare).map { of ->
+                val trap = place(HunterTrapScript.TrapState.Set, of)
+                trap.approach = HunterTrapScript.Approach(NpcUid(1, 1), of.creatures.first(), 100)
+                freeAfter("failTrap", trap) to freeAfter("breakTrap", trap)
+            }
+        assertEquals(listOf(true to true, false to true), free)
     }
 
     @Test
