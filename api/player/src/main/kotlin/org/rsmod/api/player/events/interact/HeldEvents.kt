@@ -23,6 +23,13 @@ public class HeldBanksideEvents {
         public val type: ItemServerType,
         override val id: Long = type.id.toLong(),
     ) : KeyedEvent, PlayerEvent
+
+    public class EmptyContainer(
+        override val player: Player,
+        public val type: ItemServerType,
+        public val deposit: (obj: String, count: Int) -> Int,
+        override val id: Long = type.id.toLong(),
+    ) : KeyedEvent, PlayerEvent
 }
 
 public class HeldDropEvents {

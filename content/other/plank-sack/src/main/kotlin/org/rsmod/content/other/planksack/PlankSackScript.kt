@@ -1,6 +1,10 @@
 package org.rsmod.content.other.planksack
 
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
+import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
@@ -13,6 +17,12 @@ class PlankSackScript : PluginScript() {
         onOpHeld1(PlankSack.SACK) { fill(PlankSack.planks) }
         onOpHeld3(PlankSack.SACK) { check() }
         onOpHeld4(PlankSack.SACK) { empty() }
+        onEvent<HeldBanksideEvents.EmptyContainer>(PlankSack.SACK.asRSCM(RSCMType.OBJ)) {
+            for (plank in PlankSack.planks) {
+                val stored = PlankSack.stored(player, plank)
+                PlankSack.remove(player, plank, deposit(plank.obj, stored))
+            }
+        }
         for (plank in PlankSack.planks) {
             onOpHeldU(plank.obj, PlankSack.SACK) { fill(listOf(plank)) }
         }

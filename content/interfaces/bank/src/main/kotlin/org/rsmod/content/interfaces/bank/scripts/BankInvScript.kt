@@ -63,6 +63,8 @@ import org.rsmod.game.type.getOrNull
 import org.rsmod.game.type.placeholder
 import org.rsmod.game.type.uncert
 import org.rsmod.game.type.untransform
+import org.rsmod.objtx.Transaction
+import org.rsmod.objtx.TransactionInventory
 import org.rsmod.objtx.TransactionResult
 import org.rsmod.objtx.isOk
 import org.rsmod.plugin.scripts.PluginScript
@@ -95,6 +97,7 @@ constructor(
         onIfModalButton("component.bankside:wornops") { wornInvOp(it.comsub, it.op) }
         onIfModalButton("component.bankmain:depositinv") { depositInv() }
         onIfModalButton("component.bankmain:depositworn") { depositWorn() }
+        onIfModalButton("component.bankmain:depositcontainers") { emptyContainers() }
         onIfModalButton("component.bankmain:tabs") { selectTab(it.comsub, it.op) }
         onIfModalButton("component.bankmain:incinerator_confirm") { incinerate(it.comsub, it.obj) }
         onIfModalDrag("component.bankmain:tabs") { dragTab(it) }
@@ -246,9 +249,56 @@ constructor(
         val fromSlot =
             resolveUnlockedSlot(slot, obj, objType, inventory, lockedSlots) ?: return false
 
+        val result =
+            intoSelectedTab(uncert(objType), inventory, bank) { bankInv, intoSlot ->
+                val fromInv = select(inventory)
+                // `transfer` also takes matching objs from other slots, so locked ones are hidden.
+                val lockedObjs = lockedSlots.associateWith { fromInv.image[it] }
+                lockedSlots.forEach { fromInv.image[it] = null }
+                transfer {
+                    this.from = fromInv
+                    this.into = bankInv
+                    this.fromSlot = fromSlot
+                    this.intoSlot = intoSlot
+                    this.intoCapacity = bankCapacity
+                    this.count = count
+                    this.uncert = true
+                    this.strict = false
+                }
+                lockedObjs.forEach { (lockedSlot, locked) -> fromInv.image[lockedSlot] = locked }
+            }
+
+        // TODO(content): This message may be incorrect.
+        if (result == TransactionResult.NotEnoughSpace && bank.occupiedSpace() >= bankCapacity) {
+            mes("You don't have enough space in your bank account.")
+            return false
+        }
+
+        if (result == TransactionResult.NotEnoughSpace) {
+            mes("You already have a full stack of that item in the bank.")
+            return false
+        }
+
+        if (!result.isOk()) {
+            return false
+        }
+
+        if (!result.fullSuccess) {
+            mes("You already have a full stack of that item in the bank.")
+        }
+
+        setBanksideExtraOps()
+        return true
+    }
+
+    private fun ProtectedAccess.intoSelectedTab(
+        bankType: ItemServerType,
+        from: Inventory,
+        into: Inventory?,
+        deposit: Transaction<InvObj>.(TransactionInventory<InvObj>, Int) -> Unit,
+    ): TransactionResult {
         val tab = selectedTab
 
-        val bankType = uncert(objType)
         val placeholder = placeholder(bankType)
         val containedObjSlot = bank.indexOfFirst { it?.id == bankType.id || it?.id == placeholder.id }
         val prioritySlot =
@@ -271,8 +321,7 @@ constructor(
 
         val tabSlots = tab.slotRange(this)
         val insertQuery =
-            player.invTransaction(inventory, bank) {
-                val fromInv = select(inventory)
+            player.invTransaction(from, into) {
                 val bankInv = select(bank)
                 if (prioritySlot == null && !tab.isMainTab) {
                     rightShift {
@@ -281,49 +330,15 @@ constructor(
                         this.shiftCount = 1
                     }
                 }
-                // `transfer` also takes matching objs from other slots, so locked ones are hidden.
-                val lockedObjs = lockedSlots.associateWith { fromInv.image[it] }
-                lockedSlots.forEach { fromInv.image[it] = null }
-                transfer {
-                    this.from = fromInv
-                    this.into = bankInv
-                    this.fromSlot = fromSlot
-                    this.intoSlot = prioritySlot ?: tabSlots.first
-                    this.intoCapacity = bankCapacity
-                    this.count = count
-                    this.uncert = true
-                    this.strict = false
-                }
-                lockedObjs.forEach { (lockedSlot, locked) -> fromInv.image[lockedSlot] = locked }
+                deposit(bankInv, prioritySlot ?: tabSlots.first)
             }
         val result = insertQuery.results.last()
 
-        // TODO(content): This message may be incorrect.
-        if (result == TransactionResult.NotEnoughSpace && bank.occupiedSpace() >= bankCapacity) {
-            mes("You don't have enough space in your bank account.")
-            return false
-        }
-
-        if (result == TransactionResult.NotEnoughSpace) {
-            mes("You already have a full stack of that item in the bank.")
-            return false
-        }
-
-        if (!result.isOk()) {
-            return false
-        }
-
         val expectedSlot = tabSlots.last + 1
-        if (prioritySlot == null && bank[expectedSlot]?.id == bankType.id) {
+        if (result.isOk() && prioritySlot == null && bank[expectedSlot]?.id == bankType.id) {
             tab.increaseSize(this)
         }
-
-        if (!result.fullSuccess) {
-            mes("You already have a full stack of that item in the bank.")
-        }
-
-        setBanksideExtraOps()
-        return true
+        return result
     }
 
     private fun ProtectedAccess.resolveUnlockedSlot(
@@ -394,6 +409,49 @@ constructor(
             }
             WornUnequipOp.notifyWornUnequip(player, wearpos, getInvObj(oldObj), eventBus)
         }
+    }
+
+    public fun ProtectedAccess.emptyContainers(): Boolean {
+        var stored = 0
+        var deposited = 0
+        val deposit = { obj: String, count: Int ->
+            val completed = depositContents(obj, count)
+            stored += count
+            deposited += completed
+            completed
+        }
+        for (container in inv + worn) {
+            if (container != null) {
+                val type = getInvObj(container)
+                publish(HeldBanksideEvents.EmptyContainer(player, type, deposit))
+            }
+        }
+        // UNVERIFIED: both lines (guess: those of the bank's other deposits).
+        if (stored == 0) {
+            mes("You have nothing to deposit.")
+        } else if (deposited < stored) {
+            mes("You don't have enough space in your bank account.")
+        }
+        setBanksideExtraOps()
+        return deposited > 0
+    }
+
+    private fun ProtectedAccess.depositContents(obj: String, count: Int): Int {
+        if (count <= 0) {
+            return 0
+        }
+        val type = checkNotNull(ServerCacheManager.getItem(obj)) { "Unknown contents: $obj" }
+        val result =
+            intoSelectedTab(type, bank, null) { bankInv, intoSlot ->
+                insert {
+                    this.into = bankInv
+                    this.obj = type.id
+                    this.count = count
+                    this.slot = intoSlot
+                    this.capacity = bankCapacity
+                }
+            }
+        return if (result.isOk()) result.completed else 0
     }
 
     private fun ProtectedAccess.depositInventory(

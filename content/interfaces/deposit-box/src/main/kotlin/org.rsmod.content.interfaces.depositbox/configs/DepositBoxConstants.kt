@@ -11,9 +11,10 @@ object DepositBoxConstants {
     // The deposit box's own inventory grid (clicked to deposit).
     const val COMP_ITEMS = "component.bank_depositbox:inventory"
 
-    // "Deposit inventory" and "Deposit worn items" buttons.
+    // "Deposit inventory", "Deposit worn items" and "Empty containers" buttons.
     const val COMP_DEPOSIT_INV = "component.bank_depositbox:deposit_inv"
     const val COMP_DEPOSIT_WORN = "component.bank_depositbox:deposit_worn"
+    const val COMP_EMPTY_CONTAINERS = "component.bank_depositbox:deposit_lootingbag"
 
     // "Hide deposit worn items" checkbox in the top-left menu dropdown.
     const val COMP_DEPOSITWORN_TOGGLE = "component.bank_depositbox:depositworn_toggle"
