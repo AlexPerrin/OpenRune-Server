@@ -63,6 +63,7 @@ lint() {
   for kind in api shared; do   # upstream's check-revision
     grep -qE "^rsprot-$kind = .*\"net.rsprot:osrs-$major-$kind\"" gradle/libs.versions.toml || fail "lint/revision rsprot-$kind is not osrs-$major-$kind -> match gradle/libs.versions.toml to game.example.yml's revision"
   done
+  python3 -B api/checks/lint_test.py 2> "$out/lint_test.log" || fail "lint/self api/checks/lint.py: $(grep -m1 -E '^(FAIL|ERROR|[A-Za-z]*Error)' "$out/lint_test.log") -> $out/lint_test.log"
   # No new comment, and upstream's module-deps: on the change's own lines, not what a touched file or an upstream merge brings.
   local found; found=$(python3 api/checks/lint.py "$base") || cannot "api/checks/lint.py"
   [ -z "$found" ] || { echo "$found"; failed=1; }

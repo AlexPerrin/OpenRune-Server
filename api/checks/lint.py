@@ -16,7 +16,16 @@ def added(ref):
     return lines
 
 
-def comments(src):
+KEPT = re.compile(r"(?://|#) UNVERIFIED: .*\w|// deps:keep ")  # the comments taken: upstream's marker of a guess, on its one line, and its deps tool's
+TOML = re.compile(r'''"""(?:\\.|[^\\])*?"""+|\'{3}.*?\'{3,}|"(?:\\.|[^"\\\n])*"|'[^'\n]*'|(#[^\n]*)''', re.S)
+
+
+def toml(src):
+    """The line of each TOML comment. Strings are skipped."""
+    return [src.count("\n", 0, m.start()) + 1 for m in TOML.finditer(src) if m[1] and not KEPT.match(m[1])]
+
+
+def kotlin(src):
     """The line of each Kotlin comment. Strings are skipped; a template's code is read, to its closing brace."""
     out, stack, i, n = [], [], 0, len(src)  # stack: '"' or '\"\"\"' for a string, or the depth of braces in a template
     while i < n:
@@ -34,7 +43,7 @@ def comments(src):
             else:
                 i += 1
         elif src.startswith("//", i) or src.startswith("#!", i) and i == 0:
-            if src[i] == "/" and not src.startswith("// deps:keep ", i):
+            if src[i] == "/" and not KEPT.match(src, i):
                 out.append(src.count("\n", 0, i) + 1)
             i = src.find("\n", i) % (n + 1)
         elif src.startswith("/*", i):
@@ -75,12 +84,13 @@ def main(base):
     ours = {p: lines & theirs.get(p, set()) for p, lines in new.items()}
     bad = []
     for path in sorted(ours):
-        if ours[path] and path.endswith((".kt", ".kts")) and not path.startswith("api/checks/"):  # ours, never upstream's
+        read = kotlin if path.endswith((".kt", ".kts")) else toml if path.endswith(".toml") else None
+        if ours[path] and read and not path.startswith("api/checks/"):  # ours, never upstream's
             last = None
-            for line in comments(git("show", f"HEAD:{path}")):
+            for line in read(git("show", f"HEAD:{path}")):
                 if line in ours[path]:
                     if last != line - 1:  # a comment of many lines is one finding
-                        bad.append(f"lint/comment {path}:{line} adds a comment -> say it in the code's names or the PR text")
+                        bad.append(f"lint/comment {path}:{line} adds a comment -> say it in the code's names or the PR text; a guess is one line, UNVERIFIED: <what> (<basis>)")
                     last = line
     deps = subprocess.run([sys.executable, "tools/scripts/check_module_deps.py", "--base", base], capture_output=True, text=True).stdout
     for path, line, text in re.findall(r"^::error file=([^,]+),line=(\d+)::(.*)$", deps, re.M):
