@@ -4,7 +4,6 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.VarBitType
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
-import dev.openrune.types.enums.enum
 import dtx.core.ArgMap
 import dtx.rs.RSWeightedTable
 import jakarta.inject.Inject
@@ -36,6 +35,7 @@ import org.rsmod.api.table.hunter.HunterCrabTrapBuildRow
 import org.rsmod.api.table.hunter.HunterCrabTrapsRow
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.distance
+import org.rsmod.content.skills.hunter.HunterTrapScript.Companion.maxTraps
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.NpcList
@@ -287,7 +287,7 @@ constructor(
         val lootSource: Int = row.lootSource
         val quest: String = row.quest
         val questVar: String = row.questVar
-        val questName: String = row.questName
+        val questName: String? = row.questRow?.displayname
     }
 
     internal companion object {
@@ -331,9 +331,5 @@ constructor(
         const val CRAB_WALK_TICKS = 3
         const val TRIGGER_TICKS = 3
         const val CRAB_START = 3
-
-        private val TRAP_LIMITS = enum<Int, Int>("hunter_crab_trap_limits")
-
-        fun maxTraps(level: Int): Int = HunterTrapScript.byLevel(TRAP_LIMITS, level)
     }
 }

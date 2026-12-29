@@ -24,6 +24,8 @@ dependencies {
     implementation(projects.content.other.treasureTrails)
     implementation(projects.content.quest)
     implementation(projects.content.skills.crafting)
+    implementation(projects.content.skills.magic.spellAttacks)
+    implementation(projects.content.skills.magic.telekineticGrab)
     implementation(projects.api.utils.utilsSkills)
     implementation(projects.content.skills.utils)
 }

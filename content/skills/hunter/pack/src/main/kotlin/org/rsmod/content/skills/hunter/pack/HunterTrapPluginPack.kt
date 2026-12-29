@@ -19,7 +19,6 @@ class HunterTrapPluginPack : PluginPack() {
             HunterPouchTable.pouches(),
             HunterLeonBoltTable.leonBolts(),
             HunterLeonBoltTable.boltFletching(),
-            HunterGoatLureTable.goatLures(),
             HunterActivityTables.monkeyTrap(),
             HunterActivityTables.crystalImpling(),
             HunterActivityTables.stymphike(),
