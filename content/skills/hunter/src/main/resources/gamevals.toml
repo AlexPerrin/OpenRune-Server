@@ -48,6 +48,7 @@ hunter_bolt_fletching = 65467
 birdhouse_spaces = 65431
 hunter_wheat_push = 65442
 hunter_wheat_shifts = 65434
+hunter_aerial_shore = 40024
 
 [gamevals.dbrow]
 hunter_goat_pit = 63375
@@ -293,6 +294,9 @@ hunter_wheat_push_normal = 63392
 hunter_wheat_push_hard = 63393
 hunter_wheat_shifts_rings = 63390
 hunter_wheat_shifts_passages = 63391
+hunter_aerial_shore_west = 30802
+hunter_aerial_shore_east = 37034
+hunter_aerial_shore_south = 44432
 
 [gamevals.timer]
 hunter_traps = 436
