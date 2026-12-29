@@ -13,7 +13,7 @@ import org.rsmod.game.inv.InvObj
 @ResourceLock("ServerCacheManager")
 class SunlightCrossbowTest {
     private val script = SunlightCrossbowScript()
-    private val moonlight by lazy { HunterBoltFletchingRow.all().first { it.material.internalName == SPIKE } }
+    private val moonlight = HunterBoltFletchingRow.all().first { it.material.internalName == SPIKE }
 
     @Test
     fun `chiselling more spikes than held makes bolts once per spike`() {

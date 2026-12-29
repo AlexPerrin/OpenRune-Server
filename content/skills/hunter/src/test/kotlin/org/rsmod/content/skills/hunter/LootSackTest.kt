@@ -20,7 +20,7 @@ import org.rsmod.map.zone.ZoneKey
 class LootSackTest {
     private val registry = ObjRegistry(ZoneUpdateMap())
     private val script = HunterLootSackScript(ObjRepository(MapClock(100), registry), mockk(relaxed = true))
-    private val sack by lazy { HunterLootSacksRow.all().first() }
+    private val sack = HunterLootSacksRow.all().first()
 
     private fun opened(): Map<Int, Long> {
         val f = HunterFixture()

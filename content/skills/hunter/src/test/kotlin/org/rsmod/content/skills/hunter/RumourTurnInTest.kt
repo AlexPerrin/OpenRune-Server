@@ -21,8 +21,8 @@ class RumourTurnInTest {
     private val registry = ObjRegistry(ZoneUpdateMap())
     private val f = HunterFixture()
     private val rumours = HunterRumours(ObjRepository(MapClock(100), registry), f.random)
-    private val hunter by lazy { rumours.hunters.first() }
-    private val rumour by lazy { rumours.rumours.first { it.hunters and (1 shl hunter.index) != 0 } }
+    private val hunter = rumours.hunters.first()
+    private val rumour = rumours.rumours.first { it.hunters and (1 shl hunter.index) != 0 }
 
     private fun assign() = VarPlayerIntMapSetter.set(f.player, hunter.rumourVarp, rumour.index)
 
