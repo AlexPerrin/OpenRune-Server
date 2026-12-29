@@ -407,11 +407,6 @@ constructor(
         return bait
     }
 
-    /**
-     * Spirit flakes and Rada's blessing each give a chance at a second helping of the catch. The
-     * chances stack, the extra fish grants no experience and consumes no extra bait, and it needs
-     * space to land in.
-     */
     private fun ProtectedAccess.rollExtraFish(item: String, count: Int, hasFlakes: Boolean) {
         val blessing = radasBlessingChance()
         val chance = (if (hasFlakes) SPIRIT_FLAKES_CHANCE else 0) + blessing
