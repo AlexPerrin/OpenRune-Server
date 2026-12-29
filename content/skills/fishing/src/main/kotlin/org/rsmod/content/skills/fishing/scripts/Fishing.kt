@@ -140,8 +140,10 @@ constructor(
 
         val attempt = prepare(spot, method, verbose = true) ?: return
 
-        val resumeTick = if (player.hasMovedPreviousCycle) 1 else 0
-        arriveDelay()
+        val arriving = player.cyclesWithoutMovement <= 1
+        if (arriving) {
+            delay()
+        }
         startAnim(attempt)
         if (attempt.active.tool == SMALL_NET) {
             spam("You cast out your net...")
@@ -150,6 +152,7 @@ constructor(
         }
 
         clearWeakQueue(CATCH_QUEUE)
+        val resumeTick = if (arriving) 1 else 0
         val task = FishTask(npc, npc.uid, spot, method)
         if (attempt.bareHanded) {
             weakQueue(CATCH_QUEUE, 1 + resumeTick, task.copy(readyTicks = bareHandReadyTicks()))
