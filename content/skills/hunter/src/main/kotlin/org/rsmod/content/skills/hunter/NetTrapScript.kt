@@ -4,6 +4,7 @@ import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import kotlin.math.abs
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.delete
@@ -18,6 +19,7 @@ import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onOpHeld5
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpLoc1
@@ -53,6 +55,7 @@ constructor(
     private val npcRepo: NpcRepository,
     private val objRepo: ObjRepository,
     private val worldRepo: WorldRepository,
+    private val rayCast: RayCastValidator,
     private val collision: CollisionFlagMap,
     private val areas: AreaChecker,
     private val random: GameRandom,
@@ -113,7 +116,7 @@ constructor(
 
     private fun ProtectedAccess.release(obj: String, slot: Int) {
         if (invDel(inv, obj, slot = slot).failure) return
-        mes("You release the salamander and it darts away.", ChatType.Spam)
+        mes(trees.first { tree -> tree.loot.any { it.first == obj } }.releaseText, ChatType.Spam)
     }
 
     private fun ProtectedAccess.trapAt(loc: BoundLocInfo): NetTrap? {
@@ -155,8 +158,9 @@ constructor(
             return
         }
         trap.treeLoc = replaceTree(trap, tree.set)
-        HunterTrapScript.overlayTimer(player, trap.treeLoc!!, HunterTrapScript.SET_COLOUR)
-        trap.netLoc = locRepo.add(net, tree.netSet, Int.MAX_VALUE, original.angle, original.shape)
+        val netLoc = locRepo.add(net, tree.netSet, Int.MAX_VALUE, original.angle, original.shape)
+        trap.netLoc = netLoc
+        HunterTrapScript.overlayTimer(player, netLoc, HunterTrapScript.SET_COLOUR)
         enter(trap, State.Set)
         player.softTimer(TIMER, 1)
     }
@@ -267,9 +271,12 @@ constructor(
                     }
                     val lured = trap.lured
                     when {
-                        lured != null -> if (now - trap.luredCycle >= ROLL_DELAY) resolve(trap)
+                        lured != null -> approach(trap, lured)
                         age > HunterTrapScript.COLLAPSE_TICKS -> collapse(trap)
-                        age > 0 && age % HunterTrapScript.ATTEMPT_TICKS == 0 -> lure(trap)
+                        age >= FIRST_LURE_TICKS -> {
+                            if ((age - FIRST_LURE_TICKS) % HunterTrapScript.ATTEMPT_TICKS == 0) trap.near = around(trap)
+                            lure(trap)
+                        }
                     }
                 }
                 State.Catching -> if (age >= SETTLE_TICKS) {
@@ -284,24 +291,54 @@ constructor(
         }
     }
 
-    private fun lure(trap: NetTrap) {
-        val busy = traps.values.mapNotNull { it.lured }.toSet()
+    private fun around(trap: NetTrap): List<NpcUid> {
         val npcId = trap.def.npc.asRSCM(RSCMType.NPC)
-        val npc =
-            npcRepo
-                .findAll(ZoneKey.from(trap.net), zoneRadius = 1)
-                .filter { it.id == npcId && it.isSlotAssigned && it.isVisible && it.uid !in busy }
-                .filter { it.coords.level == trap.net.level && distance(it.coords, trap.net) <= LURE_RANGE }
-                .minByOrNull { distance(it.coords, trap.net) } ?: return
+        return npcRepo
+            .findAll(ZoneKey.from(trap.net), zoneRadius = 1)
+            .filter { it.id == npcId && it.isSlotAssigned && it.isVisible }
+            .filter { it.coords.level == trap.net.level && distance(it.coords, trap.net) <= LURE_RANGE }
+            .map { it.uid }
+            .toList()
+    }
+
+    private fun lure(trap: NetTrap) {
+        val busy = traps.values.mapNotNull { it.lured?.npc }.toSet()
+        val ready =
+            trap.near
+                .filter { it !in busy }
+                .mapNotNull { it.resolve(npcList) }
+                .filter { it.isSlotAssigned && it.isVisible && canJump(trap, it.coords) }
+        // UNVERIFIED: any of several may jump (recorded six times, not always the nearest)
+        val npc = random.pickOrNull(ready) ?: return
         npc.noneMode()
+        val still = npc.lastMovement <= clock.cycle - STILL_TICKS && npc.coords == trap.net.translate(trap.awayX, trap.awayZ)
+        trap.lured = Lure(npc.uid, if (still) STILL_ROLL_DELAY else ROLL_DELAY)
+    }
+
+    private fun canJump(trap: NetTrap, from: CoordGrid): Boolean {
+        if (from == trap.net || from.level != trap.net.level || distance(from, trap.net) > LURE_RANGE) return false
+        val corner = abs(from.x - trap.net.x) == LURE_RANGE && abs(from.z - trap.net.z) == LURE_RANGE
+        return !corner && rayCast.hasLineOfWalk(from, trap.net) && rayCast.hasLineOfWalk(trap.net, from)
+    }
+
+    private fun Player.approach(trap: NetTrap, lure: Lure) {
+        val now = clock.cycle
+        if (lure.jumped != 0) {
+            if (now - lure.jumped >= lure.rollDelay) resolve(trap)
+            return
+        }
+        val npc = lure.npc.resolve(npcList)
+        if (npc == null || !npc.isSlotAssigned || !npc.isVisible) {
+            release(trap)
+            return
+        }
         npc.teleport(collision, trap.net)
         npc.faceSquare(trap.tree.coords)
-        trap.lured = npc.uid
-        trap.luredCycle = clock.cycle
+        lure.jumped = now
     }
 
     private fun release(trap: NetTrap): Npc? {
-        val npc = trap.lured?.resolve(npcList)
+        val npc = trap.lured?.npc?.resolve(npcList)
         trap.lured = null
         if (npc == null || !npc.isSlotAssigned) return null
         npc.defaultMode()
@@ -418,12 +455,19 @@ constructor(
         var stateCycle: Int = 0
         var treeLoc: LocInfo? = null
         var netLoc: LocInfo? = null
-        var lured: NpcUid? = null
-        var luredCycle: Int = 0
+        var near: List<NpcUid> = emptyList()
+        var lured: Lure? = null
         var baited: Boolean = false
         var smoked: Boolean = false
 
+        val awayX: Int = net.x - tree.coords.x
+        val awayZ: Int = net.z - tree.coords.z
+
         fun covers(coords: CoordGrid): Boolean = coords == tree.coords || coords == net
+    }
+
+    internal class Lure(val npc: NpcUid, val rollDelay: Int) {
+        var jumped: Int = 0
     }
 
     internal class Tree(row: HunterNetTrapsRow) {
@@ -447,6 +491,7 @@ constructor(
         val bait: String? = row.bait?.internalName
         val smokable: Boolean = row.smokable
         val youngText: String? = row.youngText
+        val releaseText: String = row.releaseText
         val article: String = if (name.first() in "aeiou") "an" else "a"
     }
 
@@ -467,7 +512,10 @@ constructor(
         const val SPRING_SYNTH = "synth.hunting_twitchnet"
         const val LOOT_SOURCE = 56
         val NET_TRAP_LEVEL: Int = RULES.level
+        const val FIRST_LURE_TICKS = 19
         const val LURE_RANGE = 2
+        const val STILL_TICKS = 3
+        const val STILL_ROLL_DELAY = 1
         const val ROLL_DELAY = 3
         const val SETTLE_TICKS = 2
         const val CHECK_TICKS = 2
