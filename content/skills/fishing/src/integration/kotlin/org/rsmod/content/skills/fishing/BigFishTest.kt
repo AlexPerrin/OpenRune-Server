@@ -1,10 +1,16 @@
 package org.rsmod.content.skills.fishing
 
 import dev.openrune.ServerCacheManager
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
+import org.rsmod.api.invtx.invAdd
+import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
+import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.interfaces.collectionlog.collectionTransmit
@@ -13,6 +19,8 @@ import org.rsmod.content.skills.fishing.scripts.Fishing
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.stat.PlayerStatMap
 import org.rsmod.map.CoordGrid
+import org.rsmod.plugin.scripts.PluginScript
+import org.rsmod.plugin.scripts.ScriptContext
 
 @Execution(ExecutionMode.SAME_THREAD)
 class BigFishTest {
@@ -48,6 +56,34 @@ class BigFishTest {
     @Test
     fun GameTestState.`a big fish that fills the inventory gives no second one`() =
         catchWithFlakes(freeSlots = 1, expected = 1)
+
+    @Test
+    fun GameTestState.`a big fish whose slot is taken during the catch falls to the ground`() =
+        runInjectedGameTest(ObjRepository::class, null, Fishing::class, FishBarrelScript::class, SlotTakenScript::class) { objRepo ->
+            prepare("obj.harpoon")
+            for (slot in 1 until 27) player.inv[slot] = InvObj("obj.bucket_empty", 1)
+
+            catchToGround(objRepo)
+
+            assertEquals(1, player.inv.count(SLOT_TAKER))
+            assertEquals(26, player.inv.count("obj.bucket_empty"))
+        }
+
+    private fun GameTestScope.catchToGround(objRepo: ObjRepository) {
+        val before = player.statMap.getFineXP("stat.fishing")
+        val bigShark = BIG_SHARK.asRSCM(RSCMType.OBJ)
+
+        rolls(0, 0)
+        fish(SHARK_SPOT, op = 3)
+
+        assertEquals(1, objRepo.findAll(player.coords).filter { it.type == bigShark }.sumOf { it.count })
+        assertEquals(0, player.inv.count(BIG_SHARK))
+        assertEquals(0, player.inv.count(RAW_SHARK))
+        assertEquals(0, player.attr.getOrPut(BARREL_ATTR) { mutableMapOf() }.values.sum())
+        assertEquals(1, player.collectionTransmit.count(BIG_SHARK))
+        assertEquals(PlayerStatMap.toFineXP(110.0).toInt(), player.statMap.getFineXP("stat.fishing") - before)
+        assertMessageSent("You catch an enormous shark!")
+    }
 
     private fun GameTestState.catchWithFlakes(freeSlots: Int, expected: Int) =
         runGameTest(Fishing::class, FishBarrelScript::class) {
@@ -108,7 +144,14 @@ class BigFishTest {
         advanceUntil({ player.statMap.getFineXP("stat.fishing") > before }, timeoutTicks = 12)
     }
 
+    private class SlotTakenScript : PluginScript() {
+        override fun ScriptContext.startup() {
+            onEvent<SkillingProductPrepareEvent> { product.player.invAdd(product.player.inv, SLOT_TAKER) }
+        }
+    }
+
     private companion object {
+        const val SLOT_TAKER = "obj.bucket_water"
         const val INFERNAL_HARPOON = "obj.infernal_harpoon"
         const val RAW_SHARK = "obj.raw_shark"
         const val BIG_SHARK = "obj.poh_trophydrop_shark"

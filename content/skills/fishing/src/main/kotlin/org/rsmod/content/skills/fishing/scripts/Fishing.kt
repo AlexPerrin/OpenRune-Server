@@ -11,6 +11,7 @@ import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.skilling.SkillingAwardResult
 import org.rsmod.api.player.skilling.awardSkillingProduct
+import org.rsmod.api.player.skilling.recordSkillingProduct
 import org.rsmod.api.player.stat.agilityLvl
 import org.rsmod.api.player.stat.fishingLvl
 import org.rsmod.api.player.stat.resolveSkillRoll
@@ -21,6 +22,7 @@ import org.rsmod.api.player.stat.skillTool
 import org.rsmod.api.player.stat.statRate
 import org.rsmod.api.player.stat.strengthLvl
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpContentNpc1
 import org.rsmod.api.script.onOpContentNpc3
 import org.rsmod.api.script.onOpHeldU
@@ -48,6 +50,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
+    private val objRepo: ObjRepository,
 ) : PluginScript() {
 
     private val vowels = setOf('a', 'e', 'i', 'o', 'u')
@@ -300,7 +303,7 @@ constructor(
                 source = SkillingProductSource.Fishing(type),
             )
         val item = product.item
-        if (awardCatch(product, infernalHarpoon) != SkillingAwardResult.Success) {
+        if (awardCatch(product, infernalHarpoon, bigFish != null) != SkillingAwardResult.Success) {
             return
         }
 
@@ -464,10 +467,16 @@ constructor(
     private fun ProtectedAccess.awardCatch(
         product: SkillingProduct,
         infernalHarpoon: Boolean,
+        isBigFish: Boolean,
     ): SkillingAwardResult {
         val cookingXp = if (infernalHarpoon) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
-            return awardSkillingProduct(product)
+            val result = awardSkillingProduct(product)
+            if (result != SkillingAwardResult.InventoryFull || !isBigFish) {
+                return result
+            }
+            dropBigFish(product)
+            return SkillingAwardResult.Success
         }
         publish(SkillingProductPrepareEvent(product))
         if (product.cancelled) {
@@ -492,6 +501,28 @@ constructor(
             )
         )
         return SkillingAwardResult.Success
+    }
+
+    // UNVERIFIED: with no free slot a big fish falls to the ground (the sources only keep it out of the barrel)
+    private fun ProtectedAccess.dropBigFish(product: SkillingProduct) {
+        invAddOrDrop(objRepo, product.item, product.count)
+        val fishingXp = if (product.grantsExperience) product.experience else 0.0
+        if (fishingXp > 0.0) {
+            statAdvance(product.skill, fishingXp)
+        }
+        player.recordSkillingProduct(product.skill, product.item, product.count)
+        publish(
+            SkillingActionCompleteEvent(
+                player,
+                SkillingActionContext.Product(
+                    skill = product.skill,
+                    item = product.item,
+                    count = product.count,
+                    experienceGranted = fishingXp,
+                    source = product.source,
+                ),
+            )
+        )
     }
 
     private fun cookingXpByRaw(): Map<String, Int> =
