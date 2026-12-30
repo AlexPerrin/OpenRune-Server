@@ -30,6 +30,7 @@ import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.output.spam
+import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onNpcQueue
 import org.rsmod.api.script.onOpNpc1
@@ -422,7 +423,7 @@ constructor(
         }
 
         onEvent<NpcStateEvents.Create> { if (npc.isType("npc.vorkath")) sleep(npc) }
-        onOpNpc1("npc.vorkath_sleeping") { poke(player, it.npc) }
+        onOpNpc1("npc.vorkath_sleeping") { poke(it.npc) }
         onNpcQueue(vorkathType, "queue.death") { vorkathDeath() }
     }
 
@@ -432,11 +433,12 @@ constructor(
         npc.assignUid()
     }
 
-    private fun poke(player: Player, npc: Npc) {
+    private suspend fun ProtectedAccess.poke(npc: Npc) {
+        arriveDelay()
         val session = crater.sessionOf(npc) ?: return
         if (deps.encounter(npc).currentPhaseName != ASLEEP) return
-        player.anim("seq.human_pickupfloor")
-        player.soundSynth("synth.pick", 1, 15)
+        anim("seq.human_pickupfloor")
+        soundSynth("synth.pick", delay = 15)
         crater.fight(session, player)
         deps.runAbility(npc, player, "wake")
     }

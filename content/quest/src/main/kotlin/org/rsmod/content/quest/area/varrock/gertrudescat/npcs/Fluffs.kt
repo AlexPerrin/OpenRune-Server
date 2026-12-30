@@ -50,13 +50,13 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.talkTo(npc: Npc) {
+        arriveDelay()
         approach(npc)
         npc.say("Miaoww")
         soundSynth(MEOW_SOUND)
     }
 
-    private suspend fun ProtectedAccess.approach(npc: Npc) {
-        arriveDelay()
+    private fun ProtectedAccess.approach(npc: Npc) {
         faceEntitySquare(npc)
         npc.facePlayer(player)
         if (gertrudesCat.stage(player) >= STAGE_STARTED) {
@@ -65,6 +65,7 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.handle(npc: Npc) {
+        arriveDelay()
         approach(npc)
         val stage = gertrudesCat.stage(player)
         if (stage >= STAGE_KITTEN_RETURNED) {
