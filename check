@@ -157,7 +157,8 @@ boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no 
   gradle jar generateRsa :server:app:shadowJar || { fail "boot/jar $(wrong jar) -> $out/jar.log"; return; }
   stop   # its memory is the server's
   local log=$out/boot.log pid; : > "$log"
-  unshare -rn bash -c 'ip link set lo up && exec unshare --map-user='"$(id -u)"' --map-group='"$(id -g)"' env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 java -Xmx4g -jar server/app/build/libs/server.jar' > "$log" 2>&1 & pid=$!
+  # The ports the system picks there are above all the server listens on: a connection it opens before it binds cannot hold one.
+  unshare -rn bash -c 'ip link set lo up && echo 49152 65535 > /proc/sys/net/ipv4/ip_local_port_range && exec unshare --map-user='"$(id -u)"' --map-group='"$(id -g)"' env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 java -Xmx4g -jar server/app/build/libs/server.jar' > "$log" 2>&1 & pid=$!
   # Ends at the line that settles it, or with the process: a server whose main thread died can live on in its other threads.
   grep -qm1 -E 'Server ready in|Exception in thread "main"' < <(tail -n +1 -f --pid=$pid "$log" 2>/dev/null)   # no pipe: tail's SIGPIPE would be the status
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
