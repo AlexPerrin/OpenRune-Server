@@ -10,7 +10,7 @@ fishing_catch=65527
 raw_fish = 57
 
 [gamevals.enum]
-fish_barrel_exceptions = -1
+fish_barrel_exceptions = 41495
 tackle_box_storable=65472
 fishing_extra_fish_chances=65436
 

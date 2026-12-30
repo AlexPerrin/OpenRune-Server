@@ -491,7 +491,8 @@ constructor(
         val goldenTench = ServerCacheManager.getItem(GOLDEN_TENCH)
         val type = if (tench) checkNotNull(goldenTench) else fish.fish
         val caught = if (tench) GOLDEN_TENCH else fish.fish.internalName
-        val flakes = SPIRIT_FLAKES in inv && inv.freeSpace() >= 2
+        // UNVERIFIED: room in an open barrel counts as room for the second fish (guess).
+        val flakes = SPIRIT_FLAKES in inv && invAdd(inv, caught, 2, autoCommit = false).success
         val fishingXp = fish.fishingXpTenths / 10.0 * xpMods.get(player, FISHING)
         val product =
             SkillingProduct(
