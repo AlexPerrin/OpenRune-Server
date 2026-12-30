@@ -40,6 +40,7 @@ hunter_loot_sack_cascades = 65440
 hunter_rumour_hunters = 56010
 hunter_rumours = 56011
 hunter_leon_bolts = 65468
+hunter_pellem_armour = -1
 
 [gamevals.dbrow]
 hunter_herbiboar = 63497
@@ -259,6 +260,10 @@ hunter_rumour_tecu_salamander = 63314
 hunter_rumour_moonlight_antelope = 63313
 hunter_leon_bolts_kebbit = 63455
 hunter_leon_bolts_long = 63454
+hunter_pellem_armour_top = -1
+hunter_pellem_armour_legs = -1
+hunter_pellem_armour_boots = -1
+hunter_pellem_armour_cape = -1
 
 [gamevals.timer]
 hunter_traps = 436

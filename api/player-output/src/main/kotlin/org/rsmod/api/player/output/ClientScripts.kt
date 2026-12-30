@@ -95,6 +95,35 @@ public object ClientScripts {
             count,
         )
 
+    public fun lootTrackerAddObjSource(
+        player: Player,
+        sourceObjId: Int,
+        eventId: Int,
+        sourceType: Int,
+    ): Unit =
+        player.runClientScript(
+            "clientscript.[clientscript,script7195]".asRSCM(RSCMType.CLIENTSCRIPT),
+            sourceObjId,
+            eventId,
+            sourceType,
+            -1,
+        )
+
+    public fun lootTrackerAddObjLoot(
+        player: Player,
+        sourceObjId: Int,
+        eventId: Int,
+        objId: Int,
+        count: Int,
+    ): Unit =
+        player.runClientScript(
+            "clientscript.[clientscript,script7196]".asRSCM(RSCMType.CLIENTSCRIPT),
+            sourceObjId,
+            eventId,
+            objId,
+            count,
+        )
+
     public fun lootTrackerAddCustomSource(
         player: Player,
         source: Int,

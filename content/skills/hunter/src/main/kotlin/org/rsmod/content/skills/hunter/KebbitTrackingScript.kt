@@ -208,7 +208,7 @@ constructor(
         }
         soundSynth(CATCH_SYNTH)
         statAdvance(HUNTER, area.xp)
-        rumours.onCatch(player, area.name)
+        rumours.onTracked(player, area.row)
     }
 
     private fun flee(area: Area, coords: CoordGrid) {
@@ -245,7 +245,7 @@ constructor(
         val clue: ObjectServerType,
     )
 
-    internal class Area(row: HunterTrackingRow) {
+    internal class Area(val row: HunterTrackingRow) {
         val name: String = row.name
         val level: Int = row.level
         val xp: Double = row.xpTenths / 10.0
