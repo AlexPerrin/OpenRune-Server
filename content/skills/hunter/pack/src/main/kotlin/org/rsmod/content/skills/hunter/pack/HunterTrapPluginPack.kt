@@ -13,7 +13,6 @@ class HunterTrapPluginPack : PluginPack() {
             HunterFalconryTable.falconry(),
             HunterPitfallTable.pitfalls(),
             HunterTrackingTable.tracking(),
-            HunterAerialFishingTable.aerialFishing(),
             HunterCrabTrapTable.crabTraps(),
             HunterCustomFurTable.customFurs(),
             HunterPouchTable.pouches(),
