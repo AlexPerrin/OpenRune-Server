@@ -94,6 +94,7 @@ class SoupDialogue @Inject constructor() : PluginScript() {
 
     private fun rawFish(): Set<String> =
         cachedRawFish ?: FishingSpotRow.all()
+            .filter { it.rawFish }
             .mapTo(hashSetOf()) { it.fish.internalName }.also { cachedRawFish = it }
 
     private companion object {

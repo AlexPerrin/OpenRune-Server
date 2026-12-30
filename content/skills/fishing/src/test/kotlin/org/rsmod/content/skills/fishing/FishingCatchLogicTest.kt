@@ -54,7 +54,7 @@ class FishingCatchLogicTest {
     }
 
     private fun row(fishId: Int, level: Int) =
-        FishRow(fishId = fishId, spot = 1, method = 1, level = level, xpTenths = 0, low = 1, high = 1)
+        FishRow(fishId = fishId, spot = 1, method = 1, level = level, xpTenths = 0, low = 1, high = 1, message = "")
 
     private companion object {
         const val DELTA = 0.0001

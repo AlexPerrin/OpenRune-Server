@@ -31,7 +31,9 @@ import org.rsmod.plugin.scripts.ScriptContext
 class FishBarrelScript @Inject constructor() : PluginScript() {
 
     private val rawFish: Set<String> by lazy {
-        FishingSpotRow.all().mapTo(mutableSetOf()) { RSCM.getReverseMapping(RSCMType.OBJ, it.fish.id) }
+        FishingSpotRow.all()
+            .filter { it.rawFish && !it.fish.stackable }
+            .mapTo(mutableSetOf()) { it.fish.internalName }
             .apply { add("obj.tbwt_raw_karambwan") }
     }
 
