@@ -44,7 +44,7 @@ class PetSkillingScript @Inject constructor(private val rewards: PetRewards) : P
      * heron rarer, scaling with how many are used per catch.
      */
     private fun rarity(product: SkillingProduct): Int {
-        if (product.item != RAW_SHARK) {
+        if (product.item !in SHARKS) {
             return 1
         }
         val player = product.player
@@ -60,7 +60,7 @@ class PetSkillingScript @Inject constructor(private val rewards: PetRewards) : P
     }
 
     private companion object {
-        const val RAW_SHARK = "obj.raw_shark"
+        val SHARKS = setOf("obj.raw_shark", "obj.poh_trophydrop_shark")
         const val SHARK_LURE = "obj.shark_lure"
         val SHARK_LURE_QUANTITIES = listOf(1, 3, 5)
     }

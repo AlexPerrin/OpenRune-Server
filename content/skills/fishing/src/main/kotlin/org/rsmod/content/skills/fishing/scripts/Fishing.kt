@@ -1,8 +1,6 @@
 package org.rsmod.content.skills.fishing.scripts
 
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
@@ -33,6 +31,7 @@ import org.rsmod.api.table.cooking.CookingFoodsRow
 import org.rsmod.api.table.fishing.FishingMethodRow
 import org.rsmod.api.table.fishing.FishingSpotDefRow
 import org.rsmod.api.table.fishing.FishingSpotRow
+import org.rsmod.content.interfaces.collectionlog.CollectionLog
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.fishing.FishRow
 import org.rsmod.content.skills.fishing.FishingCatchLogic
@@ -79,6 +78,8 @@ constructor(
                         strReq = r.strReq,
                         agiReq = r.agiReq,
                         baitOverride = if (r.fish.internalName == rainbowFishId) "obj.hunting_stripy_bird_feather" else null,
+                        bigFish = r.bigFish?.internalName,
+                        bigFishRate = r.bigFishRate,
                     )
                 }
                 .also { cachedRows = it }
@@ -286,12 +287,13 @@ constructor(
         if (diabolicWorms && caught.fishId == rawAnglerfishId.asRSCM()) {
             xp *= DIABOLIC_WORMS_XP_MULTIPLIER
         }
+        val bigFish = caught.bigFish?.takeIf { caught.bigFishRate != null && random.of(caught.bigFishRate) == 0 }
         val count = if (caught.countMax > 1) random.of(1, caught.countMax) else 1
         val product =
             SkillingProduct(
                 player = player,
                 skill = "stat.fishing",
-                item = RSCM.getReverseMapping(RSCMType.OBJ, caught.fishId),
+                item = bigFish ?: type.internalName,
                 count = count,
                 experience = xp,
                 grantsExperience = true,
@@ -304,7 +306,13 @@ constructor(
 
         val name = type.name.lowercase().removePrefix("raw ")
         val article = if (active.article == "some") "some" else if (name.firstOrNull() in vowels) "an" else "a"
-        spam("You catch $article $name.")
+        if (bigFish != null) {
+            CollectionLog.grant(player, bigFish)
+            // UNVERIFIED: a spam message like the ordinary catch's (the wiki gives the text alone)
+            spam("You catch an enormous $name!")
+        } else {
+            spam("You catch $article $name.")
+        }
         if (caught.strXpTenths > 0) {
             statAdvance("stat.strength", caught.strXpTenths / 10.0 * xpMods.get(player, "stat.strength"))
         }

@@ -7,9 +7,11 @@ dependencies {
     implementation(projects.api.attr)
     implementation(projects.api.death)
     implementation(projects.content.interfaces.bank)
+    implementation(projects.content.interfaces.collectionLog)
     implementation(projects.content.quest)
     implementation(projects.content.skills.utils)
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.attr)
     integrationImplementation(projects.api.pluginCommons)
+    integrationImplementation(projects.content.interfaces.collectionLog)
 }
