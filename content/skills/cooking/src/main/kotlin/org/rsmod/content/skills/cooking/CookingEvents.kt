@@ -10,6 +10,7 @@ import org.rsmod.api.player.skilling.awardSkillingProduct
 import org.rsmod.api.player.stat.cookingLvl
 import org.rsmod.api.player.stat.skillCycles
 import org.rsmod.api.script.onOpContentLoc1
+import org.rsmod.api.script.onOpContentLocU
 import org.rsmod.api.script.onOpContentMixedLocU
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLocCategoryU
@@ -73,6 +74,13 @@ class CookingEvents @Inject constructor(
                 val surface = CookingSurface.Range(rangeType, it.type.internalName)
                 if (canUseRange(surface)) openCookingMenu(surface)
             }
+        }
+
+        // UNVERIFIED: a trophy fish gets every other item's refusal (the wiki has its warning, not the words)
+        onOpLocCategoryU("category.cooking_fire") { mesbox(CANNOT_COOK) }
+        // UNVERIFIED: the Lumbridge range refuses before it asks for Cook's Assistant (no recording without it)
+        rangeTypeByContent.keys.forEach { content ->
+            onOpContentLocU(content) { mesbox(CANNOT_COOK) }
         }
 
         onPlayerQueueWithArgs<CookTask>("queue.cooking_cook") { processCookTick(it.args) }
@@ -259,6 +267,8 @@ class CookingEvents @Inject constructor(
 
     private companion object {
         const val DEFAULT_COOK_TICKS = 4
+
+        const val CANNOT_COOK = "You can't cook that."
 
         // A queue added mid-processing is decremented on the same tick, so delay 1 re-fires instantly.
         const val MIN_REQUEUE_TICKS = 2
