@@ -11,5 +11,6 @@ class ImplingPluginPack : PluginPack() {
             ImplingSpawnTable.spawnPoints(),
             MagicalWheatTables.push(),
             MagicalWheatTables.shifts(),
+            CropCircleTable.cropCircles(),
         )
 }

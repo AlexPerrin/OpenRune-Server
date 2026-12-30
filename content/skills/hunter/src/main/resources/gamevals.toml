@@ -50,6 +50,7 @@ hunter_wheat_push = 65442
 hunter_wheat_shifts = 65434
 hunter_aerial_shore = 40024
 hunter_pellem_armour = 31477
+hunter_crop_circles = 43379
 
 [gamevals.dbrow]
 hunter_goat_pit = 63375
@@ -302,6 +303,7 @@ hunter_pellem_armour_top = 35799
 hunter_pellem_armour_legs = 41872
 hunter_pellem_armour_boots = 51158
 hunter_pellem_armour_cape = 37045
+hunter_crop_circles = 41970
 
 [gamevals.timer]
 hunter_traps = 436
@@ -313,6 +315,7 @@ hunter_aerial_fishing = 65531
 hunter_crab_traps = 65529
 hunter_monkey_traps = 65528
 hunter_stymphikes = 65521
+hunter_farmers_affinity = 26819
 
 [gamevals.currency]
 molch_pearl = 65532

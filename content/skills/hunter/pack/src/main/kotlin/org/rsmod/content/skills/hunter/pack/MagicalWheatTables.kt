@@ -11,6 +11,7 @@ object MagicalWheatTables {
     private const val XP = 3
     private const val SEQ = 4
     private const val MESSAGE = 5
+    private const val AFFINITY_SEQ = 6
 
     private const val SURROUND = 0
     private const val GROWN = 1
@@ -24,6 +25,7 @@ object MagicalWheatTables {
             column("xp", XP, VarType.INT)
             column("seq", SEQ, VarType.SEQ)
             column("message", MESSAGE, VarType.STRING)
+            column("affinity_seq", AFFINITY_SEQ, VarType.SEQ)
 
             row("dbrow.hunter_wheat_push_efficient") {
                 column(LOW, 0)
@@ -31,6 +33,7 @@ object MagicalWheatTables {
                 column(TICKS, 5)
                 column(XP, 4)
                 columnRSCM(SEQ, "seq.ii_human_walk_thru_wheat_fast")
+                columnRSCM(AFFINITY_SEQ, "seq.ii_human_walk_thru_wheat_fast_affinity")
                 column(MESSAGE, "You use your strength to push through the wheat in the most efficient fashion.")
             }
             row("dbrow.hunter_wheat_push_normal") {
@@ -39,6 +42,7 @@ object MagicalWheatTables {
                 column(TICKS, 7)
                 column(XP, 2)
                 columnRSCM(SEQ, "seq.ii_human_walk_thru_wheat_mid_speed")
+                columnRSCM(AFFINITY_SEQ, "seq.ii_human_walk_thru_wheat_mid_speed_affinity")
                 column(MESSAGE, "You use your strength to push through the wheat.")
             }
             row("dbrow.hunter_wheat_push_hard") {
@@ -47,6 +51,7 @@ object MagicalWheatTables {
                 column(TICKS, 9)
                 column(XP, 0)
                 columnRSCM(SEQ, "seq.ii_human_walk_thru_wheat_slowly")
+                columnRSCM(AFFINITY_SEQ, "seq.ii_human_walk_thru_wheat_slowly_affinity")
                 column(MESSAGE, "You push through the wheat. It's hard work, though.")
             }
         }
