@@ -8,6 +8,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.events.skilling.SkillingProduct
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -298,13 +299,12 @@ constructor(
                 source = SkillingProductSource.Fishing(type),
             )
         val item = product.item
-        if (awardCatch(product, infernalHarpoon) != SkillingAwardResult.Success) {
-            return
-        }
-
         val name = type.name.lowercase().removePrefix("raw ")
         val article = if (active.article == "some") "some" else if (name.firstOrNull() in vowels) "an" else "a"
-        spam("You catch $article $name.")
+        val result = awardCatch(product, infernalHarpoon) { spam("You catch $article $name.") }
+        if (result != SkillingAwardResult.Success) {
+            return
+        }
         if (caught.strXpTenths > 0) {
             statAdvance("stat.strength", caught.strXpTenths / 10.0 * xpMods.get(player, "stat.strength"))
         }
@@ -456,10 +456,11 @@ constructor(
     private fun ProtectedAccess.awardCatch(
         product: SkillingProduct,
         infernalHarpoon: Boolean,
+        onAwarded: ProtectedAccess.() -> Unit,
     ): SkillingAwardResult {
         val cookingXp = if (infernalHarpoon) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
-            return awardSkillingProduct(product)
+            return awardSkillingProduct(product, onAwarded)
         }
         publish(SkillingProductPrepareEvent(product))
         if (product.cancelled) {
@@ -470,6 +471,7 @@ constructor(
             statAdvance(product.skill, fishingXp)
         }
         statAdvance("stat.cooking", cookingXp / 2.0 * product.count * xpMods.get(player, "stat.cooking"))
+        onAwarded()
         // Completion still credits the catch, but no raw product survives for storage.
         publish(
             SkillingActionCompleteEvent(
@@ -483,6 +485,7 @@ constructor(
                 ),
             )
         )
+        publish(SkillingProductAwardedEvent(product))
         return SkillingAwardResult.Success
     }
 

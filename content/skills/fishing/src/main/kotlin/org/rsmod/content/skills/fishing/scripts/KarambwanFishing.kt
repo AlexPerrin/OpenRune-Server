@@ -7,7 +7,6 @@ import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.skilling.SkillingAwardResult
 import org.rsmod.api.player.skilling.awardSkillingProduct
 import org.rsmod.api.player.stat.fishingLvl
 import org.rsmod.api.player.stat.skillCycles
@@ -96,9 +95,7 @@ constructor(
                     grantsExperience = true,
                     source = SkillingProductSource.Fishing(karambwanType),
                 )
-            if (awardSkillingProduct(product) == SkillingAwardResult.Success) {
-                spam("You catch a karambwan!")
-            }
+            awardSkillingProduct(product) { spam("You catch a karambwan!") }
         }
 
         opNpc1(spot)
