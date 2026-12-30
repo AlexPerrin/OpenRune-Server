@@ -1,0 +1,29 @@
+[gamevals.dbtable]
+xpdrops_goal = -1
+
+[gamevals.dbrow]
+xpdrops_goal_attack = -1
+xpdrops_goal_strength = -1
+xpdrops_goal_ranged = -1
+xpdrops_goal_magic = -1
+xpdrops_goal_defence = -1
+xpdrops_goal_hitpoints = -1
+xpdrops_goal_prayer = -1
+xpdrops_goal_agility = -1
+xpdrops_goal_herblore = -1
+xpdrops_goal_thieving = -1
+xpdrops_goal_crafting = -1
+xpdrops_goal_runecraft = -1
+xpdrops_goal_mining = -1
+xpdrops_goal_smithing = -1
+xpdrops_goal_fishing = -1
+xpdrops_goal_cooking = -1
+xpdrops_goal_firemaking = -1
+xpdrops_goal_woodcutting = -1
+xpdrops_goal_fletching = -1
+xpdrops_goal_slayer = -1
+xpdrops_goal_farming = -1
+xpdrops_goal_construction = -1
+xpdrops_goal_hunter = -1
+xpdrops_goal_sailing = -1
+xpdrops_goal_total = -1

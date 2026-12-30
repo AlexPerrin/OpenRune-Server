@@ -1,11 +1,14 @@
 package org.rsmod.content.interfaces.xpdrops
 
+import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
+import dev.openrune.types.varp.VarpServerType
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.script.onIfModalButton
+import org.rsmod.api.table.XpdropsGoalRow
 import org.rsmod.game.entity.Player
 import org.rsmod.game.stat.PlayerSkillXPTable
 import org.rsmod.game.stat.PlayerStatMap
@@ -48,9 +51,9 @@ class XpDropsSetupScript : PluginScript() {
     }
 
     private fun ProtectedAccess.selectSkill(comsub: Int) {
-        val goal = GOALS.getOrNull(comsub) ?: return
-        val start = vars[goal.start]
-        val end = vars[goal.end]
+        val goal = goalAt(comsub) ?: return
+        val start = player.vars[goal.start]
+        val end = player.vars[goal.end]
         setupSkill = comsub + 1
         setupType =
             when {
@@ -83,7 +86,7 @@ class XpDropsSetupScript : PluginScript() {
     }
 
     private suspend fun ProtectedAccess.choosePoint(op: IfButtonOp): Int? {
-        val goal = GOALS.getOrNull(setupSkill - 1) ?: return null
+        val goal = goalAt(setupSkill - 1) ?: return null
         return when (op) {
             IfButtonOp.Op6 -> if (goal.stat == null) null else chooseLevel()
             IfButtonOp.Op7 -> if (goal.stat == null) chooseTotalXp() else chooseXp()
@@ -94,41 +97,51 @@ class XpDropsSetupScript : PluginScript() {
 
     private suspend fun ProtectedAccess.chooseLevel(): Int {
         val maxLevel = PlayerSkillXPTable.XP_TABLE.size
+        // UNVERIFIED: the prompt's words (guess).
         val level = countDialog("Enter a level (1-$maxLevel):").coerceIn(1, maxLevel)
         return PlayerSkillXPTable.getXPFromLevel(level)
     }
 
+    // UNVERIFIED: the prompt's words (guess).
     private suspend fun ProtectedAccess.chooseXp(): Int =
         countDialog("Enter an XP value:").coerceIn(0, PlayerStatMap.MAX_XP)
 
-    private suspend fun ProtectedAccess.chooseTotalXp(): Int =
-        countDialog("Enter a total XP value, in thousands:").coerceIn(0, MAX_TOTAL_XP)
+    // UNVERIFIED: the prompt's words, and a value typed in thousands (the unit the varp holds).
+    private suspend fun ProtectedAccess.chooseTotalXp(): Int {
+        val maxTotal = goals.count { it.stat != null } * (PlayerStatMap.MAX_XP / TOTAL_XP_UNIT)
+        return countDialog("Enter a total XP value, in thousands:").coerceIn(0, maxTotal)
+    }
 
-    private fun Player.currentXp(goal: Goal): Int {
-        if (goal.stat != null) {
-            return statMap.getXP(goal.stat)
+    private fun Player.currentXp(goal: XpdropsGoalRow): Int {
+        val stat = goal.statGameval
+        if (stat != null) {
+            return statMap.getXP(stat)
         }
-        val total = GOALS.sumOf { it.stat?.let(statMap::getXP)?.toLong() ?: 0L }
+        val total = goals.sumOf { it.statGameval?.let(statMap::getXP)?.toLong() ?: 0L }
         return (total / TOTAL_XP_UNIT).toInt()
     }
 
     private fun ProtectedAccess.save() {
-        val goal = GOALS.getOrNull(setupSkill - 1) ?: return
+        val goal = goalAt(setupSkill - 1) ?: return
         when (setupType) {
             TYPE_NONE -> setGoal(goal, 0, 0)
+            // UNVERIFIED: nothing is saved while a point is unset (guess).
             TYPE_TRACKER -> if (setupStart != UNSET) setGoal(goal, setupStart, UNSET)
             TYPE_GOAL ->
                 if (setupStart != UNSET && setupEnd != UNSET) setGoal(goal, setupStart, setupEnd)
         }
     }
 
-    private fun ProtectedAccess.setGoal(goal: Goal, start: Int, end: Int) {
+    private fun ProtectedAccess.setGoal(goal: XpdropsGoalRow, start: Int, end: Int) {
         vars[goal.start] = start
         vars[goal.end] = end
     }
+
+    private fun goalAt(slot: Int): XpdropsGoalRow? = goals.firstOrNull { it.slot == slot }
 }
 
 internal fun ProtectedAccess.openXpDropsSetup() {
+    // UNVERIFIED: opening returns to the skill list (guess).
     if (setupSkill != 0) {
         setupSkill = 0
     }
@@ -145,7 +158,14 @@ internal fun ProtectedAccess.openXpDropsSetup() {
     ifSetEvents("component.xpdrops_setup:skilllist", 0..25, IfEvent.Op1)
 }
 
-private data class Goal(val stat: String?, val start: String, val end: String)
+private val goals: List<XpdropsGoalRow>
+    get() = XpdropsGoalRow.all()
+
+private val XpdropsGoalRow.start: VarpServerType
+    get() = checkNotNull(ServerCacheManager.getVarp(startVarp)) { "Row $rowId has no start varp." }
+
+private val XpdropsGoalRow.end: VarpServerType
+    get() = checkNotNull(ServerCacheManager.getVarp(endVarp)) { "Row $rowId has no end varp." }
 
 private const val UNSET = -1
 
@@ -156,37 +176,6 @@ private const val TYPE_GOAL = 2
 private const val TOTAL_XP_UNIT = 1000
 
 private val STAT_OPTIONS = (1..25) + (31..32)
-
-private val GOALS =
-    listOf(
-        Goal("stat.attack", "varp.xpdrops_attack_start", "varp.xpdrops_attack_end"),
-        Goal("stat.strength", "varp.xpdrops_strength_start", "varp.xpdrops_strength_end"),
-        Goal("stat.ranged", "varp.xpdrops_ranged_start", "varp.xpdrops_ranged_end"),
-        Goal("stat.magic", "varp.xpdrops_magic_start", "varp.xpdrops_magic_end"),
-        Goal("stat.defence", "varp.xpdrops_defence_start", "varp.xpdrops_defence_end"),
-        Goal("stat.hitpoints", "varp.xpdrops_hitpoints_start", "varp.xpdrops_hitpoints_end"),
-        Goal("stat.prayer", "varp.xpdrops_prayer_start", "varp.xpdrops_prayer_end"),
-        Goal("stat.agility", "varp.xpdrops_agility_start", "varp.xpdrops_agility_end"),
-        Goal("stat.herblore", "varp.xpdrops_herblore_start", "varp.xpdrops_herblore_end"),
-        Goal("stat.thieving", "varp.xpdrops_thieving_start", "varp.xpdrops_thieving_end"),
-        Goal("stat.crafting", "varp.xpdrops_crafting_start", "varp.xpdrops_crafting_end"),
-        Goal("stat.runecrafting", "varp.xpdrops_runecraft_start", "varp.xpdrops_runecraft_end"),
-        Goal("stat.mining", "varp.xpdrops_mining_start", "varp.xpdrops_mining_end"),
-        Goal("stat.smithing", "varp.xpdrops_smithing_start", "varp.xpdrops_smithing_end"),
-        Goal("stat.fishing", "varp.xpdrops_fishing_start", "varp.xpdrops_fishing_end"),
-        Goal("stat.cooking", "varp.xpdrops_cooking_start", "varp.xpdrops_cooking_end"),
-        Goal("stat.firemaking", "varp.xpdrops_firemaking_start", "varp.xpdrops_firemaking_end"),
-        Goal("stat.woodcutting", "varp.xpdrops_woodcutting_start", "varp.xpdrops_woodcutting_end"),
-        Goal("stat.fletching", "varp.xpdrops_fletching_start", "varp.xpdrops_fletching_end"),
-        Goal("stat.slayer", "varp.xpdrops_slayer_start", "varp.xpdrops_slayer_end"),
-        Goal("stat.farming", "varp.xpdrops_farming_start", "varp.xpdrops_farming_end"),
-        Goal("stat.construction", "varp.xpdrops_construction_start", "varp.xpdrops_construction_end"),
-        Goal("stat.hunter", "varp.xpdrops_hunter_start", "varp.xpdrops_hunter_end"),
-        Goal("stat.sailing", "varp.xpdrops_sailing_start", "varp.xpdrops_sailing_end"),
-        Goal(null, "varp.xpdrops_total_start", "varp.xpdrops_total_end"),
-    )
-
-private val MAX_TOTAL_XP = (GOALS.size - 1) * (PlayerStatMap.MAX_XP / TOTAL_XP_UNIT)
 
 private var ProtectedAccess.dropPosition by intVarBit("varbit.xpdrops_position")
 private var ProtectedAccess.dropSize by intVarBit("varbit.xpdrops_size")
