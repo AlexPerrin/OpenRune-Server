@@ -121,6 +121,7 @@ class BigFishTest {
         }
 
     private fun GameTestScope.prepare(tool: String) {
+        player.observerUUID = 1L
         player.clearAllInvs()
         player.collectionTransmit.fillNulls()
         player.setBaseLevel("stat.fishing", 99)
