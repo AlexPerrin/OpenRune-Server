@@ -13,6 +13,7 @@ impling_spawn_points = 65481
 hunter_butterflies = 56012
 hunter_wheat_push = -1
 hunter_wheat_shifts = -1
+hunter_crop_circles = -1
 
 [gamevals.dbrow]
 hunter_rabbit_snare = 63520
@@ -68,9 +69,11 @@ hunter_wheat_push_normal = -1
 hunter_wheat_push_hard = -1
 hunter_wheat_shifts_rings = -1
 hunter_wheat_shifts_passages = -1
+hunter_crop_circles = -1
 
 [gamevals.timer]
 hunter_traps = 436
+hunter_farmers_affinity = -1
 
 [gamevals.varp]
 ii_jar_generator_used = -1
