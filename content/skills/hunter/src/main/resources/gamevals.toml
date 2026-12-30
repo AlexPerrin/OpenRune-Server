@@ -39,6 +39,7 @@ hunter_loot_sacks = 65441
 hunter_loot_sack_cascades = 65440
 hunter_rumour_hunters = 56010
 hunter_rumours = 56011
+hunter_leon_bolts = 65468
 
 [gamevals.dbrow]
 hunter_herbiboar = 63497
@@ -256,6 +257,8 @@ hunter_rumour_dashing_kebbit = 63316
 hunter_rumour_sunlight_antelope = 63315
 hunter_rumour_tecu_salamander = 63314
 hunter_rumour_moonlight_antelope = 63313
+hunter_leon_bolts_kebbit = 63455
+hunter_leon_bolts_long = 63454
 
 [gamevals.timer]
 hunter_traps = 436
@@ -288,6 +291,15 @@ hunter_crab_trap_limits = 65441
 hunter_stymphike_loot = 65459
 hunter_guild_bar_prices = 65447
 huntsmans_kit_storable = 5397
+hunter_kit_contents = 65466
+hunter_custom_furs = 1559
+
+[gamevals.param]
+hunter_custom_fur = 733
+hunter_custom_fur_perfect = 734
+hunter_custom_fur_count = 735
+hunter_custom_fur_fee = 736
+hunter_custom_fur_garment = 737
 
 [gamevals.area]
 hunter_trap_blast_furnace = 32751
@@ -318,3 +330,4 @@ hunter_meat_pouch = 65533
 
 [gamevals.projanim]
 goat_lure_telegrab = 65522
+entrana = -1
