@@ -1,16 +1,16 @@
 [gamevals.area]
-greegree_reach = -1
+greegree_reach = 23163
 
 [gamevals.dbtable]
-greegrees = -1
+greegrees = 45989
 
 [gamevals.dbrow]
-greegree_small_ninja = -1
-greegree_medium_ninja = -1
-greegree_gorilla = -1
-greegree_bearded_gorilla = -1
-greegree_ancient_gorilla = -1
-greegree_small_zombie = -1
-greegree_large_zombie = -1
-greegree_karamjan = -1
-greegree_kruk = -1
+greegree_small_ninja = 44580
+greegree_medium_ninja = 48475
+greegree_gorilla = 46239
+greegree_bearded_gorilla = 39657
+greegree_ancient_gorilla = 46100
+greegree_small_zombie = 32570
+greegree_large_zombie = 37365
+greegree_karamjan = 43379
+greegree_kruk = 43272
