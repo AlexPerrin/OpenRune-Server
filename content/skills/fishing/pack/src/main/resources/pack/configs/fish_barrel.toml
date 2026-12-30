@@ -1,0 +1,20 @@
+[[enum]]
+isServerOnly = true
+id = "enum.fish_barrel_exceptions"
+keyType = "OBJ"
+valueType = "BOOLEAN"
+
+[enum.values]
+"obj.tempoross_raw_harpoonfish" = false
+"obj.mort_slimey_eel" = true
+"obj.raw_cave_eel" = true
+"obj.raw_lava_eel" = true
+"obj.infernal_eel" = true
+"obj.snakeboss_eel" = true
+"obj.brut_spawning_trout" = true
+"obj.brut_spawning_salmon" = true
+"obj.brut_sturgeon" = true
+"obj.aerial_fishing_bluegill" = true
+"obj.aerial_fishing_common_tench" = true
+"obj.aerial_fishing_mottled_eel" = true
+"obj.aerial_fishing_greater_siren" = true

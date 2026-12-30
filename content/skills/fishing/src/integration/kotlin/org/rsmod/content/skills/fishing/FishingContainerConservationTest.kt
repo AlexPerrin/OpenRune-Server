@@ -109,6 +109,28 @@ class FishingContainerConservationTest {
         }
 
     @Test
+    fun GameTestState.`fill past the space of the barrel leaves the rest and a fish it refuses in the inventory`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(26)
+            player.clearInv()
+            player.inv[0] = InvObj(BARREL, 1)
+            player.inv[1] = InvObj(HARPOONFISH, 1)
+            for (slot in 2..4) player.inv[slot] = InvObj(MANTA_RAY, 1)
+
+            player.withProtectedAccess {
+                opHeld1(0)
+                opHeld1(0)
+            }
+            advance()
+
+            assertEquals(26, stored())
+            assertEquals(2, storedOf(MANTA_RAY))
+            assertEquals(1, player.inv.count(MANTA_RAY))
+            assertEquals(0, storedOf(HARPOONFISH))
+            assertEquals(1, player.inv.count(HARPOONFISH))
+        }
+
+    @Test
     fun GameTestState.`a full bank keeps the barrel contents`() =
         runGameTest(FishBarrelScript::class) {
             seedBarrel(10)
@@ -377,6 +399,8 @@ class FishingContainerConservationTest {
         const val SACK_CLOSED = "obj.fish_sack_barrel_closed"
         const val MINNOW = "obj.minnow"
         const val SHARK = "obj.raw_shark"
+        const val MANTA_RAY = "obj.raw_mantaray"
+        const val HARPOONFISH = "obj.tempoross_raw_harpoonfish"
         const val TUNA = "obj.raw_tuna"
         const val EEL = "obj.aerial_fishing_mottled_eel"
         const val BAIT = "obj.fishing_bait"
