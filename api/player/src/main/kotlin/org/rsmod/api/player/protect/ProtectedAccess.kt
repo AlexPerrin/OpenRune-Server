@@ -2053,14 +2053,12 @@ public class ProtectedAccess(
     }
 
     /**
-     * Delays the [player] for a single cycle **only if** they moved in the previous cycle.
-     *
      * @throws ProtectedAccessLostException if [regainProtectedAccess] returns `false` after
      *   suspension resumes.
      * @see [regainProtectedAccess]
      */
     public suspend fun arriveDelay() {
-        if (!player.hasMovedPreviousCycle) {
+        if (!player.hasMovedRecently) {
             return
         }
         delay()

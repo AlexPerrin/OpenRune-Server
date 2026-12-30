@@ -33,7 +33,6 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.searchCrate(npc: Npc) {
-        arriveDelay()
         faceEntitySquare(npc)
         anim("seq.human_pickuptable")
         delay(1)

@@ -96,7 +96,6 @@ class SarahsFarmScript @Inject constructor(private val shops: Shops) : PluginScr
     }
 
     private suspend fun ProtectedAccess.petDog() {
-        arriveDelay()
         anim("seq.human_pickupfloor")
         delay(2)
         mes("He tries to lick your hands as you pet him.")
