@@ -2,6 +2,7 @@ package org.rsmod.content.skills.hunter
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.BasType
 import dtx.core.ArgMap
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -23,6 +24,7 @@ import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerSoftTimer
+import org.rsmod.api.table.GreegreesRow
 import org.rsmod.api.table.QuestRow
 import org.rsmod.api.table.hunter.HunterMonkeyTrapRow
 import org.rsmod.content.quest.manager.QuestRequirements
@@ -63,7 +65,7 @@ constructor(
     private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, MonkeyTrap>()
-    private val mounted = HashSet<PlayerUid>()
+    private val mounted = HashMap<PlayerUid, BasType?>()
     private val regrowing = ArrayList<Regrowth>()
 
     override fun ScriptContext.startup() {
@@ -91,13 +93,18 @@ constructor(
             return
         }
         // UNVERIFIED: the rider is the gorilla at once, with no animation or sound (guess)
+        if (player.uid !in mounted) mounted[player.uid] = player.bas
+        player.bas = null
         transmog(PLAYER_GORILLA)
-        mounted += player.uid
     }
 
     private fun ProtectedAccess.dismount() {
-        if (!mounted.remove(player.uid)) return
-        resetTransmog()
+        if (player.uid !in mounted) return
+        val bas = mounted.remove(player.uid)
+        val monkey = GreegreesRow.all().firstOrNull { it.obj.isType(GREEGREE) }?.npc.takeIf { GREEGREE in player.worn }
+        player.bas = bas.takeIf { monkey != null }
+        player.transmog = monkey
+        player.rebuildAppearance()
     }
 
     private fun ProtectedAccess.own(coords: CoordGrid): MonkeyTrap? {

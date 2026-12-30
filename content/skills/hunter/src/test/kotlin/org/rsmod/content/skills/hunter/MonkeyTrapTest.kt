@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.hunter
 
+import dev.openrune.types.BasType
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
@@ -70,7 +71,7 @@ class MonkeyTrapTest {
         val bound = BoundLocInfo(boulder.coords, boulder.entity, boulder.layer, 1, 1, 0)
         f.player.statMap.setBaseLevel("stat.hunter", 99)
         f.player.statMap.setCurrentLevel("stat.hunter", 99)
-        f.field<HashSet<PlayerUid>>(script, "mounted").add(f.player.uid)
+        f.field<HashMap<PlayerUid, BasType?>>(script, "mounted")[f.player.uid] = null
         f.player.worn[3] = InvObj(MonkeyTrapScript.GREEGREE, 1)
         VarPlayerIntMapSetter.set(f.player, MonkeyTrapScript.MM2_PROGRESS, MonkeyTrapScript.MM2_COMPLETE)
         f.player.inv[0] = InvObj(MonkeyTrapScript.BANANA, 1)

@@ -87,12 +87,13 @@ constructor(private val objRepo: ObjRepository, private val eventBus: EventBus) 
         val tiles = start.chebyshevDistance(end)
         // UNVERIFIED: the loops for this length (the 13 recorded for 7 tiles, by the tile)
         soundSynth("synth.monkeybars_loop", loops = tiles * 2 - 1, delay = LOOP_DELAY)
+        val monkey = player.bas
         pose(ServerCacheManager.getBas("bas.monkeybars"))
         try {
             forcedWalk(end, tiles)
             delay(1)
         } finally {
-            pose(null)
+            pose(monkey.takeIf { GREEGREE in player.worn })
         }
         anim("seq.human_monkeybars_off")
         soundSynth("synth.monkeybars_off")
