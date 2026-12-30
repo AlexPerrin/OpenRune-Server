@@ -84,10 +84,16 @@ lint() {
 }
 
 cache() {
-  local game; game=$keep/game-$(git hash-object game.example.yml)   # the revision's cache ; each tree packs its own on a copy, with no other tree's incremental state
-  if [ -d "$game" ]; then cp -a "$game/." . && rm -rf .data/cache/incremental_* && gradle cache :or-cache:buildCache
-  else gradle cache :or-cache:freshCache && { rm -rf "$game.new"; mkdir -p "$game.new"; cp -a --parents .data/cache .data/gamevals-binary/gamevals.dat .data/gamevals-binary/gamevals_generated.dat "$game.new" && mv "$game.new" "$game"; }
-  fi || { fail "cache/pack $(wrong cache) -> $out/cache.log"; return; }
+  local game new=$out/base; game=$keep/base-$(git hash-object game.example.yml)   # the revision's cache as published, with nothing of ours packed: what one tree packs stays there under numbers another has moved
+  if [ ! -d "$game" ]; then
+    gradle base :or-cache:exportBaseGamevals || { fail "cache/base $(wrong base) -> $out/base.log"; return; }
+    rm -rf "$new"; mkdir -p "$new/.data/cache" "$new/.data/gamevals-binary"
+    mv or-cache/build/base-gamevals-cache/LIVE "$new/.data/cache/" &&
+      cp or-cache/build/reports/base-gamevals/gamevals{,_generated}.dat "$new/.data/gamevals-binary/" || cannot "the revision's cache is not where exportBaseGamevals leaves it"
+    mv -T "$new" "$game" 2>/dev/null || [ -d "$game" ] || cannot "the revision's cache was not kept in $game"   # it is there when another check kept it meanwhile
+  fi
+  rm -rf .data/cache; cp -a "$game/." . || cannot "the kept cache $game"
+  gradle cache :or-cache:buildCache || { fail "cache/pack $(wrong cache) -> $out/cache.log"; return; }
   gradle gamevals :or-cache:mergePluginGamevals || { fail "cache/gamevals $(wrong gamevals) -> $out/gamevals.log"; }
 }
 

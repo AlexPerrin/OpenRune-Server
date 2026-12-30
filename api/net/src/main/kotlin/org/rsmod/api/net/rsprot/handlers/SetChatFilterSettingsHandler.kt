@@ -19,6 +19,14 @@ constructor(
     private val social: CentralSocialService,
 ) : MessageHandler<SetChatFilterSettings> {
     override fun handle(player: Player, message: SetChatFilterSettings) {
+        if (message.privateChatFilter in PRIVATE_FILTERS) {
+            VarPlayerIntMapSetter.set(
+                player,
+                "varbit.chat_filter_private",
+                message.privateChatFilter,
+            )
+        }
+
         val uid = player.uid
         val characterId = player.characterId
 
@@ -49,11 +57,6 @@ constructor(
                                         message.tradeChatFilter,
                                     ),
                                 )
-                                VarPlayerIntMapSetter.set(
-                                    current,
-                                    "varbit.chat_filter_private",
-                                    message.privateChatFilter,
-                                )
                             }
 
                             CentralSocialResult.Ignored -> Unit
@@ -69,5 +72,9 @@ constructor(
                 )
             },
         )
+    }
+
+    private companion object {
+        private val PRIVATE_FILTERS = 0..2
     }
 }

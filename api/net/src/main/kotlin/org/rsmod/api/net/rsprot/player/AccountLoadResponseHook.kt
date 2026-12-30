@@ -335,6 +335,7 @@ class AccountLoadResponseHook(
         if (config.devMode) {
             modLevel = Rights.ADMINISTRATOR
         }
+        globalXpRate = config.globalXpRate
         if (!newAccount && !firstVisitToWorldType) {
             val hasExit = attr[LOGIN_EXIT_COORD]
             if (hasExit != null) {

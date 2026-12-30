@@ -17,20 +17,29 @@ import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.shops.Shops
 import org.rsmod.api.table.McannonKitsRow
 import org.rsmod.content.other.multicannon.DwarfMulticannon
-import org.rsmod.content.other.multicannon.hasFinishedDwarfCannon
+import org.rsmod.content.quest.area.kandarin.dwarfcannon.DwarfCannonNulodion
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /** Nulodion, the cannon engineer at the north end of the Dwarven Mine. */
-class Nulodion @Inject constructor(private val shops: Shops, private val multicannon: DwarfMulticannon) :
-    PluginScript() {
+class Nulodion
+@Inject
+constructor(
+    private val shops: Shops,
+    private val multicannon: DwarfMulticannon,
+    private val questTalk: DwarfCannonNulodion,
+) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1("npc.nulodion") { startDialogue(it.npc) { greeting() } }
         onOpNpc3("npc.nulodion") { openShop() }
     }
 
     private suspend fun Dialogue.greeting() {
+        if (questTalk.talk(this)) {
+            return
+        }
         chatPlayer(happy, "Hello.")
         chatNpc(happy, "Hello traveller, how's things?")
         chatPlayer(happy, "Not bad thanks, yourself?")
@@ -40,7 +49,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
 
     private suspend fun Dialogue.mainMenu() {
         val choice =
-            if (hasFinishedDwarfCannon(player)) {
+            if (helpedTheDwarves()) {
                 choice4(
                     "I was hoping you might sell me a cannon.",
                     1,
@@ -59,7 +68,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
             2 -> lostCannon()
             3 -> {
                 aboutCannon()
-                if (hasFinishedDwarfCannon(player)) otherOptions() else mainMenu()
+                if (helpedTheDwarves()) otherOptions() else mainMenu()
             }
             else -> takeCare()
         }
@@ -218,6 +227,9 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
         )
     }
 
+    private fun Dialogue.helpedTheDwarves(): Boolean =
+        QuestRequirements.hasCompleted(player, DWARF_CANNON)
+
     private fun ProtectedAccess.openShop() {
         shops.open(
             player = player,
@@ -230,6 +242,7 @@ class Nulodion @Inject constructor(private val shops: Shops, private val multica
     }
 
     private companion object {
+        private const val DWARF_CANNON = "quest_dwarfcannon"
         private const val FULL_CANNON = 4
 
         private const val SHOP_TITLE = "Multicannon parts for sale"

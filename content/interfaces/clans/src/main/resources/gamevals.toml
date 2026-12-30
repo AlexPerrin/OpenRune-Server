@@ -28,14 +28,14 @@ clan_permission_icons = 2952
 clan_permission_talk = 2954
 
 [gamevals.varp]
-clan_state = 65427
+clan_state = 37357
 
 [gamevals.varbit]
 clan_channel_left = 65394
 clan_founded_runeday = 65392
 
 [gamevals.timer]
-clan_channel_hint = 65524
+clan_channel_hint = 29104
 clan_info_refresh = 65523
 clan_login = 65522
 
