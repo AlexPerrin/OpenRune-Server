@@ -13,6 +13,7 @@ import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
+import org.rsmod.content.interfaces.bank.scripts.BankOpenScript
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.TackleBoxScript
 import org.rsmod.game.inv.InvObj
@@ -55,7 +56,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a full bank keeps the barrel contents`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class, BankOpenScript::class) {
             seedBarrel(10)
             val bank = fullBank()
 
@@ -67,7 +68,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank stack overflow keeps the remainder in the barrel`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class, BankOpenScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(SHARK, Int.MAX_VALUE - 4)
@@ -80,7 +81,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank with room takes the whole barrel`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class, BankOpenScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 0)
 
@@ -95,7 +96,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a later fish type still stacks after an earlier one cannot be banked`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class, BankOpenScript::class) {
             seedBarrel(10)
             player.clearInv()
             player.inv[0] = InvObj(BARREL, 1)

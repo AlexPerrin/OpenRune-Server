@@ -9,6 +9,7 @@ import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
+import org.rsmod.content.interfaces.bank.scripts.BankOpenScript
 import org.rsmod.content.skills.smithing.coalbag.CoalBagScript
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
@@ -17,7 +18,7 @@ import org.rsmod.game.inv.Inventory
 class CoalBagBankTest {
     @Test
     fun GameTestState.`the bag takes its capacity out of the bank and puts it back with a full inventory`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
             val bank = openBankWith(coal = 100)
 
             click(times = 1)
@@ -37,7 +38,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank with less coal gives all of it once and keeps its placeholder`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
             val bank = openBankWith(coal = 21)
             player.setVarBit("varbit.bank_leaveplaceholders", 1)
 
@@ -55,7 +56,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank without coal fills nothing`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
             val bank = openBankWith(coal = 0)
 
             click(times = 2)
@@ -66,7 +67,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank stack at its limit leaves the rest in the bag`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
             val bank = openBankWith(coal = Int.MAX_VALUE - 4)
             player.setVarBit(STORED, 10)
 
