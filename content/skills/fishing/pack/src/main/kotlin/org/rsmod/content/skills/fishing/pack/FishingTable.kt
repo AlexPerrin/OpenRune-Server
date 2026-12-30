@@ -17,6 +17,8 @@ object FishingTable {
     const val COL_STR_REQ = 10
     const val COL_AGI_REQ = 11
     const val COL_LOOT_SOURCE = 12
+    const val COL_BIG_FISH = 13
+    const val COL_BIG_FISH_RATE = 14
 
     fun fishingSpot() = dbTable("dbtable.fishing_spot", serverOnly = true) {
         column("fish", COL_FISH, VarType.OBJ)
@@ -32,6 +34,8 @@ object FishingTable {
         column("str_req", COL_STR_REQ, VarType.INT)
         column("agi_req", COL_AGI_REQ, VarType.INT)
         column("loot_source", COL_LOOT_SOURCE, VarType.INT)
+        column("big_fish", COL_BIG_FISH, VarType.OBJ)
+        column("big_fish_rate", COL_BIG_FISH_RATE, VarType.INT)
 
         fun fish(
             name: String,
@@ -48,6 +52,8 @@ object FishingTable {
             count: Int = 1,
             strReq: Int = 0,
             agiReq: Int = 0,
+            bigFish: String? = null,
+            bigFishRate: Int? = null,
         ) =
             row(name) {
                 columnRSCM(COL_FISH, obj)
@@ -63,6 +69,8 @@ object FishingTable {
                 column(COL_STR_REQ, strReq)
                 column(COL_AGI_REQ, agiReq)
                 if (lootSource != null) column(COL_LOOT_SOURCE, lootSource)
+                bigFish?.let { columnRSCM(COL_BIG_FISH, it) }
+                bigFishRate?.let { column(COL_BIG_FISH_RATE, it) }
             }
 
         fish("dbrow.fishing_raw_shrimps", "obj.raw_shrimp", 0, 0, 1, 100, 48, 256, 82)
@@ -74,11 +82,11 @@ object FishingTable {
         fish("dbrow.fishing_raw_pike", "obj.raw_pike", 1, 1, 25, 600, 16, 96, 85)
         fish("dbrow.fishing_raw_lobster", "obj.raw_lobster", 2, 3, 40, 900, 6, 95, 88)
         fish("dbrow.fishing_raw_tuna", "obj.raw_tuna", 2, 4, 35, 800, 8, 64, 89)
-        fish("dbrow.fishing_raw_swordfish", "obj.raw_swordfish", 2, 4, 50, 1000, 4, 48, 89)
+        fish("dbrow.fishing_raw_swordfish", "obj.raw_swordfish", 2, 4, 50, 1000, 4, 48, 89, bigFish = "obj.poh_trophydrop_swordfish", bigFishRate = 2500)
         fish("dbrow.fishing_raw_mackerel", "obj.raw_mackerel", 3, 5, 16, 200, 5, 65, 90)
         fish("dbrow.fishing_raw_cod", "obj.raw_cod", 3, 5, 23, 450, 4, 55, 90)
-        fish("dbrow.fishing_raw_bass", "obj.raw_bass", 3, 5, 46, 1000, 3, 40, 90)
-        fish("dbrow.fishing_raw_shark", "obj.raw_shark", 3, 4, 76, 1100, 3, 40, 91)
+        fish("dbrow.fishing_raw_bass", "obj.raw_bass", 3, 5, 46, 1000, 3, 40, 90, bigFish = "obj.poh_trophydrop_bass", bigFishRate = 1000)
+        fish("dbrow.fishing_raw_shark", "obj.raw_shark", 3, 4, 76, 1100, 3, 40, 91, bigFish = "obj.poh_trophydrop_shark", bigFishRate = 5000)
         fish("dbrow.fishing_raw_monkfish", "obj.raw_monkfish", 4, 0, 62, 1200, 48, 90, 108)
         fish("dbrow.fishing_raw_rainbow_fish", "obj.hunting_raw_fish_special", 1, 2, 38, 800, 8, 64, 84)
         // UNVERIFIED: slimy eels have no source of their own in enum 4976, so none is sent (guess)
@@ -96,7 +104,7 @@ object FishingTable {
         fish("dbrow.fishing_minnow", "obj.minnow", 13, 0, 82, 261, 140, 280, 95, count = 10)
         // UNVERIFIED: enum 4976 has "Harpoon fishing (Barbarian)" and no other bare-handed source (guess)
         fish("dbrow.fishing_barehand_tuna", "obj.raw_tuna", 2, 10, 55, 800, 8, 64, 102, 80, 0, 1, strReq = 35)
-        fish("dbrow.fishing_barehand_swordfish", "obj.raw_swordfish", 2, 10, 70, 1000, 4, 48, 102, 100, 0, 1, strReq = 50)
-        fish("dbrow.fishing_barehand_shark", "obj.raw_shark", 3, 10, 96, 1100, 3, 40, 102, 110, 0, 1, strReq = 76)
+        fish("dbrow.fishing_barehand_swordfish", "obj.raw_swordfish", 2, 10, 70, 1000, 4, 48, 102, 100, 0, 1, strReq = 50, bigFish = "obj.poh_trophydrop_swordfish", bigFishRate = 2500)
+        fish("dbrow.fishing_barehand_shark", "obj.raw_shark", 3, 10, 96, 1100, 3, 40, 102, 110, 0, 1, strReq = 76, bigFish = "obj.poh_trophydrop_shark", bigFishRate = 5000)
     }
 }

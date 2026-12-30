@@ -15,4 +15,6 @@ data class FishRow(
     val agiReq: Int = 0,
     val baitOverride: String? = null,
     val lootSource: Int? = null,
+    val bigFish: String? = null,
+    val bigFishRate: Int? = null,
 )

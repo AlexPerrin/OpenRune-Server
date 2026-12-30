@@ -1,6 +1,5 @@
 package org.rsmod.content.skills.fishing.scripts
 
-import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
@@ -14,6 +13,7 @@ import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.skilling.SkillingAwardResult
 import org.rsmod.api.player.skilling.awardSkillingProduct
+import org.rsmod.api.player.skilling.recordSkillingProduct
 import org.rsmod.api.player.stat.agilityLvl
 import org.rsmod.api.player.stat.fishingLvl
 import org.rsmod.api.player.stat.resolveSkillRoll
@@ -24,6 +24,7 @@ import org.rsmod.api.player.stat.skillTool
 import org.rsmod.api.player.stat.statRate
 import org.rsmod.api.player.stat.strengthLvl
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpContentNpc1
 import org.rsmod.api.script.onOpContentNpc3
 import org.rsmod.api.script.onOpHeldU
@@ -34,6 +35,7 @@ import org.rsmod.api.table.cooking.CookingFoodsRow
 import org.rsmod.api.table.fishing.FishingMethodRow
 import org.rsmod.api.table.fishing.FishingSpotDefRow
 import org.rsmod.api.table.fishing.FishingSpotRow
+import org.rsmod.content.interfaces.collectionlog.CollectionLog
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.fishing.FishBarrel
 import org.rsmod.content.skills.fishing.FishRow
@@ -53,6 +55,7 @@ constructor(
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
     private val lootTracker: FishingLootTracker,
+    private val objRepo: ObjRepository,
 ) : PluginScript() {
 
     private val vowels = setOf('a', 'e', 'i', 'o', 'u')
@@ -86,6 +89,8 @@ constructor(
                         agiReq = r.agiReq,
                         baitOverride = if (r.fish.internalName == rainbowFishId) "obj.hunting_stripy_bird_feather" else null,
                         lootSource = r.lootSource,
+                        bigFish = r.bigFish?.internalName,
+                        bigFishRate = r.bigFishRate,
                     )
                 }
                 .also { cachedRows = it }
@@ -295,23 +300,30 @@ constructor(
         if (diabolicWorms && caught.fishId == rawAnglerfishId.asRSCM()) {
             xp *= DIABOLIC_WORMS_XP_MULTIPLIER
         }
+        val bigFish = caught.bigFish?.takeIf { caught.bigFishRate != null && random.of(caught.bigFishRate) == 0 }
         val count = if (caught.countMax > 1) random.of(1, caught.countMax) else 1
         val product =
             SkillingProduct(
                 player = player,
                 skill = "stat.fishing",
-                item = RSCM.getReverseMapping(RSCMType.OBJ, caught.fishId),
+                item = bigFish ?: type.internalName,
                 count = count,
                 experience = xp,
                 grantsExperience = true,
                 source = SkillingProductSource.Fishing(type),
             )
         val item = product.item
-        val landed = awardCatch(product, infernalHarpoon) ?: return
+        val landed = awardCatch(product, infernalHarpoon, bigFish != null) ?: return
 
         val name = type.name.lowercase().removePrefix("raw ")
         val article = if (active.article == "some") "some" else if (name.firstOrNull() in vowels) "an" else "a"
-        spam("You catch $article $name.")
+        if (bigFish != null) {
+            CollectionLog.grant(player, bigFish)
+            // UNVERIFIED: a spam message like the ordinary catch's (the wiki gives the text alone)
+            spam("You catch an enormous $name!")
+        } else {
+            spam("You catch $article $name.")
+        }
         if (caught.strXpTenths > 0) {
             statAdvance("stat.strength", caught.strXpTenths / 10.0 * xpMods.get(player, "stat.strength"))
         }
@@ -460,10 +472,16 @@ constructor(
     private fun ProtectedAccess.awardCatch(
         product: SkillingProduct,
         infernalHarpoon: Boolean,
+        isBigFish: Boolean,
     ): Int? {
         val cookingXp = if (infernalHarpoon) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
-            return if (awardSkillingProduct(product) == SkillingAwardResult.Success) product.count else null
+            val result = awardSkillingProduct(product)
+            if (result == SkillingAwardResult.InventoryFull && isBigFish) {
+                dropBigFish(product)
+                return product.count
+            }
+            return if (result == SkillingAwardResult.Success) product.count else null
         }
         publish(SkillingProductPrepareEvent(product))
         if (product.cancelled) {
@@ -488,6 +506,28 @@ constructor(
             )
         )
         return 0
+    }
+
+    // UNVERIFIED: with no free slot a big fish falls to the ground (the sources only keep it out of the barrel)
+    private fun ProtectedAccess.dropBigFish(product: SkillingProduct) {
+        invAddOrDrop(objRepo, product.item, product.count)
+        val fishingXp = if (product.grantsExperience) product.experience else 0.0
+        if (fishingXp > 0.0) {
+            statAdvance(product.skill, fishingXp)
+        }
+        player.recordSkillingProduct(product.skill, product.item, product.count)
+        publish(
+            SkillingActionCompleteEvent(
+                player,
+                SkillingActionContext.Product(
+                    skill = product.skill,
+                    item = product.item,
+                    count = product.count,
+                    experienceGranted = fishingXp,
+                    source = product.source,
+                ),
+            )
+        )
     }
 
     private fun cookingXpByRaw(): Map<String, Int> =
