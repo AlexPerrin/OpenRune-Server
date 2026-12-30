@@ -3,10 +3,13 @@ package org.rsmod.api.game.process.player
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.varp.baseVar
+import dev.openrune.types.varp.bits
 import net.rsprot.protocol.game.outgoing.varp.VarpLarge
 import net.rsprot.protocol.game.outgoing.varp.VarpReset
 import net.rsprot.protocol.game.outgoing.varp.VarpSmall
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.flushVarpsSetBeforeFirstTick
 import org.rsmod.api.player.vars.resyncAllVars
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.game.client.Client
 import org.rsmod.game.entity.Player
 
@@ -123,6 +127,31 @@ class VarpsBeforeFirstTickTest {
         )
     }
 
+    @Test
+    fun `a shown varbit is sent over the saved bits of its varp and is not stored`() {
+        val (player, sent) = player()
+        player.processedMapClock = 1
+        VarPlayerIntMapSetter.set(player, QUEST_STAGE, 40)
+        player.showVarBit(QUEST_STAGE, 195)
+        sent.clear()
+
+        VarPlayerIntMapSetter.set(player, QUEST_FLAG, 1)
+
+        val flag = ServerCacheManager.getVarbit(QUEST_FLAG)!!
+        val varp = flag.baseVar.id
+        val shown = 195 or (1 shl flag.bits.first)
+        assertEquals(listOf(varp to shown), sent.varps())
+
+        sent.clear()
+        player.resyncAllVars()
+        assertEquals(listOf(varp to shown), sent.varps().filter { it.first == varp })
+
+        assertEquals(shown, player.shownVars.backing[varp])
+        assertSame(player.shownVars.backing, player.shownVars.backing)
+        assertEquals(40, player.vars[QUEST_STAGE])
+        assertEquals(1, player.vars[QUEST_FLAG])
+    }
+
     private fun player(): Pair<Player, MutableList<Any>> {
         val client = RecordingClient()
         val player = Player()
@@ -179,6 +208,8 @@ class VarpsBeforeFirstTickTest {
         private const val DATE_VARS = "varp.date_vars"
         private const val DATE_MINUTES = "varp.date_minutes"
         private const val MAP_CLOCK = "varp.map_clock"
+        private const val QUEST_STAGE = "varbit.mm2_progress"
+        private const val QUEST_FLAG = "varbit.mm2_tracking_kruk"
         private const val MINUTE = 29_877_858
 
         @JvmStatic
