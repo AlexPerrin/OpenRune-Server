@@ -49,6 +49,7 @@ birdhouse_spaces = 65431
 hunter_wheat_push = 65442
 hunter_wheat_shifts = 65434
 hunter_aerial_shore = 40024
+hunter_pellem_armour = 31477
 
 [gamevals.dbrow]
 hunter_goat_pit = 63375
@@ -297,6 +298,10 @@ hunter_wheat_shifts_passages = 63391
 hunter_aerial_shore_west = 30802
 hunter_aerial_shore_east = 37034
 hunter_aerial_shore_south = 44432
+hunter_pellem_armour_top = 35799
+hunter_pellem_armour_legs = 41872
+hunter_pellem_armour_boots = 51158
+hunter_pellem_armour_cape = 37045
 
 [gamevals.timer]
 hunter_traps = 436
