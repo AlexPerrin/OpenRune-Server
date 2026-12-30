@@ -1,15 +1,16 @@
 package org.rsmod.content.skills.smithing
 
 import dev.openrune.ServerCacheManager
+import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
+import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
-import org.rsmod.content.interfaces.bank.scripts.BankOpenScript
 import org.rsmod.content.skills.smithing.coalbag.CoalBagScript
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
@@ -18,7 +19,7 @@ import org.rsmod.game.inv.Inventory
 class CoalBagBankTest {
     @Test
     fun GameTestState.`the bag takes its capacity out of the bank and puts it back with a full inventory`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class) {
             val bank = openBankWith(coal = 100)
 
             click(times = 1)
@@ -38,7 +39,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank with less coal gives all of it once and keeps its placeholder`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class) {
             val bank = openBankWith(coal = 21)
             player.setVarBit("varbit.bank_leaveplaceholders", 1)
 
@@ -56,7 +57,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank without coal fills nothing`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class) {
             val bank = openBankWith(coal = 0)
 
             click(times = 2)
@@ -67,7 +68,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank stack at its limit leaves the rest in the bag`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class, BankOpenScript::class) {
+        runGameTest(CoalBagScript::class, BankInvScript::class) {
             val bank = openBankWith(coal = Int.MAX_VALUE - 4)
             player.setVarBit(STORED, 10)
 
@@ -89,6 +90,7 @@ class CoalBagBankTest {
     }
 
     private fun GameTestScope.click(times: Int) {
+        player.ifSetEvents("component.bankside:items", player.inv.indices, IfEvent.Op9)
         val items = ServerCacheManager.fromComponent("component.bankside:items")
         repeat(times) { player.ifButton(items, comsub = 0, op = IfButtonOp.Op9) }
         advance()
