@@ -7,7 +7,9 @@ import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.delete
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
+import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
@@ -30,6 +32,15 @@ class ItemContainerScript : PluginScript() {
             onOpHeld2(open) { swapContainer(it.slot, open, container.closed) }
             onOpHeld3(open) { checkContainer(container) }
             onOpHeld4(open) { emptyContainer(container) }
+
+            for (item in listOf(closed, open)) {
+                onEvent<HeldBanksideEvents.EmptyContainer>(item.asRSCM(RSCMType.OBJ)) {
+                    for (slot in container.slots) {
+                        val stored = container.stored(player, slot)
+                        container.remove(player, slot, deposit(slot.obj, stored))
+                    }
+                }
+            }
 
             for (slot in container.slots) {
                 onOpHeldU(slot.obj, container.closed) { fillContainer(container, listOf(slot)) }

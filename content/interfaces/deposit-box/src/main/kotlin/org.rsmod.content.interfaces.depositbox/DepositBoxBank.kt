@@ -46,6 +46,12 @@ internal fun ProtectedAccess.bankDepositWorn(bankInv: BankInvScript): Boolean {
     return worn.freeSpace() != freeBefore
 }
 
+internal fun ProtectedAccess.bankEmptyContainers(bankInv: BankInvScript): Boolean {
+    var emptied = false
+    intoMainTab { emptied = with(bankInv) { this@bankEmptyContainers.emptyContainers() } }
+    return emptied
+}
+
 /** Deposits count of the item at clickedSlot using the deposit-ordering config, playing the animation whenever anything is deposited. */
 internal fun ProtectedAccess.depositInventoryItem(
     bankInv: BankInvScript,

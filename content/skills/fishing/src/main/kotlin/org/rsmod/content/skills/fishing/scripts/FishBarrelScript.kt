@@ -43,6 +43,9 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
             onOpHeld4(barrel) { dispatch(4, barrel) }
             onOpHeld5(barrel) { destroy(it) }
             onEvent<HeldBanksideEvents.Type>(barrel.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player) }
+            onEvent<HeldBanksideEvents.EmptyContainer>(barrel.asRSCM(RSCMType.OBJ)) {
+                emptyContents(player, deposit)
+            }
         }
 
         onOpHeldU(FISH_SACK, BARREL_CLOSED) { combine(BARREL_CLOSED, SACK_CLOSED) }
@@ -87,6 +90,15 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
             if (full) "You don't have enough space in your bank account."
             else "You empty the fish barrel into your bank."
         )
+    }
+
+    private fun emptyContents(player: Player, deposit: (String, Int) -> Int) {
+        val store = player.attr[FISH_BARREL_ATTR] ?: return
+        for (fish in store.keys.toList()) {
+            val count = store.getValue(fish)
+            val left = count - deposit(fish, count)
+            if (left > 0) store[fish] = left else store.remove(fish)
+        }
     }
 
     private suspend fun ProtectedAccess.dispatch(op: Int, barrel: String) {
