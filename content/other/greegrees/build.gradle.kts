@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(projects.api.areaChecker)
     implementation(projects.api.death)
+    implementation(projects.content.quest)
     testImplementation(projects.api.invStorage)
     testImplementation(projects.api.registry)
 }

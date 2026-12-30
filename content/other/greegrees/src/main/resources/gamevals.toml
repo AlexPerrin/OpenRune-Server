@@ -1,3 +1,6 @@
+[gamevals.enum]
+ape_atoll_tolerance = -1
+
 [gamevals.area]
 greegree_reach = -1
 
