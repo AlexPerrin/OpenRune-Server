@@ -2,6 +2,7 @@ package org.rsmod.content.interfaces.bank.scripts
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
+import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.aconverted.interf.IfButtonOp
@@ -321,7 +322,7 @@ constructor(
 
         // TODO(content): This message may be incorrect.
         if (result == TransactionResult.NotEnoughSpace && bank.occupiedSpace() >= bankCapacity) {
-            mes("You don't have enough space in your bank account.")
+            mes(BANK_FULL)
             return false
         }
 
@@ -431,7 +432,7 @@ constructor(
         if (stored == 0) {
             mes("You have nothing to deposit.")
         } else if (deposited < stored) {
-            mes("You don't have enough space in your bank account.")
+            mes(BANK_FULL)
         }
         setBanksideExtraOps()
         return deposited > 0
@@ -453,6 +454,34 @@ constructor(
                 }
             }
         return if (result.isOk()) result.completed else 0
+    }
+
+    private fun ProtectedAccess.withdrawContents(obj: String, count: Int): Int {
+        val slot = bank.indexOfFirst { it.isType(obj) }
+        if (slot == -1 || count <= 0) {
+            return 0
+        }
+        val result =
+            player
+                .invTransaction(bank) {
+                    delete(
+                        select(bank),
+                        obj.asRSCM(RSCMType.OBJ),
+                        count,
+                        slot,
+                        strict = false,
+                        placehold = alwaysPlacehold,
+                    )
+                }
+                .results
+                .last()
+        if (!result.isOk()) {
+            return 0
+        }
+        if (bank[slot] == null) {
+            notifySlotUpdate(slot)
+        }
+        return result.completed
     }
 
     private fun ProtectedAccess.depositInventory(
@@ -1189,8 +1218,8 @@ constructor(
         publish(dispose)
     }
 
-    private fun ProtectedAccess.setBanksideExtraOps() {
-        player.setBanksideExtraOps()
+    internal fun ProtectedAccess.setBanksideExtraOps() {
+        player.setBanksideExtraOps(eventBus)
     }
 
     private fun ProtectedAccess.setBankWornBonuses() {
@@ -1221,6 +1250,11 @@ constructor(
         val obj = inv[slot] ?: return resendSlot(inv, 0)
         val type = getInvObj(obj)
 
+        if (type.param(params.bankside_extraop).isNotBlank()) {
+            clickContainerOp(slot, type)
+            return
+        }
+
         if (type.wearpos1 != -1) {
             equipFromBankside(slot, type)
             return
@@ -1232,11 +1266,19 @@ constructor(
         val isConsumable = isFood || isPotion
         if (isConsumable) {
             opHeld1(slot)
-            return
         }
+    }
 
-        val event = HeldBanksideEvents.Type(player, slot, type)
-        publish(event)
+    private suspend fun ProtectedAccess.clickContainerOp(slot: Int, type: ItemServerType) {
+        var refused = false
+        val deposit = { obj: String, count: Int ->
+            depositContents(obj, count).also { if (it < count) refused = true }
+        }
+        publish(HeldBanksideEvents.Type(slot, type, deposit) { obj, count -> withdrawContents(obj, count) })
+        if (refused) {
+            mes(BANK_FULL)
+        }
+        setBanksideExtraOps()
     }
 
     private fun ProtectedAccess.wornOp(wornSlot: Int, op: IfButtonOp) {
@@ -1337,5 +1379,9 @@ constructor(
         if (bankCapacity == 0) {
             bankCapacity = bank_constants.default_capacity
         }
+    }
+
+    private companion object {
+        const val BANK_FULL = "You don't have enough space in your bank account."
     }
 }

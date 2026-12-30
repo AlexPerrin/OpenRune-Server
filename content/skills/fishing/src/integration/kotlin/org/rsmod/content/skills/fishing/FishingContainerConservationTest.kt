@@ -2,12 +2,12 @@ package org.rsmod.content.skills.fishing
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.types.ItemServerType
+import dev.openrune.types.aconverted.interf.IfButtonOp
 import dev.openrune.util.Wearpos
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
-import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
@@ -55,11 +55,10 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a full bank keeps the barrel contents`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = fullBank()
 
-            emptyIntoBank()
             emptyIntoBank()
 
             assertEquals(10, stored())
@@ -68,12 +67,11 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank stack overflow keeps the remainder in the barrel`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(SHARK, Int.MAX_VALUE - 4)
 
-            emptyIntoBank()
             emptyIntoBank()
 
             assertEquals(Int.MAX_VALUE, bank.count(SHARK))
@@ -82,7 +80,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank with room takes the whole barrel`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 0)
 
@@ -97,7 +95,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a later fish type still stacks after an earlier one cannot be banked`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             player.clearInv()
             player.inv[0] = InvObj(BARREL, 1)
@@ -110,7 +108,6 @@ class FishingContainerConservationTest {
             val bank = player.invMap.getOrPut("inv.bank")
             bank[0] = InvObj(TUNA, 10)
 
-            emptyIntoBank()
             emptyIntoBank()
 
             assertEquals(13, bank.count(TUNA))
@@ -339,8 +336,11 @@ class FishingContainerConservationTest {
     }
 
     private fun GameTestScope.emptyIntoBank() {
-        val type = checkNotNull(ServerCacheManager.getItem(BARREL))
-        eventBus.publish(HeldBanksideEvents.Type(player, 0, type))
+        player.inv[0] = InvObj(BARREL, 1)
+        player.openBank(eventBus)
+        val items = ServerCacheManager.fromComponent("component.bankside:items")
+        repeat(2) { player.ifButton(items, comsub = 0, op = IfButtonOp.Op9) }
+        advance()
     }
 
     private fun GameTestScope.pressEmptyContainers(times: Int) {

@@ -32,6 +32,9 @@ object PlankSack {
 
     fun freeSpace(player: Player): Int = (CAPACITY - total(player)).coerceAtLeast(0)
 
+    fun canFill(player: Player): Boolean =
+        freeSpace(player) > 0 && planks.any { player.inv.physicalCount(it.obj) > 0 }
+
     fun add(player: Player, plank: Plank, amount: Int): Int {
         val added = minOf(amount, freeSpace(player))
         if (added > 0) {
