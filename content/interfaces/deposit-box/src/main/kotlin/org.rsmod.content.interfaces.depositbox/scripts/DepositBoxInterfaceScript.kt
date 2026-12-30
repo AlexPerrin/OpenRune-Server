@@ -19,6 +19,7 @@ import org.rsmod.content.interfaces.bank.slotLockOpReplacesExamine
 import org.rsmod.content.interfaces.bank.toggleSlotLock
 import org.rsmod.content.interfaces.depositbox.bankDepositInv
 import org.rsmod.content.interfaces.depositbox.bankDepositWorn
+import org.rsmod.content.interfaces.depositbox.bankEmptyContainers
 import org.rsmod.content.interfaces.depositbox.configs.DepositBoxConstants
 import org.rsmod.content.interfaces.depositbox.depositInventoryItem
 import org.rsmod.content.interfaces.depositbox.depositOption1Qty
@@ -67,6 +68,12 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
         }
         onIfModalButton(DepositBoxConstants.COMP_DEPOSIT_WORN) {
             if (bankDepositWorn(bankInv)) {
+                playDepositAnim()
+            }
+        }
+
+        onIfModalButton("component.bank_depositbox:deposit_lootingbag") {
+            if (bankEmptyContainers(bankInv)) {
                 playDepositAnim()
             }
         }

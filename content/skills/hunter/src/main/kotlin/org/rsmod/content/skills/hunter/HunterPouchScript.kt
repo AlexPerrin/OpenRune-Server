@@ -30,6 +30,7 @@ import org.rsmod.api.table.hunter.HunterPouchesRow
 import org.rsmod.content.interfaces.bank.bankAppend
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.Inventory
+import org.rsmod.game.type.getInvObj
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.PluginScript
@@ -111,6 +112,9 @@ constructor(
                     onOpHeld3(item) { check(pouch) }
                     onOpHeld5(item) { destroy(pouch, item, it) }
                     onEvent<HeldBanksideEvents.Type>(item.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player, pouch) }
+                    onEvent<HeldBanksideEvents.EmptyContainer>(item.asRSCM(RSCMType.OBJ)) {
+                        emptyContents(player, pouch, deposit)
+                    }
                 }
                 onOpHeld4(size.closed) { toggle(pouch, size.closed, size.open, "open") }
                 onOpHeld4(size.open) { toggle(pouch, size.open, size.closed, "close") }
@@ -180,6 +184,16 @@ constructor(
         }
         // UNVERIFIED: the line for meat is from Leagues captures only, for furs it follows it (guess)
         player.mes("You deposit some ${pouch.noun} into your bank.", ChatType.Spam)
+    }
+
+    private fun emptyContents(player: Player, pouch: HunterPouch, deposit: (String, Int) -> Int) {
+        val store = pouch.store(player)
+        for (slot in store.indices) {
+            val obj = store[slot] ?: continue
+            val type = getInvObj(obj).internalName
+            val banked = deposit(type, obj.count)
+            if (banked > 0) player.invDel(store, type, banked, slot = slot)
+        }
     }
 
     private fun ProtectedAccess.check(pouch: HunterPouch) {

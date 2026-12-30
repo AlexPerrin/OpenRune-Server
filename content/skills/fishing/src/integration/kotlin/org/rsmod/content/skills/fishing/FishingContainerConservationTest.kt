@@ -10,6 +10,8 @@ import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.interfaces.bank.openBank
+import org.rsmod.content.interfaces.bank.scripts.BankInvScript
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.TackleBoxScript
 import org.rsmod.game.inv.InvObj
@@ -197,6 +199,58 @@ class FishingContainerConservationTest {
         }
 
     @Test
+    fun GameTestState.`the empty containers button leaves in the barrel what a full bank refuses`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = fullBank()
+
+            pressEmptyContainers(times = 2)
+
+            assertEquals(10, stored())
+            assertEquals(0, bank.count(SHARK))
+            assertEquals(BANK_CAPACITY, bank.occupiedSpace())
+        }
+
+    @Test
+    fun GameTestState.`the empty containers button fills a bank stack up to its limit and no further`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = smallBank(tabMain = 1)
+            bank[0] = InvObj(SHARK, Int.MAX_VALUE - 9)
+
+            pressEmptyContainers(times = 2)
+            assertEquals(Int.MAX_VALUE, bank.count(SHARK))
+            assertEquals(1, stored())
+
+            bank[0] = InvObj(SHARK, Int.MAX_VALUE - 1)
+            pressEmptyContainers(times = 2)
+            assertEquals(Int.MAX_VALUE, bank.count(SHARK))
+            assertEquals(0, stored())
+        }
+
+    @Test
+    fun GameTestState.`a held and a worn barrel of one store bank it once into the selected tab`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = smallBank(tabMain = 1)
+            bank[0] = InvObj(HARPOON, 1)
+            bank[1] = InvObj(POT, 1)
+            player.setVarBit("varbit.bank_tab_1", 1)
+            player.setVarBit("varbit.bank_currenttab", 1)
+            player.worn[Wearpos.Back.slot] = InvObj("obj.fish_sack_barrel_open", 1)
+
+            pressEmptyContainers(times = 2)
+
+            assertEquals(InvObj(HARPOON, 1), bank[0])
+            assertEquals(InvObj(SHARK, 10), bank[1])
+            assertEquals(InvObj(POT, 1), bank[2])
+            assertEquals(3, bank.occupiedSpace())
+            assertEquals(2, player.vars["varbit.bank_tab_1"])
+            assertEquals(1, player.vars["varbit.bank_tab_main"])
+            assertEquals(0, stored())
+        }
+
+    @Test
     fun GameTestState.`empty into a full inventory moves nothing`() =
         runGameTest(TackleBoxScript::class) {
             openBox(freeSlots = 0)
@@ -371,6 +425,13 @@ class FishingContainerConservationTest {
     private fun GameTestScope.emptyIntoBank() {
         val type = checkNotNull(ServerCacheManager.getItem(BARREL))
         eventBus.publish(HeldBanksideEvents.Type(player, 0, type))
+    }
+
+    private fun GameTestScope.pressEmptyContainers(times: Int) {
+        player.openBank(eventBus)
+        val button = ServerCacheManager.fromComponent("component.bankmain:depositcontainers")
+        repeat(times) { player.ifButton(button) }
+        advance()
     }
 
     private val GameTestScope.box: Inventory

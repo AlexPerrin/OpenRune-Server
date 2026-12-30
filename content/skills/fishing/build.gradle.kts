@@ -14,5 +14,6 @@ dependencies {
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.attr)
     integrationImplementation(projects.api.pluginCommons)
+    integrationImplementation(projects.content.interfaces.bank)
     integrationImplementation(projects.content.interfaces.collectionLog)
 }

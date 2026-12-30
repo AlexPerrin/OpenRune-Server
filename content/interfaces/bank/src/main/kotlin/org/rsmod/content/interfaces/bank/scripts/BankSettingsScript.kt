@@ -9,6 +9,7 @@ import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.TabDisplayMode
 import org.rsmod.content.interfaces.bank.alwaysPlacehold
 import org.rsmod.content.interfaces.bank.bankFillerMode
+import org.rsmod.content.interfaces.bank.depositContainersButton
 import org.rsmod.content.interfaces.bank.depositInvButton
 import org.rsmod.content.interfaces.bank.depositWornButton
 import org.rsmod.content.interfaces.bank.incinerator
@@ -43,6 +44,9 @@ class BankSettingsScript @Inject constructor(private val bankScript: BankInvScri
         onIfModalButton("component.bankmain:sideops_toggle") { toggleInvItemOptions() }
         onIfModalButton("component.bankmain:depositinv_toggle") { depositInvButton = !depositInvButton }
         onIfModalButton("component.bankmain:depositworn_toggle") { depositWornButton = !depositWornButton }
+        onIfModalButton("component.bankmain:depositcontainers_toggle") {
+            depositContainersButton = !depositContainersButton
+        }
         onIfModalButton("component.bankmain:release_placeholders") { selectReleasePlaceholders() }
         onIfModalButton("component.bankmain:bank_filler_1") { bankFillerMode = BankFillerMode.One }
         onIfModalButton("component.bankmain:bank_filler_10") { bankFillerMode = BankFillerMode.Ten }
