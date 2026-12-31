@@ -20,11 +20,12 @@ suspend fun ProtectedAccess.swingThrough(
     door: BoundLocInfo,
     openLeaf: String,
     sound: String,
+    openTicks: Int = DOOR_OPEN_TICKS,
 ) {
     val (near, far) = doorCrossing(coords, door.coords, door.shape, door.angle)
     stepInFront(near)
     soundSynth(sound)
-    locRepo.swing(door.coords, door.shape, door.angle, openLeaf, turns = 1)
+    locRepo.swing(door.coords, door.shape, door.angle, openLeaf, turns = 1, openTicks)
     forcedWalk(far, 1)
 }
 

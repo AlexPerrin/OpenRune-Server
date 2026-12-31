@@ -71,6 +71,7 @@ constructor(
         hunt.findNpcs(coords, ATTACKERS_RANGE, HuntVis.Off)
             .filter { it.facingTarget(playerList) == player }
             .forEach(Npc::resetMode)
+        resetAnim()
         anim("seq.human_death")
         delay(FALL_TICKS)
         fadeOverlay(0, CLEAR, 0, BLACK, FADE_CYCLES)
@@ -105,7 +106,13 @@ constructor(
         mes("You manage to pick the lock.")
         soundSynth("synth.locked")
         statAdvance("stat.thieving", PICK_XP)
-        swingThrough(locRepo, door, "loc.mm_jail_door_inactive", "synth.iron_door_open")
+        swingThrough(
+            locRepo,
+            door,
+            "loc.mm_jail_door_inactive",
+            "synth.iron_door_open",
+            DOOR_OPEN_TICKS,
+        )
     }
 
     private companion object {
@@ -123,5 +130,6 @@ constructor(
         const val PICK_LOW = 64
         const val PICK_HIGH = 255
         const val PICK_XP = 1.5
+        const val DOOR_OPEN_TICKS = 3
     }
 }
