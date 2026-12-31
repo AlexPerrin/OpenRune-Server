@@ -1,8 +1,8 @@
 [gamevals.queue]
-ape_atoll_knock_out = -1
+ape_atoll_knock_out = 27747
 
 [gamevals.varp]
-ape_atoll_knocked_out = -1
+ape_atoll_knocked_out = 32976
 
 [gamevals.enum]
 ape_atoll_tolerance = 39393

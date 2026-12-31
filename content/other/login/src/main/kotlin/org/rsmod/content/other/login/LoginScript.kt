@@ -7,7 +7,6 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.StatType
 import jakarta.inject.Inject
 import net.rsprot.protocol.game.outgoing.clan.VarClanDisable
-import net.rsprot.protocol.game.outgoing.friendchat.UpdateFriendChatChannelFullV2
 import net.rsprot.protocol.game.outgoing.misc.client.HideLocOps
 import net.rsprot.protocol.game.outgoing.misc.client.HideNpcOps
 import net.rsprot.protocol.game.outgoing.misc.client.HideObjOps
@@ -19,6 +18,7 @@ import org.rsmod.api.inv.weight.InvWeight
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.writeCentralSocialSnapshot
 import org.rsmod.api.net.central.writeCentralSocialSnapshotEmpty
+import org.rsmod.api.net.friendchat.FriendChats
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.MiscOutput
@@ -52,6 +52,7 @@ constructor(
     private val invisibleLevels: InvisibleLevels,
     private val config: ServerConfig,
     private val openRuneCentral: OpenRuneCentralWorldLink,
+    private val friendChats: FriendChats,
 ) : PluginScript() {
     private val statSyncEntries by lazy { statSyncEntries() }
 
@@ -80,7 +81,7 @@ constructor(
         sendRun()
         client.write(ResetAnims)
         client.write(MinimapToggle(0))
-        client.write(UpdateFriendChatChannelFullV2(UpdateFriendChatChannelFullV2.LeaveUpdate))
+        friendChats.resend(this)
         sendSocial(reconnect = true)
         client.write(UpdateTradingPost(UpdateTradingPost.ResetTradingPost))
     }

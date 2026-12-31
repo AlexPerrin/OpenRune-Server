@@ -15,7 +15,7 @@ raw_fish = 57
 fish_barrel_exceptions = 41495
 tackle_box_storable=65472
 fishing_extra_fish_chances=65436
-minnow_catch_counts=-1
+minnow_catch_counts=36535
 
 [gamevals.dbrow]
 fishing_raw_shrimps =63220
@@ -76,13 +76,13 @@ fishing_spot_infernal_eel =63169
 fishing_spot_karambwanji =63168
 fishing_spot_barbarian =63167
 fishing_spot_minnow =63166
-fishing_big_net_boots =-1
-fishing_big_net_seaweed =-1
-fishing_big_net_gloves =-1
-fishing_big_net_oyster =-1
-fishing_big_net_casket =-1
-fishing_karambwanji_shrimps =-1
-fishing_method_minnow =-1
+fishing_big_net_boots =43074
+fishing_big_net_seaweed =43181
+fishing_big_net_gloves =33407
+fishing_big_net_oyster =35856
+fishing_big_net_casket =49795
+fishing_karambwanji_shrimps =37850
+fishing_method_minnow =34447
 
 [gamevals.content]
 net_bait_fishing_spot =65533
@@ -107,7 +107,7 @@ minnow_rowboat_to_guild =65517
 molch_pearl = 40437
 
 [gamevals.varp]
-infernal_harpoon_settings=-1
+infernal_harpoon_settings=33284
 
 [gamevals.varbit]
-infernal_harpoon_keeps_raw=-1
+infernal_harpoon_keeps_raw=39441
