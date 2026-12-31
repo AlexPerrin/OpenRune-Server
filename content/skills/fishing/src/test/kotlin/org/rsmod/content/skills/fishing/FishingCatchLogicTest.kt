@@ -1,8 +1,6 @@
 package org.rsmod.content.skills.fishing
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 class FishingCatchLogicTest {
@@ -29,28 +27,28 @@ class FishingCatchLogicTest {
 
     @Test
     fun `a natural success keeps the fish that was rolled`() {
-        assertSame(high, FishingCatchLogic.settleCatch(eligible, high, success = true))
-        assertSame(low, FishingCatchLogic.settleCatch(eligible, low, success = true))
+        assertEquals(listOf(high), FishingCatchLogic.settleCatch(eligible, listOf(high), success = true))
+        assertEquals(listOf(low), FishingCatchLogic.settleCatch(eligible, listOf(low), success = true))
     }
 
     @Test
     fun `a natural failure catches nothing`() {
-        assertNull(FishingCatchLogic.settleCatch(eligible, null, success = false))
+        assertEquals(NONE, FishingCatchLogic.settleCatch(eligible, NONE, success = false))
     }
 
     @Test
     fun `a forced success with nothing rolled gives the lowest level fish`() {
-        assertSame(low, FishingCatchLogic.settleCatch(eligible, null, success = true))
+        assertEquals(listOf(low), FishingCatchLogic.settleCatch(eligible, NONE, success = true))
     }
 
     @Test
     fun `a forced failure discards the fish that was rolled`() {
-        assertNull(FishingCatchLogic.settleCatch(eligible, high, success = false))
+        assertEquals(NONE, FishingCatchLogic.settleCatch(eligible, listOf(high), success = false))
     }
 
     @Test
     fun `a forced success with no eligible fish catches nothing`() {
-        assertNull(FishingCatchLogic.settleCatch(emptyList(), null, success = true))
+        assertEquals(NONE, FishingCatchLogic.settleCatch(NONE, NONE, success = true))
     }
 
     private fun row(fishId: Int, level: Int) =
@@ -58,5 +56,6 @@ class FishingCatchLogicTest {
 
     private companion object {
         const val DELTA = 0.0001
+        val NONE = emptyList<FishRow>()
     }
 }

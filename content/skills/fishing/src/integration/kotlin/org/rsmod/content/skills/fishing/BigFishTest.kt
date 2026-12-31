@@ -8,6 +8,7 @@ import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
 import org.rsmod.api.invtx.invAdd
+import org.rsmod.api.obj.charges.ObjChargeManager
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onEvent
@@ -26,7 +27,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 class BigFishTest {
     @Test
     fun GameTestState.`a big bass takes the place of the raw bass and leaves the open barrel alone`() =
-        catchBigFish("obj.big_net", SHARK_SPOT, op = 1, "obj.raw_bass", "obj.poh_trophydrop_bass", xp = 100.0)
+        catchBigFish("obj.big_net", SHARK_SPOT, op = 1, "obj.raw_bass", "obj.poh_trophydrop_bass", xp = 100.0, missed = 8)
 
     @Test
     fun GameTestState.`the infernal harpoon does not cook a big swordfish`() =
@@ -114,7 +115,7 @@ class BigFishTest {
             assertEquals(1, player.collectionTransmit.count(BIG_SHARK))
         }
 
-    private fun GameTestState.catchBigFish(tool: String, npc: String, op: Int, raw: String, big: String, xp: Double) =
+    private fun GameTestState.catchBigFish(tool: String, npc: String, op: Int, raw: String, big: String, xp: Double, missed: Int = 0) =
         runGameTest(Fishing::class, FishBarrelScript::class) {
             prepare(tool)
             player.inv[1] = InvObj("obj.fish_barrel_open", 1)
@@ -122,6 +123,7 @@ class BigFishTest {
             val fishingBefore = player.statMap.getFineXP("stat.fishing")
             val cookingBefore = player.statMap.getFineXP("stat.cooking")
 
+            repeat(missed) { random.next = 100 }
             rolls(0, 0)
             fish(npc, op)
 
@@ -141,6 +143,7 @@ class BigFishTest {
         player.setCurrentLevel("stat.fishing", 99)
         player.xpRate = 1.0
         player.inv[0] = InvObj(tool, 1)
+        if (tool == INFERNAL_HARPOON) InfernalHarpoonCharges(ObjChargeManager()).fill(player.inv, 0)
     }
 
     private fun GameTestScope.rolls(first: Int, vararg rest: Int) {

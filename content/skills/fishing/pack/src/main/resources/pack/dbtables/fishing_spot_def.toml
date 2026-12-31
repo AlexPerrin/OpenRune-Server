@@ -84,4 +84,5 @@ op3 = -1
 [[dbrow.fishing_spot_minnow]]
 spot_id = 13
 content = "content.minnow_fishing_spot"
+op1 = 11
 op3 = -1
