@@ -18,7 +18,6 @@ import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onNpcQueueWithArgs
 import org.rsmod.game.entity.Npc
-import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.player.PlayerUid
 import org.rsmod.game.hit.HitType
