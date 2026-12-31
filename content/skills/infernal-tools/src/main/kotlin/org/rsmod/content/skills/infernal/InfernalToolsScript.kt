@@ -115,8 +115,7 @@ class InfernalToolsScript @Inject constructor(private val charges: InfernalToolC
         player.statBase(tool.gatherStat.internalName) >= tool.gatherLevel &&
             player.statBase(tool.processStat.internalName) >= tool.processLevel
 
-    // UNVERIFIED: a recharge gives the skill of the tool's own product, as the making does (the wiki names
-    // Firemaking for all three tools)
+    // UNVERIFIED: a recharge gives the same skills as the making (the wiki names Firemaking for all three tools)
     private fun ProtectedAccess.rewardExperience(tool: InfernalToolsRow) {
         statAdvance(tool.processStat.internalName, PROCESS_XP)
         statAdvance(tool.gatherStat.internalName, GATHER_XP)
