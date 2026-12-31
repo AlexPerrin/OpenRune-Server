@@ -110,8 +110,8 @@ symbols() {
   failed=1
 }
 
-folders() {  # the module folders holding the files changed since base
-  local f d; changed | while read -r f; do
+folders() {  # the module folders holding the files changed since base; every one with tests where a library moved, which no module's files show
+  local f d; { changed; git diff --quiet "$base" HEAD -- stack.lock || git ls-files '*/src/test/*' '*/src/integration/*'; } | while read -r f; do
     d=$(dirname "$f"); while [ "$d" != . ] && [ ! -f "$d/build.gradle.kts" ]; do d=$(dirname "$d"); done
     [ "$d" = . ] || [ -f "$d/settings.gradle.kts" ] || echo "$d"
   done | sort -u
@@ -132,7 +132,7 @@ test() {
   done
   [ ${#tasks[@]} -gt 0 ] || return 0
   run_tests "${tasks[@]}" && return; [ $failed = 0 ] || return
-  python3 api/checks/failures.py "${dirs[@]}" > "$out/failures" || cannot "api/checks/failures.py"
+  python3 api/checks/failures.py "$out/test.log" "${dirs[@]}" > "$out/failures" || cannot "api/checks/failures.py"
   [ -s "$out/failures" ] || { fail "test/run $(wrong test) -> $out/test.log"; return; }
   # A test that also fails on live, or on the upstream main merged here, is not the change's: named, and no failure of this tree.
   local ref folder task class name message there
@@ -157,7 +157,7 @@ again() {  # the tests named in $FAILED, in the copy of another commit
   local d task class tasks=() dirs=()
   while IFS=$'\t' read -r d task class; do [ -d "$d/src" ] || continue; dirs+=("$d"); tasks+=("$(project "$d"):$task" --tests "$class"); done < <(cut -f1-3 "$FAILED" | sort -u)
   [ ${#tasks[@]} -gt 0 ] || return 0
-  run_tests "${tasks[@]}" || python3 api/checks/failures.py $(printf '%s\n' "${dirs[@]}" | sort -u) > "$out/failures"
+  run_tests "${tasks[@]}" || python3 api/checks/failures.py "$out/test.log" $(printf '%s\n' "${dirs[@]}" | sort -u) > "$out/failures"
 }
 
 boot() {  # as upstream's CI: up to "Server ready". In a network of its own: no port of a running server, and nothing outside, is in reach.
