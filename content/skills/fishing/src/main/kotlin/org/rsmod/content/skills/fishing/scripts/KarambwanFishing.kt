@@ -17,6 +17,9 @@ import org.rsmod.api.script.onOpContentNpcU
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.stats.levelmod.InvisibleLevels
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.skills.fishing.FishBarrel
+import org.rsmod.content.skills.fishing.FishingLootTracker
+import org.rsmod.content.skills.fishing.rollExtraFish
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.plugin.scripts.PluginScript
@@ -28,6 +31,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val invisibleLvls: InvisibleLevels,
     private val mapClock: MapClock,
+    private val lootTracker: FishingLootTracker,
 ) : PluginScript() {
 
     private val karambwanType: ItemServerType by lazy {
@@ -65,7 +69,8 @@ constructor(
             return
         }
 
-        if (inv.isFull() && player.skillNeedsSpace("stat.fishing")) {
+        val barrelTakes = FishBarrel.takesIncoming(player, RAW_KARAMBWAN)
+        if (inv.isFull() && !barrelTakes && player.skillNeedsSpace("stat.fishing")) {
             mes("Your inventory is too full to hold any more fish.")
             soundSynth("synth.pillory_wrong")
             return
@@ -76,15 +81,20 @@ constructor(
             anim("seq.human_fish_onspot")
         }
 
-        var caught = false
+        var caught: Boolean? = null
         if (actionDelay < mapClock) {
             actionDelay = mapClock + (player.skillCycles("stat.fishing", 4) - 1).coerceAtLeast(1)
         } else if (actionDelay == mapClock) {
             caught = statRandom("stat.fishing", 5, 160, invisibleLvls, spot.visType.internalName)
         }
 
-        if (caught) {
+        if (caught != null) {
             invReplace(inv, LOADED_VESSEL, 1, EMPTY_VESSEL)
+        }
+        if (caught == false) {
+            spam("A Karambwan deftly snatches the Karambwanji from your vessel!")
+        }
+        if (caught == true) {
             val xp = 50.0 * xpMods.get(player, "stat.fishing")
             val product =
                 SkillingProduct(
@@ -96,8 +106,14 @@ constructor(
                     grantsExperience = true,
                     source = SkillingProductSource.Fishing(karambwanType),
                 )
-            if (awardSkillingProduct(product) == SkillingAwardResult.Success) {
-                spam("You catch a karambwan!")
+            val result = awardSkillingProduct(product) { spam("You catch a Karambwan!") }
+            if (result == SkillingAwardResult.Success) {
+                val kept =
+                    product.count +
+                        rollExtraFish(product) {
+                            if (awardSkillingProduct(it) == SkillingAwardResult.Success) it.count else null
+                        }
+                lootTracker.track(player, KARAMBWAN_LOOT_SOURCE, karambwanType.id, kept)
             }
         }
 
@@ -109,5 +125,6 @@ constructor(
         const val EMPTY_VESSEL = "obj.tbwt_karambwan_vessel"
         const val LOADED_VESSEL = "obj.tbwt_karambwan_vessel_loaded_with_karambwanji"
         const val RAW_KARAMBWAN = "obj.tbwt_raw_karambwan"
+        const val KARAMBWAN_LOOT_SOURCE = 99
     }
 }

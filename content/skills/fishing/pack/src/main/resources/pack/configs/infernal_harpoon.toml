@@ -1,0 +1,10 @@
+[[varp]]
+id = "varp.infernal_harpoon_settings"
+scope = "Perm"
+transmit = "Never"
+
+[[varbit]]
+id = "varbit.infernal_harpoon_keeps_raw"
+varp = "varp.infernal_harpoon_settings"
+startBit = 0
+endBit = 0

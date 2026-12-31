@@ -1,23 +1,24 @@
 package org.rsmod.content.skills.fishing
 
 import dev.openrune.ServerCacheManager
+import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.ItemServerType
+import dev.openrune.types.aconverted.interf.IfButtonOp
+import dev.openrune.util.Wearpos
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
 import org.rsmod.api.invtx.invAdd
-import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
+import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.interfaces.bank.openBank
+import org.rsmod.content.interfaces.bank.scripts.BankInvScript
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.TackleBoxScript
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 
-/* Obj transaction system is not thread-safe. */
-@Execution(ExecutionMode.SAME_THREAD)
 class FishingContainerConservationTest {
     @Test
     fun GameTestState.`28 sharks into 27 free slots leave one in the barrel`() =
@@ -80,12 +81,80 @@ class FishingContainerConservationTest {
         }
 
     @Test
-    fun GameTestState.`a full bank keeps the barrel contents`() =
+    fun GameTestState.`incoming fish fill a worn open sack barrel once and then stop at a full inventory`() =
         runGameTest(FishBarrelScript::class) {
+            seedBarrel(27)
+            fillInvAndWear(SACK_OPEN)
+
+            assertTrue(player.invAdd(player.inv, SHARK).success)
+            assertEquals(28, stored())
+            assertTrue(player.invAdd(player.inv, SHARK).failure)
+
+            assertEquals(28, stored())
+            assertEquals(0, player.inv.count(SHARK))
+        }
+
+    @Test
+    fun GameTestState.`fish past the space of the barrel and the inventory are refused whole`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(27)
+            fillInvAndWear(SACK_OPEN)
+            player.inv[0] = null
+
+            assertTrue(player.invAdd(player.inv, SHARK, 3).failure)
+            assertEquals(27, stored())
+            assertEquals(0, player.inv.count(SHARK))
+
+            assertTrue(player.invAdd(player.inv, SHARK, 2).success)
+            assertEquals(28, stored())
+            assertEquals(1, player.inv.count(SHARK))
+        }
+
+    @Test
+    fun GameTestState.`a worn closed sack barrel and a stackable fish leave the barrel as it is`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(1)
+            player.clearInv()
+            player.worn[Wearpos.Back.slot] = InvObj(SACK_CLOSED, 1)
+            assertTrue(player.invAdd(player.inv, SHARK).success)
+
+            player.worn[Wearpos.Back.slot] = InvObj(SACK_OPEN, 1)
+            assertTrue(player.invAdd(player.inv, MINNOW, 10).success)
+
+            assertEquals(1, stored())
+            assertEquals(0, storedOf(MINNOW))
+            assertEquals(1, player.inv.count(SHARK))
+            assertEquals(10, player.inv.count(MINNOW))
+        }
+
+    @Test
+    fun GameTestState.`fill past the space of the barrel leaves the rest and a fish it refuses in the inventory`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(26)
+            player.clearInv()
+            player.inv[0] = InvObj(BARREL, 1)
+            player.inv[1] = InvObj(HARPOONFISH, 1)
+            for (slot in 2..4) player.inv[slot] = InvObj(MANTA_RAY, 1)
+
+            player.withProtectedAccess {
+                opHeld1(0)
+                opHeld1(0)
+            }
+            advance()
+
+            assertEquals(26, stored())
+            assertEquals(2, storedOf(MANTA_RAY))
+            assertEquals(1, player.inv.count(MANTA_RAY))
+            assertEquals(0, storedOf(HARPOONFISH))
+            assertEquals(1, player.inv.count(HARPOONFISH))
+        }
+
+    @Test
+    fun GameTestState.`a full bank keeps the barrel contents`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = fullBank()
 
-            emptyIntoBank()
             emptyIntoBank()
 
             assertEquals(10, stored())
@@ -94,12 +163,11 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank stack overflow keeps the remainder in the barrel`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(SHARK, Int.MAX_VALUE - 4)
 
-            emptyIntoBank()
             emptyIntoBank()
 
             assertEquals(Int.MAX_VALUE, bank.count(SHARK))
@@ -108,7 +176,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank with room takes the whole barrel`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             val bank = smallBank(tabMain = 0)
 
@@ -123,7 +191,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a later fish type still stacks after an earlier one cannot be banked`() =
-        runGameTest(FishBarrelScript::class) {
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
             seedBarrel(10)
             player.clearInv()
             player.inv[0] = InvObj(BARREL, 1)
@@ -137,12 +205,63 @@ class FishingContainerConservationTest {
             bank[0] = InvObj(TUNA, 10)
 
             emptyIntoBank()
-            emptyIntoBank()
 
             assertEquals(13, bank.count(TUNA))
             assertEquals(0, bank.count(SHARK))
             assertEquals(10, stored())
             assertEquals(0, storedOf(TUNA))
+        }
+
+    @Test
+    fun GameTestState.`the empty containers button leaves in the barrel what a full bank refuses`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = fullBank()
+
+            pressEmptyContainers(times = 2)
+
+            assertEquals(10, stored())
+            assertEquals(0, bank.count(SHARK))
+            assertEquals(BANK_CAPACITY, bank.occupiedSpace())
+        }
+
+    @Test
+    fun GameTestState.`the empty containers button fills a bank stack up to its limit and no further`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = smallBank(tabMain = 1)
+            bank[0] = InvObj(SHARK, Int.MAX_VALUE - 9)
+
+            pressEmptyContainers(times = 2)
+            assertEquals(Int.MAX_VALUE, bank.count(SHARK))
+            assertEquals(1, stored())
+
+            bank[0] = InvObj(SHARK, Int.MAX_VALUE - 1)
+            pressEmptyContainers(times = 2)
+            assertEquals(Int.MAX_VALUE, bank.count(SHARK))
+            assertEquals(0, stored())
+        }
+
+    @Test
+    fun GameTestState.`a held and a worn barrel of one store bank it once into the selected tab`() =
+        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+            seedBarrel(10)
+            val bank = smallBank(tabMain = 1)
+            bank[0] = InvObj(HARPOON, 1)
+            bank[1] = InvObj(POT, 1)
+            player.setVarBit("varbit.bank_tab_1", 1)
+            player.setVarBit("varbit.bank_currenttab", 1)
+            player.worn[Wearpos.Back.slot] = InvObj("obj.fish_sack_barrel_open", 1)
+
+            pressEmptyContainers(times = 2)
+
+            assertEquals(InvObj(HARPOON, 1), bank[0])
+            assertEquals(InvObj(SHARK, 10), bank[1])
+            assertEquals(InvObj(POT, 1), bank[2])
+            assertEquals(3, bank.occupiedSpace())
+            assertEquals(2, player.vars["varbit.bank_tab_1"])
+            assertEquals(1, player.vars["varbit.bank_tab_main"])
+            assertEquals(0, stored())
         }
 
     @Test
@@ -274,6 +393,11 @@ class FishingContainerConservationTest {
         check(stored() == count) { "Barrel seeded with ${stored()} instead of $count." }
     }
 
+    private fun GameTestScope.fillInvAndWear(barrel: String) {
+        for (slot in player.inv.indices) player.inv[slot] = InvObj(HARPOON, 1)
+        player.worn[Wearpos.Back.slot] = InvObj(barrel, 1)
+    }
+
     private fun GameTestScope.stored(): Int =
         player.attr.getOrPut(BARREL_ATTR) { mutableMapOf() }[SHARK] ?: 0
 
@@ -313,8 +437,19 @@ class FishingContainerConservationTest {
     }
 
     private fun GameTestScope.emptyIntoBank() {
-        val type = checkNotNull(ServerCacheManager.getItem(BARREL))
-        eventBus.publish(HeldBanksideEvents.Type(player, 0, type))
+        player.inv[0] = InvObj(BARREL, 1)
+        player.openBank(eventBus)
+        player.ifSetEvents("component.bankside:items", player.inv.indices, IfEvent.Op9)
+        val items = ServerCacheManager.fromComponent("component.bankside:items")
+        repeat(2) { player.ifButton(items, comsub = 0, op = IfButtonOp.Op9) }
+        advance()
+    }
+
+    private fun GameTestScope.pressEmptyContainers(times: Int) {
+        player.openBank(eventBus)
+        val button = ServerCacheManager.fromComponent("component.bankmain:depositcontainers")
+        repeat(times) { player.ifButton(button) }
+        advance()
     }
 
     private val GameTestScope.box: Inventory
@@ -339,7 +474,12 @@ class FishingContainerConservationTest {
 
     private companion object {
         const val BARREL = "obj.fish_barrel_open"
+        const val SACK_OPEN = "obj.fish_sack_barrel_open"
+        const val SACK_CLOSED = "obj.fish_sack_barrel_closed"
+        const val MINNOW = "obj.minnow"
         const val SHARK = "obj.raw_shark"
+        const val MANTA_RAY = "obj.raw_mantaray"
+        const val HARPOONFISH = "obj.tempoross_raw_harpoonfish"
         const val TUNA = "obj.raw_tuna"
         const val EEL = "obj.aerial_fishing_mottled_eel"
         const val BAIT = "obj.fishing_bait"

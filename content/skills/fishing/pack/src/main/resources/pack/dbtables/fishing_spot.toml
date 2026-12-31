@@ -11,9 +11,19 @@ low = "INT"
 high = "INT"
 str_xp = { type = "INT", default = 0 }
 agi_xp = { type = "INT", default = 0 }
-count = "INT"
 str_req = { type = "INT", default = 0 }
 agi_req = { type = "INT", default = 0 }
+loot_source = "INT"
+big_fish = "OBJ"
+big_fish_rate = "INT"
+message = "STRING"
+count_levels = "INT"
+count_by_level = "ENUM"
+rolls = { type = "INT", default = 1 }
+net_order = { type = "INT", default = 0 }
+raw_fish = { type = "BOOLEAN", default = true }
+catch_anim = "STRING"
+catch_anim_alt = "STRING"
 
 [[dbrow.fishing_raw_shrimps]]
 fish = "obj.raw_shrimp"
@@ -21,7 +31,8 @@ level = 1
 xp = 100
 low = 48
 high = 256
-count = 1
+loot_source = 82
+message = "You catch some raw shrimps."
 
 [[dbrow.fishing_raw_anchovies]]
 fish = "obj.raw_anchovies"
@@ -29,7 +40,8 @@ level = 15
 xp = 400
 low = 24
 high = 128
-count = 1
+loot_source = 82
+message = "You catch some raw anchovies."
 
 [[dbrow.fishing_raw_sardine]]
 fish = "obj.raw_sardine"
@@ -38,7 +50,8 @@ level = 5
 xp = 200
 low = 32
 high = 192
-count = 1
+loot_source = 83
+message = "You catch a raw sardine."
 
 [[dbrow.fishing_raw_herring]]
 fish = "obj.raw_herring"
@@ -47,7 +60,8 @@ level = 10
 xp = 300
 low = 24
 high = 128
-count = 1
+loot_source = 83
+message = "You catch a raw herring."
 
 [[dbrow.fishing_raw_trout]]
 fish = "obj.raw_trout"
@@ -57,7 +71,8 @@ level = 20
 xp = 500
 low = 32
 high = 192
-count = 1
+loot_source = 84
+message = "You catch a raw trout"
 
 [[dbrow.fishing_raw_salmon]]
 fish = "obj.raw_salmon"
@@ -67,7 +82,8 @@ level = 30
 xp = 700
 low = 16
 high = 96
-count = 1
+loot_source = 84
+message = "You catch a raw salmon"
 
 [[dbrow.fishing_raw_pike]]
 fish = "obj.raw_pike"
@@ -77,7 +93,8 @@ level = 25
 xp = 600
 low = 16
 high = 96
-count = 1
+loot_source = 85
+message = "You catch a pike."
 
 [[dbrow.fishing_raw_lobster]]
 fish = "obj.raw_lobster"
@@ -87,7 +104,8 @@ level = 40
 xp = 900
 low = 6
 high = 95
-count = 1
+loot_source = 88
+message = "You catch a lobster."
 
 [[dbrow.fishing_raw_tuna]]
 fish = "obj.raw_tuna"
@@ -97,7 +115,8 @@ level = 35
 xp = 800
 low = 8
 high = 64
-count = 1
+loot_source = 89
+message = "You catch a raw tuna."
 
 [[dbrow.fishing_raw_swordfish]]
 fish = "obj.raw_swordfish"
@@ -107,7 +126,76 @@ level = 50
 xp = 1000
 low = 4
 high = 48
-count = 1
+loot_source = 89
+big_fish = "obj.poh_trophydrop_swordfish"
+big_fish_rate = 2500
+message = "You catch a raw swordfish."
+
+# UNVERIFIED: the lines and the experience of the five below (recorded on Leagues worlds alone)
+[[dbrow.fishing_big_net_boots]]
+fish = "obj.leather_boots"
+spot = 3
+method = 5
+level = 16
+xp = 10
+low = 10
+high = 10
+loot_source = 90
+message = "You catch some boots."
+raw_fish = false
+net_order = 1
+
+[[dbrow.fishing_big_net_seaweed]]
+fish = "obj.seaweed"
+spot = 3
+method = 5
+level = 16
+xp = 10
+low = 10
+high = 10
+loot_source = 90
+message = "You catch some seaweed."
+raw_fish = false
+net_order = 2
+
+[[dbrow.fishing_big_net_gloves]]
+fish = "obj.leather_gloves"
+spot = 3
+method = 5
+level = 16
+xp = 10
+low = 5
+high = 5
+loot_source = 90
+message = "You catch some gloves."
+raw_fish = false
+net_order = 3
+
+[[dbrow.fishing_big_net_oyster]]
+fish = "obj.oystershell"
+spot = 3
+method = 5
+level = 16
+xp = 100
+low = 3
+high = 7
+loot_source = 90
+message = "You catch an oyster shell."
+raw_fish = false
+net_order = 4
+
+[[dbrow.fishing_big_net_casket]]
+fish = "obj.casket"
+spot = 3
+method = 5
+level = 16
+xp = 100
+low = 1
+high = 2
+loot_source = 90
+message = "You catch a casket."
+raw_fish = false
+net_order = 5
 
 [[dbrow.fishing_raw_mackerel]]
 fish = "obj.raw_mackerel"
@@ -117,7 +205,10 @@ level = 16
 xp = 200
 low = 5
 high = 65
-count = 1
+loot_source = 90
+message = "You catch a raw mackerel."
+rolls = 2
+net_order = 6
 
 [[dbrow.fishing_raw_cod]]
 fish = "obj.raw_cod"
@@ -127,7 +218,8 @@ level = 23
 xp = 450
 low = 4
 high = 55
-count = 1
+loot_source = 90
+message = "You catch a raw cod."
 
 [[dbrow.fishing_raw_bass]]
 fish = "obj.raw_bass"
@@ -137,7 +229,10 @@ level = 46
 xp = 1000
 low = 3
 high = 40
-count = 1
+loot_source = 90
+big_fish = "obj.poh_trophydrop_bass"
+big_fish_rate = 1000
+message = "You catch a raw bass."
 
 [[dbrow.fishing_raw_shark]]
 fish = "obj.raw_shark"
@@ -147,7 +242,10 @@ level = 76
 xp = 1100
 low = 3
 high = 40
-count = 1
+loot_source = 91
+big_fish = "obj.poh_trophydrop_shark"
+big_fish_rate = 5000
+message = "You catch a shark!"
 
 [[dbrow.fishing_raw_monkfish]]
 fish = "obj.raw_monkfish"
@@ -156,7 +254,9 @@ level = 62
 xp = 1200
 low = 48
 high = 90
-count = 1
+loot_source = 108
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch a monkfish."
 
 [[dbrow.fishing_raw_rainbow_fish]]
 fish = "obj.hunting_raw_fish_special"
@@ -166,8 +266,11 @@ level = 38
 xp = 800
 low = 8
 high = 64
-count = 1
+loot_source = 84
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch a raw rainbow fish"
 
+# UNVERIFIED: slimy eels have no source of their own in enum 4976, so none is sent (guess)
 [[dbrow.fishing_raw_slimy_eel]]
 fish = "obj.mort_slimey_eel"
 spot = 5
@@ -176,7 +279,7 @@ level = 28
 xp = 650
 low = 10
 high = 80
-count = 1
+message = "You catch a raw slimy eel."
 
 [[dbrow.fishing_raw_cave_eel]]
 fish = "obj.raw_cave_eel"
@@ -186,7 +289,44 @@ level = 38
 xp = 800
 low = 10
 high = 80
-count = 1
+# UNVERIFIED: enum 4976 names a cave's sources Net and Harpoon, and its spots' second option is Bait (guess)
+loot_source = 87
+message = "You catch a raw cave eel."
+
+[[dbrow.fishing_cave_slimy_eel]]
+fish = "obj.mort_slimey_eel"
+spot = 6
+method = 1
+level = 28
+xp = 800
+low = 10
+high = 80
+loot_source = 87
+message = "You catch a raw slimy eel."
+
+[[dbrow.fishing_cave_frog_spawn]]
+fish = "obj.giant_frogspawn"
+spot = 6
+level = 33
+xp = 750
+low = 16
+high = 96
+loot_source = 86
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch some frog spawn."
+raw_fish = false
+
+[[dbrow.fishing_cave_swamp_weed]]
+fish = "obj.dorgesh_swamp_weed"
+spot = 6
+level = 33
+xp = 10
+low = 10
+high = 10
+loot_source = 86
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch some swamp weed."
+raw_fish = false
 
 [[dbrow.fishing_raw_lava_eel]]
 fish = "obj.raw_lava_eel"
@@ -196,7 +336,8 @@ level = 53
 xp = 300
 low = 16
 high = 96
-count = 1
+loot_source = 96
+message = "You catch a lava eel."
 
 [[dbrow.fishing_raw_anglerfish]]
 fish = "obj.raw_anglerfish"
@@ -206,7 +347,9 @@ level = 82
 xp = 1200
 low = 3
 high = 36
-count = 1
+loot_source = 103
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch an anglerfish."
 
 [[dbrow.fishing_raw_dark_crab]]
 fish = "obj.raw_dark_crab"
@@ -216,7 +359,9 @@ level = 85
 xp = 1300
 low = 3
 high = 40
-count = 1
+loot_source = 92
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch a dark crab."
 
 [[dbrow.fishing_raw_infernal_eel]]
 fish = "obj.infernal_eel"
@@ -226,7 +371,9 @@ level = 80
 xp = 950
 low = 30
 high = 93
-count = 1
+loot_source = 107
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch an infernal eel."
 
 [[dbrow.fishing_raw_karambwanji]]
 fish = "obj.tbwt_raw_karambwanji"
@@ -235,7 +382,19 @@ level = 5
 xp = 50
 low = 100
 high = 250
-count = 1
+loot_source = 100
+message = "You catch %d Karambwanji."
+count_levels = 5
+
+[[dbrow.fishing_karambwanji_shrimps]]
+fish = "obj.raw_shrimp"
+spot = 11
+level = 1
+xp = 100
+low = 48
+high = 256
+loot_source = 100
+message = "You catch some raw shrimps."
 
 [[dbrow.fishing_leaping_trout]]
 fish = "obj.brut_spawning_trout"
@@ -247,9 +406,10 @@ low = 32
 high = 192
 str_xp = 50
 agi_xp = 50
-count = 1
 str_req = 15
 agi_req = 15
+loot_source = 101
+message = "You catch a leaping trout."
 
 [[dbrow.fishing_leaping_salmon]]
 fish = "obj.brut_spawning_salmon"
@@ -261,9 +421,10 @@ low = 16
 high = 96
 str_xp = 60
 agi_xp = 60
-count = 1
 str_req = 30
 agi_req = 30
+loot_source = 101
+message = "You catch a leaping salmon."
 
 [[dbrow.fishing_leaping_sturgeon]]
 fish = "obj.brut_sturgeon"
@@ -275,18 +436,24 @@ low = 8
 high = 64
 str_xp = 70
 agi_xp = 70
-count = 1
 str_req = 45
 agi_req = 45
+loot_source = 101
+message = "You catch a leaping sturgeon."
 
 [[dbrow.fishing_minnow]]
 fish = "obj.minnow"
 spot = 13
+method = 11
 level = 82
 xp = 261
-low = 140
-high = 280
-count = 10
+# UNVERIFIED: the chance of this catch (fitted to the minnows an hour of the wiki's table)
+low = 16
+high = 190
+loot_source = 95
+# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
+message = "You catch %d minnows."
+count_by_level = "enum.minnow_catch_counts"
 
 [[dbrow.fishing_barehand_tuna]]
 fish = "obj.raw_tuna"
@@ -297,8 +464,12 @@ xp = 800
 low = 8
 high = 64
 str_xp = 80
-count = 1
 str_req = 35
+# UNVERIFIED: enum 4976 has "Harpoon fishing (Barbarian)" and no other bare-handed source (guess)
+loot_source = 102
+message = "You catch a raw tuna."
+catch_anim = "seq.brut_player_hand_fishing_end_tuna_1"
+catch_anim_alt = "seq.brut_player_hand_fishing_end_tuna_2"
 
 [[dbrow.fishing_barehand_swordfish]]
 fish = "obj.raw_swordfish"
@@ -309,8 +480,13 @@ xp = 1000
 low = 4
 high = 48
 str_xp = 100
-count = 1
 str_req = 50
+loot_source = 102
+big_fish = "obj.poh_trophydrop_swordfish"
+big_fish_rate = 2500
+message = "You catch a raw swordfish."
+catch_anim = "seq.brut_player_hand_fishing_end_swordfish_1"
+catch_anim_alt = "seq.brut_player_hand_fishing_end_swordfish_2"
 
 [[dbrow.fishing_barehand_shark]]
 fish = "obj.raw_shark"
@@ -321,5 +497,10 @@ xp = 1100
 low = 3
 high = 40
 str_xp = 110
-count = 1
 str_req = 76
+loot_source = 102
+big_fish = "obj.poh_trophydrop_shark"
+big_fish_rate = 5000
+message = "You catch a shark!"
+catch_anim = "seq.brut_player_hand_fishing_end_shark_1"
+catch_anim_alt = "seq.brut_player_hand_fishing_end_shark_2"

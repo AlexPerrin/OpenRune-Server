@@ -14,7 +14,7 @@ import org.rsmod.game.entity.Player
 @Singleton
 class CatCare @Inject constructor(private val followers: PetFollowers) {
     private val food: Set<String> = buildSet {
-        val raw = FishingSpotRow.all().map { it.fish.internalName }.filter { it !in INEDIBLE }
+        val raw = FishingSpotRow.all().filter { it.rawFish }.map { it.fish.internalName }.filter { it !in INEDIBLE }
         addAll(raw)
         addAll(CookingFoodsRow.all().filter { it.input.internalName in raw }.map { it.output.internalName })
         addAll(EXTRA_FOOD)
