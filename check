@@ -154,8 +154,12 @@ test() {
 }
 
 again() {  # the tests named in $FAILED, in the copy of another commit
-  local d task class tasks=() dirs=()
-  while IFS=$'\t' read -r d task class; do [ -d "$d/src" ] || continue; dirs+=("$d"); tasks+=("$(project "$d"):$task" --tests "$class"); done < <(cut -f1-3 "$FAILED" | sort -u)
+  local d task class last= tasks=() dirs=()
+  while IFS=$'\t' read -r d task class; do
+    [ -d "$d/src/$task" ] || continue   # one unknown task and Gradle runs none
+    [ "$last" = "$d $task" ] || { tasks+=("$(project "$d"):$task"); dirs+=("$d"); last="$d $task"; }   # once: of a task named twice it keeps the last --tests
+    tasks+=(--tests "$class")
+  done < <(cut -f1-3 "$FAILED" | LC_ALL=C sort -u)
   [ ${#tasks[@]} -gt 0 ] || return 0
   run_tests "${tasks[@]}" || python3 api/checks/failures.py "$out/test.log" $(printf '%s\n' "${dirs[@]}" | sort -u) > "$out/failures"
 }
