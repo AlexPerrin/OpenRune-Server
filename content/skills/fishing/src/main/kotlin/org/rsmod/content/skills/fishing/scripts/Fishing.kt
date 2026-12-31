@@ -7,6 +7,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.events.skilling.SkillingProduct
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -351,14 +352,18 @@ constructor(
                 grantsExperience = true,
                 source = SkillingProductSource.Fishing(type),
             )
-        val landed = awardCatch(product, infernalHarpoon, bigFish != null) ?: return null
-
-        if (bigFish != null) {
-            CollectionLog.grant(player, bigFish)
-            // UNVERIFIED: a spam message like the ordinary catch's (the wiki gives the text alone)
-            spam("You catch an enormous ${type.name.lowercase().removePrefix("raw ")}!")
-        } else {
-            spam(caught.message.format(product.count))
+        val landed =
+            awardCatch(product, infernalHarpoon, bigFish != null) {
+                if (bigFish != null) {
+                    CollectionLog.grant(player, bigFish)
+                    // UNVERIFIED: a spam message like the ordinary catch's (the wiki gives the text alone)
+                    spam("You catch an enormous ${type.name.lowercase().removePrefix("raw ")}!")
+                } else {
+                    spam(caught.message.format(product.count))
+                }
+            }
+        if (landed == null) {
+            return null
         }
         if (caught.strXpTenths > 0) {
             statAdvance("stat.strength", caught.strXpTenths / 10.0 * xpMods.get(player, "stat.strength"))
@@ -491,12 +496,13 @@ constructor(
         product: SkillingProduct,
         infernalHarpoon: Boolean,
         isBigFish: Boolean,
+        onAwarded: ProtectedAccess.() -> Unit = {},
     ): Int? {
         val cookingXp = if (infernalHarpoon) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
-            val result = awardSkillingProduct(product)
+            val result = awardSkillingProduct(product, onAwarded)
             if (result == SkillingAwardResult.InventoryFull && isBigFish) {
-                dropBigFish(product)
+                dropBigFish(product, onAwarded)
                 return product.count
             }
             return if (result == SkillingAwardResult.Success) product.count else null
@@ -512,6 +518,7 @@ constructor(
             statAdvance(product.skill, fishingXp)
         }
         statAdvance("stat.cooking", cookingXp / 2.0 * product.count * xpMods.get(player, "stat.cooking"))
+        onAwarded()
         // Completion still credits the catch, but no raw product survives for storage.
         publish(
             SkillingActionCompleteEvent(
@@ -526,17 +533,24 @@ constructor(
                 ),
             )
         )
+        if (!product.isBonus) {
+            publish(SkillingProductAwardedEvent(product))
+        }
         return 0
     }
 
     // UNVERIFIED: with no free slot a big fish falls to the ground (the sources only keep it out of the barrel)
-    private fun ProtectedAccess.dropBigFish(product: SkillingProduct) {
+    private fun ProtectedAccess.dropBigFish(
+        product: SkillingProduct,
+        onAwarded: ProtectedAccess.() -> Unit,
+    ) {
         invAddOrDrop(objRepo, product.item, product.count)
         val fishingXp = if (product.grantsExperience) product.experience else 0.0
         if (fishingXp > 0.0) {
             statAdvance(product.skill, fishingXp)
         }
         player.recordSkillingProduct(product.skill, product.item, product.count)
+        onAwarded()
         publish(
             SkillingActionCompleteEvent(
                 player,
@@ -549,6 +563,7 @@ constructor(
                 ),
             )
         )
+        publish(SkillingProductAwardedEvent(product))
     }
 
     private fun cookingXpByRaw(): Map<String, Int> =

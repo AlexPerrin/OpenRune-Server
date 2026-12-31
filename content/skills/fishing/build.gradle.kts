@@ -16,4 +16,5 @@ dependencies {
     integrationImplementation(projects.api.pluginCommons)
     integrationImplementation(projects.content.interfaces.bank)
     integrationImplementation(projects.content.interfaces.collectionLog)
+    integrationImplementation(projects.content.other.treasureTrails)
 }

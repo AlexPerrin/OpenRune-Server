@@ -106,8 +106,8 @@ constructor(
                     grantsExperience = true,
                     source = SkillingProductSource.Fishing(karambwanType),
                 )
-            if (awardSkillingProduct(product) == SkillingAwardResult.Success) {
-                spam("You catch a Karambwan!")
+            val result = awardSkillingProduct(product) { spam("You catch a Karambwan!") }
+            if (result == SkillingAwardResult.Success) {
                 val kept =
                     product.count +
                         rollExtraFish(product) {

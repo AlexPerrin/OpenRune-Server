@@ -11,6 +11,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.registry.obj.ObjRegistry
 import org.rsmod.api.registry.zone.ZoneUpdateMap
@@ -210,6 +211,23 @@ class AerialFishingTest {
         assertEquals(40, products.size)
         assertEquals(0, products.filter { it.item in fishes }.sumOf { it.count })
         assertEquals(0L, fishes.sumOf { f.total(it) })
+    }
+
+    @Test
+    fun `a fish eaten or a tench dropped wins what else a catch does, a fish lost does not`() {
+        levels()
+        val won = mutableListOf<String>()
+        f.events.subscribeUnbound(SkillingProductAwardedEvent::class.java) { won += product.item }
+        VarPlayerIntMapSetter.set(f.player, AerialFishingScript.WHOLE_FISH_TOGGLE, 1)
+        repeat(20) { catchFish() }
+        assertEquals(20, won.size)
+        won.clear()
+        f.player.inv[0] = InvObj(AerialFishingScript.KING_WORM, 300)
+        f.fill()
+        repeat(200) { catchFish() }
+        val tench = InvObj(AerialFishingScript.GOLDEN_TENCH, 1).id
+        assertEquals(ground().filter { it.type == tench }.sumOf { it.count }, won.size)
+        assertEquals(0, won.count { it in fishes })
     }
 
     @Test

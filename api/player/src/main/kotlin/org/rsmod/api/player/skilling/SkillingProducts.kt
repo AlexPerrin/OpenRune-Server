@@ -11,6 +11,7 @@ import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.events.skilling.SkillingInput
 import org.rsmod.api.player.events.skilling.SkillingProduct
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statAdvance
@@ -31,7 +32,10 @@ public enum class SkillingAwardResult {
     Cancelled,
 }
 
-public fun ProtectedAccess.awardSkillingProduct(product: SkillingProduct): SkillingAwardResult {
+public fun ProtectedAccess.awardSkillingProduct(
+    product: SkillingProduct,
+    onAwarded: ProtectedAccess.() -> Unit = {},
+): SkillingAwardResult {
     if (!product.isBonus) {
         publish(SkillingProductPrepareEvent(product))
     }
@@ -49,7 +53,11 @@ public fun ProtectedAccess.awardSkillingProduct(product: SkillingProduct): Skill
     }
 
     player.recordSkillingProduct(product.skill, product.item, product.count)
+    onAwarded()
     publish(product.toCompleteEvent())
+    if (!product.isBonus) {
+        publish(SkillingProductAwardedEvent(product))
+    }
     return SkillingAwardResult.Success
 }
 
@@ -75,6 +83,9 @@ public fun Player.awardSkillingProduct(
 
     recordSkillingProduct(product.skill, product.item, product.count)
     eventBus.publish(product.toCompleteEvent())
+    if (!product.isBonus) {
+        eventBus.publish(SkillingProductAwardedEvent(product))
+    }
     return SkillingAwardResult.Success
 }
 
