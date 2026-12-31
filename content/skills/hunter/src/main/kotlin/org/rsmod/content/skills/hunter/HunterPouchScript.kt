@@ -16,7 +16,6 @@ import org.rsmod.api.invtx.select
 import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.output.ChatType
-import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
@@ -26,8 +25,8 @@ import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeld5
+import org.rsmod.api.script.onProtectedEvent
 import org.rsmod.api.table.hunter.HunterPouchesRow
-import org.rsmod.content.interfaces.bank.bankAppend
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.type.getInvObj
@@ -111,7 +110,9 @@ constructor(
                     onOpHeld2(item) { empty(pouch) }
                     onOpHeld3(item) { check(pouch) }
                     onOpHeld5(item) { destroy(pouch, item, it) }
-                    onEvent<HeldBanksideEvents.Type>(item.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player, pouch) }
+                    onProtectedEvent<HeldBanksideEvents.Type>(item.asRSCM(RSCMType.OBJ)) {
+                        emptyIntoBank(pouch, it.deposit)
+                    }
                     onEvent<HeldBanksideEvents.EmptyContainer>(item.asRSCM(RSCMType.OBJ)) {
                         emptyContents(player, pouch, deposit)
                     }
@@ -169,21 +170,18 @@ constructor(
         }
     }
 
-    private fun emptyIntoBank(player: Player, pouch: HunterPouch) {
+    private fun ProtectedAccess.emptyIntoBank(pouch: HunterPouch, deposit: (String, Int) -> Int) {
         val store = pouch.store(player)
         if (store.isEmpty()) {
             // UNVERIFIED: the line (guess)
-            player.mes("Your ${pouch.noun} pouch is empty.")
+            mes("Your ${pouch.noun} pouch is empty.")
             return
         }
-        for (slot in store.indices) player.bankAppend(store, slot)
-        if (!store.isEmpty()) {
-            // UNVERIFIED: the line when the bank does not take all of it (guess: that of the bank)
-            player.mes("You don't have enough space in your bank account.")
-            return
-        }
-        // UNVERIFIED: the line for meat is from Leagues captures only, for furs it follows it (guess)
-        player.mes("You deposit some ${pouch.noun} into your bank.", ChatType.Spam)
+        emptyContents(player, pouch, deposit)
+        if (!store.isEmpty()) return
+        // UNVERIFIED: the line and the sound for meat are from Leagues captures only, for furs they follow it (guess)
+        soundSynth("synth.apple_splat")
+        mes("You deposit some ${pouch.noun} into your bank.", ChatType.Spam)
     }
 
     private fun emptyContents(player: Player, pouch: HunterPouch, deposit: (String, Int) -> Int) {

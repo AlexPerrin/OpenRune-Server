@@ -177,6 +177,9 @@ object EssencePouch {
     fun freeSpace(player: Player, tier: Tier): Int =
         (capacity(player, tier) - storedAmount(player, tier)).coerceAtLeast(0)
 
+    fun isFull(player: Player, tier: Tier): Boolean =
+        storedAmount(player, tier) > 0 && freeSpace(player, tier) == 0
+
     fun depositUpTo(player: Player, tier: Tier, amount: Int): Int {
         val toAdd = minOf(amount, freeSpace(player, tier))
         if (toAdd <= 0) {

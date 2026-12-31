@@ -13,7 +13,6 @@ import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
 import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.events.interact.HeldObjEvents
-import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
@@ -24,7 +23,7 @@ import org.rsmod.api.script.onOpHeld5
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpWorn2
 import org.rsmod.api.script.onOpWorn3
-import org.rsmod.content.interfaces.bank.bankAdd
+import org.rsmod.api.script.onProtectedEvent
 import org.rsmod.content.skills.fishing.FishBarrel
 import org.rsmod.content.skills.fishing.FishBarrel.BARREL_CLOSED
 import org.rsmod.content.skills.fishing.FishBarrel.BARREL_OPEN
@@ -41,7 +40,7 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
         for (barrel in ALL_BARRELS) {
             onOpHeld1(barrel) { fill() }
             onOpHeld5(barrel) { destroy(it) }
-            onEvent<HeldBanksideEvents.Type>(barrel.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player) }
+            onProtectedEvent<HeldBanksideEvents.Type>(barrel.asRSCM(RSCMType.OBJ)) { emptyIntoBank(it.deposit) }
             onEvent<HeldBanksideEvents.EmptyContainer>(barrel.asRSCM(RSCMType.OBJ)) {
                 emptyContents(player, deposit)
             }
@@ -107,30 +106,16 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
         )
     }
 
-    private fun emptyIntoBank(player: Player) {
-        val store = FishBarrel.contents(player)
+    private fun ProtectedAccess.emptyIntoBank(deposit: (String, Int) -> Int) {
+        val store = contents()
         if (store.isEmpty()) {
-            player.mes("The fish barrel is empty.")
+            mes("The fish barrel is empty.")
             return
         }
-        val iterator = store.entries.iterator()
-        var full = false
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            val type = checkNotNull(ServerCacheManager.getItem(entry.key))
-            val added = player.bankAdd(type, entry.value)
-            if (added >= entry.value) {
-                iterator.remove()
-            } else {
-                entry.setValue(entry.value - added)
-                full = true
-            }
+        emptyContents(player, deposit)
+        if (store.isEmpty()) {
+            mes("You empty the fish barrel into your bank.")
         }
-        // UNVERIFIED: Bank capacity message (guess).
-        player.mes(
-            if (full) "You don't have enough space in your bank account."
-            else "You empty the fish barrel into your bank."
-        )
     }
 
     private fun emptyContents(player: Player, deposit: (String, Int) -> Int) {

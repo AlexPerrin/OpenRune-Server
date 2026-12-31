@@ -17,7 +17,6 @@ import org.rsmod.content.interfaces.bank.insertMode
 import org.rsmod.content.interfaces.bank.invItemOptions
 import org.rsmod.content.interfaces.bank.lastQtyInput
 import org.rsmod.content.interfaces.bank.leftClickQtyMode
-import org.rsmod.content.interfaces.bank.setBanksideExtraOps
 import org.rsmod.content.interfaces.bank.tabDisplayMode
 import org.rsmod.content.interfaces.bank.tutorialButton
 import org.rsmod.content.interfaces.bank.withdrawCert
@@ -76,7 +75,7 @@ class BankSettingsScript @Inject constructor(private val bankScript: BankInvScri
 
     private fun ProtectedAccess.toggleInvItemOptions() {
         invItemOptions = !invItemOptions
-        player.setBanksideExtraOps()
+        with(bankScript) { setBanksideExtraOps() }
     }
 
     private suspend fun ProtectedAccess.selectReleasePlaceholders() {

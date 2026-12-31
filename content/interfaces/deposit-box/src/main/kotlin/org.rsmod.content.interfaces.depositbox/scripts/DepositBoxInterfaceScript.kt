@@ -4,7 +4,6 @@ import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
 import dev.openrune.types.aconverted.interf.IfSubType
 import jakarta.inject.Inject
-import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.ui.ifCloseOverlay
 import org.rsmod.api.player.ui.ifOpenSub
@@ -15,8 +14,10 @@ import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
+import org.rsmod.content.interfaces.bank.setBanksideExtraOps
 import org.rsmod.content.interfaces.bank.slotLockOpReplacesExamine
 import org.rsmod.content.interfaces.bank.toggleSlotLock
+import org.rsmod.content.interfaces.depositbox.bankContainerOp
 import org.rsmod.content.interfaces.depositbox.bankDepositInv
 import org.rsmod.content.interfaces.depositbox.bankDepositWorn
 import org.rsmod.content.interfaces.depositbox.bankEmptyContainers
@@ -29,7 +30,6 @@ import org.rsmod.content.interfaces.depositbox.hideDepositWornButton
 import org.rsmod.content.interfaces.depositbox.playDepositAnim
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
-import org.rsmod.game.type.getInvObj
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -97,6 +97,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
         }
 
     private fun Player.onDepositBoxOpen() {
+        setBanksideExtraOps(eventBus)
         setItemEvents()
         disableMainInventory()
     }
@@ -128,7 +129,9 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
             toggleSlotLock(slot)
             return
         }
-        val obj = inv[slot] ?: return
+        if (inv[slot] == null) {
+            return
+        }
         when (op) {
             IfButtonOp.Op1 -> depositInventoryItem(bankInv, slot, depositOption1Qty())
             IfButtonOp.Op2 -> depositInventoryItem(bankInv, slot, 1)
@@ -141,7 +144,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
                 }
             }
             IfButtonOp.Op6 -> depositInventoryItem(bankInv, slot, Int.MAX_VALUE)
-            IfButtonOp.Op9 -> publish(HeldBanksideEvents.Type(player, slot, getInvObj(obj)))
+            IfButtonOp.Op9 -> bankContainerOp(bankInv, slot)
             IfButtonOp.Op10 -> objExamine(inv, slot)
             else -> {}
         }

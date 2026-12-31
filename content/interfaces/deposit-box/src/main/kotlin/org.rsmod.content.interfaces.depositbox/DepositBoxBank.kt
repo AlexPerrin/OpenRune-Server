@@ -5,6 +5,7 @@ import org.rsmod.content.interfaces.bank.BankTab
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
 import org.rsmod.content.interfaces.bank.selectedTab
 import org.rsmod.game.inv.Inventory
+import org.rsmod.game.type.getInvObj
 
 /** A deposit box only deposits into the main tab, so each deposit runs with the main tab selected and the player's tab selection in the bank is restored afterward. */
 private inline fun ProtectedAccess.intoMainTab(block: () -> Unit) {
@@ -50,6 +51,11 @@ internal fun ProtectedAccess.bankEmptyContainers(bankInv: BankInvScript): Boolea
     var emptied = false
     intoMainTab { emptied = with(bankInv) { this@bankEmptyContainers.emptyContainers() } }
     return emptied
+}
+
+internal suspend fun ProtectedAccess.bankContainerOp(bankInv: BankInvScript, slot: Int) {
+    val type = getInvObj(inv[slot] ?: return)
+    intoMainTab { with(bankInv) { containerOp(slot, type, withdraws = false) } }
 }
 
 /** Deposits count of the item at clickedSlot using the deposit-ordering config, playing the animation whenever anything is deposited. */
