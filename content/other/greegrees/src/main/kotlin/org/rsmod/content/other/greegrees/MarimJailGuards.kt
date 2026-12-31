@@ -65,14 +65,15 @@ internal constructor(
         val route = type.patrol ?: return
         val waypoint = route[patrolWaypointIndex].destination
         val stop = CoordGrid(waypoint.x, waypoint.z, waypoint.level)
-        when {
-            coords != stop -> if (currentMapClock >= legEnd) teleport(collision, stop)
-            patrolWaypointIndex == route.lastIndex -> {
-                defaultMode()
-                // UNVERIFIED: he heads for his own spot (seen of Trefaji, not always of Aberab)
-                walk(spawnCoords)
-            }
-            else -> legEnd = currentMapClock + LEG_TICKS
+        if (coords != stop) {
+            if (currentMapClock < legEnd) return
+            teleport(collision, stop)
+        }
+        legEnd = currentMapClock + LEG_TICKS
+        if (patrolWaypointIndex == route.lastIndex) {
+            defaultMode()
+            // UNVERIFIED: he heads for his own spot (seen of Trefaji, not always of Aberab)
+            walk(spawnCoords)
         }
     }
 
@@ -100,7 +101,7 @@ internal constructor(
         loseGrip()
         anim("seq.human_mm_flyback", delay = FLYBACK_DELAY)
         soundSynth("synth.gorilla_bigpunch")
-        // UNVERIFIED: the range (24 punches recorded; the wiki has up to 20)
+        // UNVERIFIED: the range (27 punches recorded; the wiki has up to 20)
         val damage = random.of(MIN_DAMAGE, MAX_DAMAGE)
         player.takeInstantHit(guard, HitType.Typeless, damage, { processQueuedHit(it) })
         flyBack(guard)
