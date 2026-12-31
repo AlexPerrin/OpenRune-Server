@@ -17,6 +17,7 @@ internal class ApeAtollTolerance @Inject constructor(private val greegrees: Gree
         }
 
     override fun isTolerant(npc: Npc, player: Player): Boolean {
+        if (player.knockedOut) return true
         val tolerant = afterMonkeyMadness[npc.type.id] ?: return false
         return greegrees.held(player) != null || (tolerant && player.hasFinishedMonkeyMadness())
     }

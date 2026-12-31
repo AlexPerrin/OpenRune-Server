@@ -6,7 +6,6 @@ import org.rsmod.api.mechanics.toxins.Toxin
 import org.rsmod.api.mechanics.toxins.ToxinImmunity
 import org.rsmod.api.player.hit.modifier.NoopPlayerHitModifier
 import org.rsmod.api.player.hit.queueHit
-import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.game.entity.Npc
@@ -155,7 +154,7 @@ public object PlayerPoison {
             player.timer("timer.player_poison", TICK_INTERVAL)
         }
         if (notify) {
-            player.mes("You have been poisoned!", ChatType.Spam)
+            player.mes("You have been poisoned!")
         }
         Toxin.syncStatusOrbs(player)
         if (notify) {
