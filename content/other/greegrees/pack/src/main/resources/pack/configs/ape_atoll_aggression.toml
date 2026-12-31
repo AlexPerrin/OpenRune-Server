@@ -1,0 +1,119 @@
+[[npc]]
+id = "npc.mm_warehouse_spider"
+inherit = "npc.mm_warehouse_spider"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_jungle_snake"
+inherit = "npc.mm_jungle_snake"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_jungle_spider"
+inherit = "npc.mm_jungle_spider"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_jungle_scorpion"
+inherit = "npc.mm_jungle_scorpion"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_religious_guard"
+inherit = "npc.mm_religious_guard"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_religious_trapdoor_guard"
+inherit = "npc.mm_religious_trapdoor_guard"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_padulah"
+inherit = "npc.mm_padulah"
+huntMode = "hunt.aggressive_melee"
+huntRange = 6
+
+[[npc]]
+id = "npc.mm_ravine_archer"
+inherit = "npc.mm_ravine_archer"
+huntMode = "hunt.aggressive_ranged"
+attackRange = 15
+huntRange = 15
+
+[[npc]]
+id = "npc.mm_posted_archer"
+inherit = "npc.mm_posted_archer"
+huntMode = "hunt.aggressive_ranged"
+attackRange = 15
+huntRange = 15
+
+# UNVERIFIED: the ranges (the posted archers')
+[[npc]]
+id = "npc.mm_monkey_archer"
+inherit = "npc.mm_monkey_archer"
+huntMode = "hunt.aggressive_ranged"
+attackRange = 15
+huntRange = 15
+
+[[npc]]
+id = "npc.mm_zombie_monkey_small"
+inherit = "npc.mm_zombie_monkey_small"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_zombie_monkey_large_guard"
+inherit = "npc.mm_zombie_monkey_large_guard"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_zombie_monkey_large"
+inherit = "npc.mm_zombie_monkey_large"
+huntMode = "hunt.aggressive_melee"
+
+[[npc]]
+id = "npc.mm_skeleton"
+inherit = "npc.mm_skeleton"
+huntMode = "hunt.aggressive_melee"
+maxRange = 14
+huntRange = 14
+
+# UNVERIFIED: both ranges (the wiki says high)
+[[npc]]
+id = "npc.mm2_maniacal_monkey_maze"
+inherit = "npc.mm2_maniacal_monkey_maze"
+huntMode = "hunt.aggressive_melee"
+maxRange = 10
+huntRange = 10
+
+# UNVERIFIED: the hunt range (the maniacal monkey's)
+[[npc]]
+id = "npc.mm2_monkey_archer_maze"
+inherit = "npc.mm2_monkey_archer_maze"
+huntMode = "hunt.aggressive_ranged"
+huntRange = 10
+
+# UNVERIFIED: the scorpion after Monkey Madness II (as the rest of the surface)
+[[enum]]
+isServerOnly = true
+id = "enum.ape_atoll_tolerance"
+keyType = "NPC"
+valueType = "BOOLEAN"
+
+[enum.values]
+"npc.mm_warehouse_spider" = true
+"npc.mm_jungle_snake" = true
+"npc.mm_jungle_spider" = true
+"npc.mm_jungle_scorpion" = true
+"npc.mm_religious_guard" = true
+"npc.mm_religious_trapdoor_guard" = true
+"npc.mm_padulah" = true
+"npc.mm_ravine_archer" = true
+"npc.mm_posted_archer" = true
+"npc.mm_monkey_archer" = true
+"npc.mm_zombie_monkey_small" = false
+"npc.mm_zombie_monkey_large_guard" = false
+"npc.mm_zombie_monkey_large" = false
+"npc.mm_skeleton" = false
+"npc.mm2_maniacal_monkey_maze" = false
+"npc.mm2_monkey_archer_maze" = false

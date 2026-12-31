@@ -2,6 +2,7 @@ package org.rsmod.api.core.module
 
 import com.google.inject.Provider
 import jakarta.inject.Inject
+import org.rsmod.api.npc.aggression.AggressionToleranceHook
 import org.rsmod.api.player.hook.GroundItemDropResolver
 import org.rsmod.api.player.hook.HeldEquipValidateHook
 import org.rsmod.api.player.hook.PlayerGroundItemDropHook
@@ -21,6 +22,7 @@ import org.rsmod.module.ExtendedModule
 
 public object PlayerModule : ExtendedModule() {
     override fun bind() {
+        newSetBinding<AggressionToleranceHook>()
         newSetBinding<PlayerTeleportValidateHook>()
         newSetBinding<HeldEquipValidateHook>()
         newSetBinding<PlayerGroundItemDropHook>()

@@ -1,0 +1,19 @@
+[gamevals.enum]
+ape_atoll_tolerance = -1
+
+[gamevals.area]
+greegree_reach = -1
+
+[gamevals.dbtable]
+greegrees = -1
+
+[gamevals.dbrow]
+greegree_small_ninja = -1
+greegree_medium_ninja = -1
+greegree_gorilla = -1
+greegree_bearded_gorilla = -1
+greegree_ancient_gorilla = -1
+greegree_small_zombie = -1
+greegree_large_zombie = -1
+greegree_karamjan = -1
+greegree_kruk = -1
