@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.infernal
 
+import dev.openrune.types.StatType
 import jakarta.inject.Inject
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.righthand
@@ -43,8 +44,8 @@ class InfernalToolsScript @Inject constructor(private val charges: InfernalToolC
             doubleobjbox(
                 SMOULDERING_STONE,
                 dragon,
-                "You need level ${tool.gatherLevel} ${tool.gatherStat.displayName} and level " +
-                    "${tool.processLevel} ${tool.processStat.displayName} to make an infernal $noun.",
+                "You need level ${tool.gatherLevel} ${nameOf(tool.gatherStat)} and level " +
+                    "${tool.processLevel} ${nameOf(tool.processStat)} to make an infernal $noun.",
             )
             return
         }
@@ -110,6 +111,8 @@ class InfernalToolsScript @Inject constructor(private val charges: InfernalToolC
             doubleobjbox(refused.variantGameval, SMOULDERING_STONE, refused.message)
         }
     }
+
+    private fun nameOf(stat: StatType): String = stat.displayName.replaceFirstChar(Char::uppercase)
 
     private fun ProtectedAccess.meetsLevels(tool: InfernalToolsRow): Boolean =
         player.statBase(tool.gatherStat.internalName) >= tool.gatherLevel &&
