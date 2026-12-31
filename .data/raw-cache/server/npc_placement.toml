@@ -3232,7 +3232,7 @@ respawnDir = "East"
 [[npc]]
 id = "npc.mm_aberab"
 inherit = "npc.mm_aberab"
-wanderRange = 4
+wanderRange = 3
 
 [[npc]]
 id = "npc.mm_bunkdo"
@@ -3277,7 +3277,7 @@ wanderRange = 1
 [[npc]]
 id = "npc.mm_trefaji"
 inherit = "npc.mm_trefaji"
-wanderRange = 4
+wanderRange = 3
 
 [[npc]]
 id = "npc.mm_waydar"

@@ -27,8 +27,15 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 private const val KNOCK_OUT = "queue.ape_atoll_knock_out"
 
+private val CELL = CoordGrid(2770, 2793)
+private const val CELL_WIDTH = 7
+private const val CELL_LENGTH = 2
+private const val CLEAR = 255
+private const val BLACK = 0
+private const val FADE_CYCLES = 50
+private const val FADE_TICKS = 4
+
 internal var Player.knockedOut: Boolean by boolVarp("varp.ape_atoll_knocked_out")
-    private set
 
 internal class RavineArcherArrows
 @Inject
@@ -51,6 +58,24 @@ constructor(private val tolerance: ApeAtollTolerance, private val random: GameRa
     }
 }
 
+internal fun ProtectedAccess.loseGrip() {
+    stopAction()
+    clearQueue(KNOCK_OUT)
+    player.combatClearQueue()
+    player.knockedOut = true
+}
+
+internal suspend fun ProtectedAccess.carryToMarimCell() {
+    fadeOverlay(0, CLEAR, 0, BLACK, FADE_CYCLES)
+    delay(FADE_TICKS)
+    val wakeAt = CELL.translate(random.of(CELL_WIDTH), random.of(CELL_LENGTH))
+    telejump(wakeAt, TeleportType.Exempt)
+    player.knockedOut = false
+    loadDelay()
+    fadeOverlay(0, BLACK, 0, CLEAR, FADE_CYCLES)
+    delay(FADE_TICKS)
+}
+
 class MarimJail
 @Inject
 constructor(
@@ -64,24 +89,14 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.knockOut() {
-        stopAction()
-        clearQueue(KNOCK_OUT)
-        player.combatClearQueue()
-        player.knockedOut = true
+        loseGrip()
         hunt.findNpcs(coords, ATTACKERS_RANGE, HuntVis.Off)
             .filter { it.facingTarget(playerList) == player }
             .forEach(Npc::resetMode)
         resetAnim()
         anim("seq.human_death")
         delay(FALL_TICKS)
-        fadeOverlay(0, CLEAR, 0, BLACK, FADE_CYCLES)
-        delay(FADE_TICKS)
-        val wakeAt = CELL.translate(random.of(CELL_WIDTH), random.of(CELL_LENGTH))
-        telejump(wakeAt, TeleportType.Exempt)
-        player.knockedOut = false
-        loadDelay()
-        fadeOverlay(0, BLACK, 0, CLEAR, FADE_CYCLES)
-        delay(FADE_TICKS)
+        carryToMarimCell()
         PlayerPoison.tryPoison(player, severity = ARROW_POISON)
         try {
             objbox("obj.iron_arrow_p", "You have been hit by poisoned arrows and knocked out!")
@@ -116,15 +131,8 @@ constructor(
     }
 
     private companion object {
-        val CELL = CoordGrid(2770, 2793)
-        const val CELL_WIDTH = 7
-        const val CELL_LENGTH = 2
         const val ATTACKERS_RANGE = 20
-        const val CLEAR = 255
-        const val BLACK = 0
-        const val FADE_CYCLES = 50
         const val FALL_TICKS = 3
-        const val FADE_TICKS = 4
         const val ARROW_POISON = 3
         const val PICK_TICKS = 3
         const val PICK_LOW = 64
