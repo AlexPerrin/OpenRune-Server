@@ -15,7 +15,7 @@ import org.rsmod.map.CoordGrid
  * invisible wall and the open leaf stands on the tile across the wall, turned a quarter clockwise.
  * A player who clicked the door from the tile beside it steps in front of it first.
  */
-internal suspend fun ProtectedAccess.swingThrough(
+suspend fun ProtectedAccess.swingThrough(
     locRepo: LocRepository,
     door: BoundLocInfo,
     openLeaf: String,

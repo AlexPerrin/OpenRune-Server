@@ -1,3 +1,9 @@
+[gamevals.queue]
+ape_atoll_knock_out = -1
+
+[gamevals.varp]
+ape_atoll_knocked_out = -1
+
 [gamevals.enum]
 ape_atoll_tolerance = -1
 

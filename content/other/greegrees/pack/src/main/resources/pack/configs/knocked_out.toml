@@ -1,0 +1,5 @@
+[[varp]]
+isServerOnly = true
+id = "varp.ape_atoll_knocked_out"
+scope = "Temp"
+transmit = "Never"
