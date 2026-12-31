@@ -1,0 +1,24 @@
+[gamevals.dbtable]
+infernal_tools = -1
+infernal_tool_variants = -1
+
+[gamevals.dbrow]
+infernal_tool_axe = -1
+infernal_tool_pickaxe = -1
+infernal_tool_harpoon = -1
+infernal_variant_ornamental_pickaxe = -1
+infernal_variant_upgraded_pickaxe = -1
+infernal_variant_trailblazer_pickaxe = -1
+infernal_variant_trailblazer_axe = -1
+infernal_variant_trailblazer_harpoon = -1
+
+[gamevals.enum]
+infernal_tool_products = -1
+
+[gamevals.varp]
+infernal_tools_settings = -1
+
+[gamevals.varbit]
+infernal_axe_switched_off = -1
+infernal_pickaxe_switched_off = -1
+infernal_harpoon_switched_off = -1

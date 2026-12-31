@@ -1,0 +1,62 @@
+[[dbtable.infernal_tools]]
+isServerOnly = true
+
+[columns]
+noun = "STRING"
+dragon = "OBJ"
+charged = "OBJ"
+empty = "OBJ"
+gather_stat = "STAT"
+gather_level = "INT"
+process_stat = "STAT"
+process_level = "INT"
+process_text = "STRING"
+create_seq = "SEQ"
+recharge_seq = "SEQ"
+recharge_spot = "SPOTANIM"
+switched_off = "VARBIT"
+
+[[dbrow.infernal_tool_axe]]
+noun = "axe"
+dragon = "obj.dragon_axe"
+charged = "obj.infernal_axe"
+empty = "obj.infernal_axe_empty"
+gather_stat = "stat.woodcutting"
+gather_level = 61
+process_stat = "stat.firemaking"
+process_level = 85
+process_text = "burn the logs you cut"
+create_seq = "seq.smouderstone_charge_axe"
+recharge_seq = "seq.smouderstone_recharge_axe"
+recharge_spot = "spotanim.charge_infernal_axe"
+switched_off = "varbit.infernal_axe_switched_off"
+
+[[dbrow.infernal_tool_pickaxe]]
+noun = "pickaxe"
+dragon = "obj.dragon_pickaxe"
+charged = "obj.infernal_pickaxe"
+empty = "obj.infernal_pickaxe_empty"
+gather_stat = "stat.mining"
+gather_level = 61
+process_stat = "stat.smithing"
+process_level = 85
+process_text = "smelt the ore you mine"
+create_seq = "seq.smouderstone_charge_pickaxe"
+recharge_seq = "seq.smouderstone_recharge_pickaxe"
+recharge_spot = "spotanim.charge_infernal_pickaxe"
+switched_off = "varbit.infernal_pickaxe_switched_off"
+
+[[dbrow.infernal_tool_harpoon]]
+noun = "harpoon"
+dragon = "obj.dragon_harpoon"
+charged = "obj.infernal_harpoon"
+empty = "obj.infernal_harpoon_empty"
+gather_stat = "stat.fishing"
+gather_level = 75
+process_stat = "stat.cooking"
+process_level = 85
+process_text = "cook the fish you catch"
+create_seq = "seq.smouderstone_charge_harpoon"
+recharge_seq = "seq.smouderstone_recharge_harpoon"
+recharge_spot = "spotanim.charge_infernal_harpoon"
+switched_off = "varbit.infernal_harpoon_switched_off"

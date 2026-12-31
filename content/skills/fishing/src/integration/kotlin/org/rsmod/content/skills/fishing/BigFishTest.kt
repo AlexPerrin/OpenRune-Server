@@ -12,11 +12,13 @@ import org.rsmod.api.obj.charges.ObjChargeManager
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onEvent
+import org.rsmod.api.table.InfernalToolsRow
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.interfaces.collectionlog.collectionTransmit
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.Fishing
+import org.rsmod.content.skills.infernal.InfernalToolCharges
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.stat.PlayerStatMap
 import org.rsmod.map.CoordGrid
@@ -143,7 +145,10 @@ class BigFishTest {
         player.setCurrentLevel("stat.fishing", 99)
         player.xpRate = 1.0
         player.inv[0] = InvObj(tool, 1)
-        if (tool == INFERNAL_HARPOON) InfernalHarpoonCharges(ObjChargeManager()).fill(player.inv, 0)
+        if (tool == INFERNAL_HARPOON) {
+            InfernalToolCharges(ObjChargeManager())
+                .fill(player.inv, 0, InfernalToolsRow.getRow("dbrow.infernal_tool_harpoon"))
+        }
     }
 
     private fun GameTestScope.rolls(first: Int, vararg rest: Int) {

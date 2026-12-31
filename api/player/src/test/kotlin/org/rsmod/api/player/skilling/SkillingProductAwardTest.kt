@@ -141,6 +141,22 @@ class SkillingProductAwardTest {
 
     @ParameterizedTest
     @EnumSource(Entry::class)
+    fun `a product destroyed by a subscriber needs no room and still grants xp`(entry: Entry) {
+        val f = Fixture(entry)
+        f.fillWith(IRON_ORE)
+        f.onPrepare { product.count = 0 }
+        val before = f.snapshot()
+
+        val result = f.award(f.bar(inputs = emptyList()))
+
+        assertEquals(SkillingAwardResult.Success, result)
+        assertEquals(before, f.snapshot())
+        assertEquals(FINE_XP, f.fineXp())
+        assertEquals(1, f.completed.size)
+    }
+
+    @ParameterizedTest
+    @EnumSource(Entry::class)
     fun `a subscriber's added input is taken with the rest or not at all`(entry: Entry) {
         val f = Fixture(entry)
         f.give(IRON_ORE, 1)

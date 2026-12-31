@@ -4,23 +4,26 @@ import jakarta.inject.Inject
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.stat.miningLvl
-import org.rsmod.api.player.stat.statAdvance
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onEvent
+import org.rsmod.api.table.InfernalToolsRow
 import org.rsmod.api.table.mining.MiningRocksRow
+import org.rsmod.content.skills.infernal.InfernalProducts
+import org.rsmod.content.skills.infernal.InfernalToolCharges.Companion.INFERNAL_PICKAXE
 import org.rsmod.content.skills.mining.configs.miningXp
-import org.rsmod.game.type.getInvObj
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-class MiningProductPrepareScript @Inject constructor(private val random: GameRandom) : PluginScript() {
+class MiningProductPrepareScript
+@Inject
+constructor(private val random: GameRandom, private val infernal: InfernalProducts) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<SkillingProductPrepareEvent> {
             val source = product.source as? SkillingProductSource.Mining ?: return@onEvent
             applyEssenceUpgrade()
             applyBraceletOfClay(source.rockData)
             applySandstoneOrGranite(source.rockData)
-            applyInfernalSmelt()
+            infernal.consume(product, InfernalToolsRow.getRow(INFERNAL_PICKAXE))
         }
     }
 
@@ -72,27 +75,6 @@ class MiningProductPrepareScript @Inject constructor(private val random: GameRan
         }
     }
 
-    private fun SkillingProductPrepareEvent.applyInfernalSmelt() {
-        val hasInfernal =
-            product.player.worn.any {
-                it != null && getInvObj(it).internalName == "obj.infernal_pickaxe"
-            } ||
-                product.player.inv.any {
-                    it != null && getInvObj(it).internalName == "obj.infernal_pickaxe"
-                }
-        if (!hasInfernal) {
-            return
-        }
-        if (random.of(3) != 0) {
-            return
-        }
-        val bar = ORE_TO_BAR[product.item] ?: return
-        val smithXp = BAR_SMITH_XP[bar] ?: return
-        product.item = bar
-        product.count = 1
-        product.player.statAdvance("stat.smithing", smithXp)
-    }
-
     private fun isSoftClayRock(data: MiningRocksRow): Boolean {
         val ore = data.oreItem ?: return false
         return ore.gameval == "obj.softclay"
@@ -114,29 +96,6 @@ class MiningProductPrepareScript @Inject constructor(private val random: GameRan
                 "obj.enakh_granite_tiny" to 50.0,
                 "obj.enakh_granite_small" to 60.0,
                 "obj.enakh_granite_medium" to 75.0,
-            )
-
-        private val ORE_TO_BAR =
-            mapOf(
-                "obj.copper_ore" to "obj.bronze_bar",
-                "obj.tin_ore" to "obj.bronze_bar",
-                "obj.iron_ore" to "obj.iron_bar",
-                "obj.silver_ore" to "obj.silver_bar",
-                "obj.gold_ore" to "obj.gold_bar",
-                "obj.mithril_ore" to "obj.mithril_bar",
-                "obj.adamantite_ore" to "obj.adamantite_bar",
-                "obj.runite_ore" to "obj.runite_bar",
-            )
-
-        private val BAR_SMITH_XP =
-            mapOf(
-                "obj.bronze_bar" to 6.25,
-                "obj.iron_bar" to 12.5,
-                "obj.silver_bar" to 13.67,
-                "obj.gold_bar" to 22.5,
-                "obj.mithril_bar" to 30.0,
-                "obj.adamantite_bar" to 37.5,
-                "obj.runite_bar" to 50.0,
             )
     }
 }

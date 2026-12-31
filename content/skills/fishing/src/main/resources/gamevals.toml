@@ -105,9 +105,3 @@ minnow_rowboat_to_guild =65517
 
 [gamevals.currency]
 molch_pearl = 40437
-
-[gamevals.varp]
-infernal_harpoon_settings=33284
-
-[gamevals.varbit]
-infernal_harpoon_keeps_raw=39441

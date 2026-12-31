@@ -15,6 +15,7 @@ class StatBoostSpecialAttacks @Inject constructor(private val worldRepo: WorldRe
         registerInstant("obj.trailblazer_axe_no_infernal", ::lumberUpRed)
         registerInstant("obj.3a_axe", ::lumberUpSilver)
         registerInstant("obj.infernal_axe", ::lumberUpRed)
+        registerInstant("obj.infernal_axe_empty", ::lumberUpRed)
         registerInstant("obj.trailblazer_axe", ::lumberUpRed)
         registerInstant("obj.crystal_axe", ::lumberUpSilver)
 

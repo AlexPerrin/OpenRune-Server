@@ -1,0 +1,29 @@
+[[dbtable.infernal_tool_variants]]
+isServerOnly = true
+
+[columns]
+variant = "OBJ"
+shown_alone = "OBJ"
+message = "STRING"
+
+[[dbrow.infernal_variant_ornamental_pickaxe]]
+variant = "obj.zalcano_pickaxe"
+shown_alone = "obj.infernal_pickaxe"
+message = "The ornamental pickaxe is too extravagant to convert into an infernal pickaxe."
+
+[[dbrow.infernal_variant_upgraded_pickaxe]]
+variant = "obj.dragon_pickaxe_pretty"
+shown_alone = "obj.infernal_pickaxe"
+message = "The cosmetically upgraded pickaxe is too beautiful to convert into an infernal pickaxe."
+
+[[dbrow.infernal_variant_trailblazer_pickaxe]]
+variant = "obj.trailblazer_pickaxe_no_infernal"
+message = "This Trailblazer tool is too extravagant to convert into an infernal pickaxe."
+
+[[dbrow.infernal_variant_trailblazer_axe]]
+variant = "obj.trailblazer_axe_no_infernal"
+message = "This Trailblazer tool is too extravagant to convert into an infernal pickaxe."
+
+[[dbrow.infernal_variant_trailblazer_harpoon]]
+variant = "obj.trailblazer_harpoon_no_infernal"
+message = "This Trailblazer tool is too extravagant to convert into an infernal pickaxe."

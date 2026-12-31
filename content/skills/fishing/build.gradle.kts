@@ -11,6 +11,7 @@ dependencies {
     implementation(projects.content.interfaces.bank)
     implementation(projects.content.interfaces.collectionLog)
     implementation(projects.content.quest)
+    implementation(projects.content.skills.infernalTools)
     implementation(projects.content.skills.utils)
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.attr)
@@ -18,5 +19,6 @@ dependencies {
     integrationImplementation(projects.api.pluginCommons)
     integrationImplementation(projects.content.interfaces.bank)
     integrationImplementation(projects.content.interfaces.collectionLog)
+    integrationImplementation(projects.content.skills.infernalTools)
     integrationImplementation(projects.content.other.treasureTrails)
 }

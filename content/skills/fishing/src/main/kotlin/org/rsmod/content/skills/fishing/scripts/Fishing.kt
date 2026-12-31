@@ -32,6 +32,7 @@ import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.stats.levelmod.InvisibleLevels
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.api.table.InfernalToolsRow
 import org.rsmod.api.table.TeleportJewelleryPiecesRow
 import org.rsmod.api.table.cooking.CookingFoodsRow
 import org.rsmod.api.table.fishing.FishingMethodRow
@@ -43,9 +44,10 @@ import org.rsmod.content.skills.fishing.FishRow
 import org.rsmod.content.skills.fishing.FishingCatchLogic
 import org.rsmod.content.skills.fishing.FishingLootTracker
 import org.rsmod.content.skills.fishing.Gate
-import org.rsmod.content.skills.fishing.InfernalHarpoonCharges
 import org.rsmod.content.skills.fishing.hasRoomFor
 import org.rsmod.content.skills.fishing.rollExtraFish
+import org.rsmod.content.skills.infernal.InfernalToolCharges
+import org.rsmod.content.skills.infernal.InfernalToolCharges.Companion.INFERNAL_HARPOON
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.plugin.scripts.PluginScript
@@ -58,7 +60,7 @@ constructor(
     private val invisibleLvls: InvisibleLevels,
     private val worldRepo: WorldRepository,
     private val lootTracker: FishingLootTracker,
-    private val infernalHarpoon: InfernalHarpoonCharges,
+    private val infernalTools: InfernalToolCharges,
     private val objRepo: ObjRepository,
 ) : PluginScript() {
 
@@ -455,7 +457,7 @@ constructor(
 
     private fun ProtectedAccess.usableInfernalHarpoon(): Boolean =
         player.fishingLvl >= INFERNAL_HARPOON_LEVEL &&
-            (carrying(InfernalHarpoonCharges.CHARGED) || carrying(InfernalHarpoonCharges.EMPTY))
+            (carrying("obj.infernal_harpoon") || carrying("obj.infernal_harpoon_empty"))
 
     private fun ProtectedAccess.usableCrystalHarpoon(harpoon: String): Boolean =
         player.fishingLvl >= CRYSTAL_HARPOON_LEVEL &&
@@ -515,7 +517,8 @@ constructor(
         isBigFish: Boolean,
         onAwarded: ProtectedAccess.() -> Unit = {},
     ): Int? {
-        val cooks = harpooned && usableInfernalHarpoon() && infernalHarpoon.cooks(player)
+        val infernalHarpoon = InfernalToolsRow.getRow(INFERNAL_HARPOON)
+        val cooks = harpooned && usableInfernalHarpoon() && infernalTools.works(player, infernalHarpoon)
         val cookingXp = if (cooks) cookingXpByRaw()[product.item] else null
         if (cookingXp == null || random.of(3) != 0) {
             val result = awardSkillingProduct(product, onAwarded)
@@ -531,7 +534,7 @@ constructor(
         if (product.cancelled) {
             return null
         }
-        infernalHarpoon.spend(player)
+        infernalTools.spend(player, infernalHarpoon)
         val fishingXp = if (product.grantsExperience) product.experience else 0.0
         if (fishingXp > 0.0) {
             statAdvance(product.skill, fishingXp)
