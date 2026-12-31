@@ -5,6 +5,7 @@ id = "varn.marim_guard_leg_end"
 id = "npc.mm_aberab"
 inherit = "npc.mm_aberab"
 timer = 1
+wanderRange = 3
 
 [[npc.waypoints]]
 destination = { x = 2768, z = 2798, level = 0 }
@@ -62,6 +63,7 @@ destination = { x = 2767, z = 2800, level = 0 }
 id = "npc.mm_trefaji"
 inherit = "npc.mm_trefaji"
 timer = 1
+wanderRange = 3
 
 [[npc.waypoints]]
 destination = { x = 2768, z = 2798, level = 0 }
