@@ -3778,6 +3778,32 @@ vertices = [
 ]
 
 [[area]]
+name = "Ape Atoll Dungeon"
+area_id = "area.multiway"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [2688, 9088],
+    [2816, 9088],
+    [2816, 9152],
+    [2688, 9152],
+]
+
+[[area]]
+name = "Kruk's Dungeon"
+area_id = "area.multiway"
+levels = [0, 1]
+
+[[area.polygons]]
+vertices = [
+    [2304, 9024],
+    [2688, 9024],
+    [2688, 9280],
+    [2304, 9280],
+]
+
+[[area]]
 name = "East feldip hills"
 area_id = "area.multiway"
 levels = [0]
