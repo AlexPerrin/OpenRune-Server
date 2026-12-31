@@ -222,6 +222,16 @@ class GertrudesCatInteractionTest {
         assertEquals(1, f.player.inv.count(FluffsKitten))
     }
 
+    @Test fun `a search left before its message is continued gives nothing and can be made again`() {
+        val f = Fixture(4)
+        f.player.fluffsKittenCrate = 0
+        f.leaveCrate(0)
+        assertEquals(0, f.player.inv.count(FluffsKitten))
+        assertEquals(0, f.player.vars["varbit.busy"])
+        f.searchCrate(0)
+        assertEquals(1, f.player.inv.count(FluffsKitten))
+    }
+
     @Test fun `Gertrude advises on sardines once Fluffs is found`() {
         val f = Fixture(3)
         f.talkToGertrude()
@@ -486,6 +496,14 @@ class GertrudesCatInteractionTest {
             val crate = Npc("npc.kittens_mew", LumberYardCrates.CRATES[index])
             start { assertTrue(events.publish(this, NpcEvents.Op1(crate))) }
             finish()
+        }
+
+        fun leaveCrate(index: Int) {
+            val crate = Npc("npc.kittens_mew", LumberYardCrates.CRATES[index])
+            start { assertTrue(events.publish(this, NpcEvents.Op1(crate))) }
+            stepUntil { player.ui.containsModal("interface.messagebox") }
+            assertEquals(1, player.vars["varbit.busy"])
+            player.clearPendingAction(events)
         }
 
         private fun start(block: suspend ProtectedAccess.() -> Unit) {
