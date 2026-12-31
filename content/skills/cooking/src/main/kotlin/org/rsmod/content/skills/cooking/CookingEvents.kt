@@ -39,18 +39,7 @@ class CookingEvents @Inject constructor(
 
     private val foods = CookingFoodsRow.all()
 
-    enum class RangeType {
-        STANDARD,
-        LUMBRIDGE,
-        HOSIDIUS,
-    }
-
     private data class BurnChart(val low: Int, val high: Int)
-
-    private val rangeTypeByContent = mapOf(
-        "content.cooking_range_standard" to RangeType.STANDARD,
-        "content.cooking_range_lumbridge" to RangeType.LUMBRIDGE,
-    )
 
     private sealed class CookingSurface {
         data class Fire(val locInternal: String, val coords: CoordGrid) : CookingSurface()
@@ -69,8 +58,8 @@ class CookingEvents @Inject constructor(
         rangeTypeByContent.forEach { (content, rangeType) ->
             foods.filter { it.spitMeat == null }.forEach { food ->
                 onOpContentMixedLocU(content, food.raw.internalName) {
-                    val surface = rangeSurface(rangeType, it.loc)
-                    if (canUseRange(surface)) cookUsedFood(food, surface)
+                    val range = areas.rangeTypeAt(it.loc, rangeType)
+                    if (canUseRange(range)) cookUsedFood(food, CookingSurface.Range(range))
                 }
             }
         }
@@ -80,8 +69,8 @@ class CookingEvents @Inject constructor(
         }
         rangeTypeByContent.forEach { (content, rangeType) ->
             onOpContentLoc1(content) {
-                val surface = rangeSurface(rangeType, it.loc)
-                if (canUseRange(surface)) openCookingMenu(surface)
+                val range = areas.rangeTypeAt(it.loc, rangeType)
+                if (canUseRange(range)) openCookingMenu(CookingSurface.Range(range))
             }
         }
 
@@ -95,29 +84,11 @@ class CookingEvents @Inject constructor(
         onPlayerQueueWithArgs<CookTask>("queue.cooking_cook") { processCookTick(it.args) }
     }
 
-    private fun rangeSurface(rangeType: RangeType, loc: BoundLocInfo): CookingSurface.Range {
-        val inKitchen = areas.inArea("area.hosidius_kitchen", loc.coords)
-        return CookingSurface.Range(if (inKitchen) RangeType.HOSIDIUS else rangeType)
-    }
-
-    private suspend fun ProtectedAccess.canUseRange(surface: CookingSurface.Range): Boolean {
-        if (surface.rangeType == RangeType.HOSIDIUS) {
-            if (vars["varbit.kourend_diary_easy_complete"] != 0) return true
-            // UNVERIFIED: the line's words (the wiki has the requirement alone)
-            mes("You need to complete the easy Kourend & Kebos Diary to use this range.")
-            return false
-        }
-        if (surface.rangeType != RangeType.LUMBRIDGE) return true
-        if (QuestRequirements.hasCompleted(player, "quest_cooksassistant")) return true
-        startDialogue { chatNpcSpecific("Cook", "npc.cook", angry, "Hey, who said you could use that?") }
-        return false
-    }
-
     private fun ProtectedAccess.isBurned(food: CookingFoodsRow, surface: CookingSurface): Boolean {
         if (hasCookingCape()) return false
 
         val chart = burnChart(food, surface) ?: return false
-        val bonus = hosidiusBonus(surface)
+        val bonus = if (surface is CookingSurface.Range) rangeBonus(surface.rangeType) else 0
         return !player.skillSuccess(
             "stat.cooking",
             chart.low + bonus,
@@ -155,18 +126,6 @@ class CookingEvents @Inject constructor(
 
     private fun chartOf(low: Int?, high: Int?): BurnChart? =
         if (low != null && high != null) BurnChart(low, high) else null
-
-    private fun ProtectedAccess.hosidiusBonus(surface: CookingSurface): Int =
-        when {
-            surface !is CookingSurface.Range || surface.rangeType != RangeType.HOSIDIUS -> 0
-            vars["varbit.kourend_diary_elite_complete"] != 0 -> 25
-            else -> 12
-        }
-
-    private fun ProtectedAccess.hasCookingCape(): Boolean {
-        return "obj.skillcape_cooking" in player.worn ||
-            "obj.skillcape_cooking_trimmed" in player.worn
-    }
 
     private fun ProtectedAccess.hasRumours(food: CookingFoodsRow): Boolean {
         val required = food.rumours ?: return true
@@ -371,4 +330,44 @@ class CookingEvents @Inject constructor(
 
         const val COOK_QUANTITY_VARP = "varp.cooking_skillmulti_quantity"
     }
+}
+
+internal enum class RangeType {
+    STANDARD,
+    LUMBRIDGE,
+    HOSIDIUS,
+}
+
+internal val rangeTypeByContent =
+    mapOf(
+        "content.cooking_range_standard" to RangeType.STANDARD,
+        "content.cooking_range_lumbridge" to RangeType.LUMBRIDGE,
+    )
+
+internal fun AreaChecker.rangeTypeAt(loc: BoundLocInfo, elsewhere: RangeType): RangeType =
+    if (inArea("area.hosidius_kitchen", loc.coords)) RangeType.HOSIDIUS else elsewhere
+
+internal suspend fun ProtectedAccess.canUseRange(range: RangeType): Boolean {
+    if (range == RangeType.HOSIDIUS) {
+        if (vars["varbit.kourend_diary_easy_complete"] != 0) return true
+        // UNVERIFIED: the line's words (the wiki has the requirement alone)
+        mes("You need to complete the easy Kourend & Kebos Diary to use this range.")
+        return false
+    }
+    if (range != RangeType.LUMBRIDGE) return true
+    if (QuestRequirements.hasCompleted(player, "quest_cooksassistant")) return true
+    startDialogue { chatNpcSpecific("Cook", "npc.cook", angry, "Hey, who said you could use that?") }
+    return false
+}
+
+internal fun ProtectedAccess.rangeBonus(range: RangeType): Int =
+    when {
+        range != RangeType.HOSIDIUS -> 0
+        vars["varbit.kourend_diary_elite_complete"] != 0 -> 25
+        else -> 12
+    }
+
+internal fun ProtectedAccess.hasCookingCape(): Boolean {
+    return "obj.skillcape_cooking" in player.worn ||
+        "obj.skillcape_cooking_trimmed" in player.worn
 }

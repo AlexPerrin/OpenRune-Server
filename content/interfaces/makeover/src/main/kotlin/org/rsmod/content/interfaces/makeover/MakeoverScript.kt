@@ -11,6 +11,7 @@ import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.content.interfaces.makeover.Makeover.makeoverSelection
+import org.rsmod.content.other.savedappearance.saveAppearance
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.player.Appearance
 import org.rsmod.plugin.scripts.PluginScript
@@ -98,6 +99,7 @@ class MakeoverScript @Inject constructor(private val worldRepo: WorldRepository)
     }
 
     private suspend fun ProtectedAccess.finishSelection(page: MakeoverPage, close: Boolean) {
+        player.saveAppearance()
         val onSelect = player.makeoverSelection ?: return
         if (close) {
             ifClose()

@@ -53,6 +53,21 @@ class FishingContainerConservationTest {
         }
 
     @Test
+    fun GameTestState.`with a full inventory an aerial fish fills an open barrel once, then is refused`() =
+        runGameTest(FishBarrelScript::class) {
+            seedBarrel(27)
+            for (slot in player.inv.indices) player.inv[slot] = InvObj(HARPOON, 1)
+            player.inv[0] = InvObj(BARREL, 1)
+
+            assertTrue(player.invAdd(player.inv, EEL).success)
+            assertTrue(player.invAdd(player.inv, EEL).failure)
+
+            assertEquals(27, stored())
+            assertEquals(1, storedOf(EEL))
+            assertEquals(0, player.inv.count(EEL))
+        }
+
+    @Test
     fun GameTestState.`an aerial fish enters an open barrel and stays outside a full one`() =
         runGameTest(FishBarrelScript::class) {
             seedBarrel(27)
