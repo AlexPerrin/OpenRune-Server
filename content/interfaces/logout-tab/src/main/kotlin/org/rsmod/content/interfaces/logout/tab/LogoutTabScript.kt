@@ -8,6 +8,7 @@ import dev.or2.central.db.repositories.WorldFlag
 import dev.or2.sql.OpenRuneSql
 import jakarta.inject.Inject
 import org.rsmod.api.db.jdbc.GameDatabase
+import org.rsmod.api.player.hook.PlayerLogoutRequestHook
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
@@ -25,6 +26,7 @@ class LogoutTabScript
 constructor(
     private val eventBus: EventBus,
     private val protectedAccess: ProtectedAccessLauncher,
+    private val logoutRequestHooks: Set<PlayerLogoutRequestHook>,
     private val database: GameDatabase,
     private val config: ServerConfig,
 ) : PluginScript() {
@@ -40,8 +42,10 @@ constructor(
         }
     }
 
-    private fun Player.requestLogout() {
+    private fun Player.requestLogout(transfer: WorldTransfer? = null) {
         ifClose(eventBus)
+        if (logoutRequestHooks.any { it.onLogoutRequest(this) }) return
+        worldTransfer = transfer
         protectedAccess.launch(this) {
             if (isBusy2 && mapClock > preventLogoutUntil) {
                 playerWalk(coords)
@@ -70,8 +74,8 @@ constructor(
         if (world == config.world) {
             return
         }
-        player.worldTransfer = findWorld(world) ?: return
-        player.requestLogout()
+        val transfer = findWorld(world) ?: return
+        player.requestLogout(transfer)
     }
 
     private fun findWorld(world: Int): WorldTransfer? =

@@ -1,0 +1,26 @@
+[[dbtable.hunter_bolt_fletching]]
+isServerOnly = true
+
+[columns]
+material = "OBJ"
+bolts = "OBJ"
+level = "INT"
+xp_tenths = "INT"
+ticks = "INT"
+made = "INT"
+
+[[dbrow.hunter_bolt_fletching_sunlight]]
+material = "obj.sunlight_antler"
+bolts = "obj.sunlight_antelope_bolt"
+level = 62
+xp_tenths = 100
+ticks = 3
+made = 12
+
+[[dbrow.hunter_bolt_fletching_moonlight]]
+material = "obj.moonlight_antler"
+bolts = "obj.moonlight_antelope_bolt"
+level = 72
+xp_tenths = 121
+ticks = 3
+made = 12

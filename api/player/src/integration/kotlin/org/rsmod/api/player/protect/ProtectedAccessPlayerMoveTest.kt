@@ -18,11 +18,12 @@ class ProtectedAccessPlayerMoveTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 32, 41), bartender)
             val start = CoordGrid(0, 50, 50, 26, 40)
             player.teleport(start)
+            advance()
             player.enableRun()
             player.opNpc1(npc)
 
             advance(ticks = 1)
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             val expectedPath = start.translate(3, -1)
@@ -30,7 +31,7 @@ class ProtectedAccessPlayerMoveTest {
                 "Unexpected player coords after test script 1-cycle delay: " +
                     "expected=$expectedPath, actual=${player.coords}"
             }
-            assertModalOpen("interface.chat_left")
+            assertModalOpen("interface.chat_right")
 
             advance(ticks = 1)
             val expectedDest = start.translate(4, -1)
@@ -43,6 +44,7 @@ class ProtectedAccessPlayerMoveTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 32, 41), bartender)
             val start = CoordGrid(0, 50, 50, 26, 40)
             player.teleport(start)
+            advance()
             player.enableWalk()
             player.opNpc1(npc)
 
@@ -50,7 +52,7 @@ class ProtectedAccessPlayerMoveTest {
                 check(player.coords == expected) {
                     "Unexpected player coords: expected=$expected, actual=${player.coords}"
                 }
-                assertModalNotOpen("interface.chat_left")
+                assertModalNotOpen("interface.chat_right")
             }
 
             // This portion happens while player does not have LOS to npc, which means the ap
@@ -69,7 +71,7 @@ class ProtectedAccessPlayerMoveTest {
 
             advance(ticks = 1)
             assertEquals(start.translate(4, -1), player.coords)
-            assertModalOpen("interface.chat_left")
+            assertModalOpen("interface.chat_right")
         }
 
     @Test
@@ -78,11 +80,12 @@ class ProtectedAccessPlayerMoveTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 32, 41), bartender)
             val start = CoordGrid(0, 50, 50, 29, 39)
             player.teleport(start)
+            advance()
             player.enableWalk()
             player.opNpc1(npc)
 
             advance(ticks = 1)
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             val expectedPath = start.translate(1, 0)
@@ -90,11 +93,11 @@ class ProtectedAccessPlayerMoveTest {
                 "Unexpected player coords after test script 1-cycle delay: " +
                     "expected=$expectedPath, actual=${player.coords}"
             }
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             assertEquals(expectedPath, player.coords)
-            assertModalOpen("interface.chat_left")
+            assertModalOpen("interface.chat_right")
         }
 
     @Test
@@ -103,15 +106,16 @@ class ProtectedAccessPlayerMoveTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 32, 41), bartender)
             val start = CoordGrid(0, 50, 50, 30, 39)
             player.teleport(start)
+            advance()
             player.enableRun()
             player.opNpc1(npc)
 
             advance(ticks = 1)
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             assertEquals(start, player.coords)
-            assertModalOpen("interface.chat_left")
+            assertModalOpen("interface.chat_right")
         }
 
     @Test
@@ -120,21 +124,22 @@ class ProtectedAccessPlayerMoveTest {
             val npc = spawnNpc(CoordGrid(0, 50, 50, 32, 41), bartender)
             val start = CoordGrid(0, 50, 50, 30, 39)
             player.teleport(start)
+            advance()
             player.enableWalk()
             player.opNpc1(npc)
 
             advance(ticks = 1)
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             check(player.coords == start) {
                 "Unexpected player coords: expected=$start, actual=${player.coords}"
             }
-            assertModalNotOpen("interface.chat_left")
+            assertModalNotOpen("interface.chat_right")
 
             advance(ticks = 1)
             assertEquals(start, player.coords)
-            assertModalOpen("interface.chat_left")
+            assertModalOpen("interface.chat_right")
         }
 
     private class BartenderTestScript : PluginScript() {
@@ -156,12 +161,7 @@ class ProtectedAccessPlayerMoveTest {
 
         private suspend fun ProtectedAccess.startDialogue(npc: Npc) {
             startDialogue(npc) {
-                chatNpcSpecific(
-                    "Bartender",
-                    "npc.ram_bartender",
-                    happy,
-                    "Welcome to the Sheared Ram. What can I do for you?",
-                )
+                chatPlayer(happy, "What can you do for me?")
             }
         }
     }

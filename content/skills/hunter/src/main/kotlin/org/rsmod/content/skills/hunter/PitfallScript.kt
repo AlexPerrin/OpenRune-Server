@@ -124,6 +124,7 @@ constructor(
             mes("You need some logs and a knife to set a pitfall trap.")
             return
         }
+        // UNVERIFIED: the line at the trap limit (guess: that of the snares and the box trap)
         if (!limits.canLay(player, areas)) return
         // UNVERIFIED: the animation of a pit being set (Leagues captures only)
         anim(SET_SEQ)
@@ -206,7 +207,7 @@ constructor(
         // UNVERIFIED: a pit sends the loot tracker its catch (inferred from the recorded snares and falconry)
         lootTracker.track(player, LOOT_SOURCE, loot)
         statAdvance(HUNTER, creature.xp.toDouble())
-        // UNVERIFIED: the line (Leagues captures only)
+        // UNVERIFIED: the line (Leagues captures only; a guess for the larupia and the moonlight antelope)
         mes("You've caught ${creature.article} ${creature.name}!", ChatType.Spam)
         rumours.onCatch(player, creature.npc)
         // UNVERIFIED: the sound (Leagues captures only)
@@ -228,6 +229,7 @@ constructor(
 
     private fun ProtectedAccess.tease(npc: Npc, creature: Creature) {
         if (stat(HUNTER) < creature.level) {
+            // UNVERIFIED: the line for each creature (normal worlds have it for the kyatt)
             mes("You need a Hunter level of at least ${creature.level} to catch ${creature.article} ${npc.type.name.lowercase()}.")
             return
         }
@@ -349,7 +351,7 @@ constructor(
         npc.anim(chase.creature.attackSeq)
         soundSynth(chase.creature.attackSynth)
         val reduction = gearReduction(this)
-        // UNVERIFIED: the damage left by the outfit is rounded down (guess)
+        // UNVERIFIED: an attack never misses, each damage is as likely, and what the outfit leaves is rounded down (guess)
         val damage = random.of(0, chase.creature.maxHit) * (100 - reduction) / 100
         if (held || !takeHitNow(npc, damage)) queueHit(npc, 1, HitType.Melee, damage, hitModifier)
     }
@@ -378,6 +380,7 @@ constructor(
                 }
                 if (age == FIRST_BEAT_TICKS) return
                 val creature = chase.creature
+                // UNVERIFIED: the chance follows the boosted level (the wiki on skilling, not on Hunter)
                 val level = stat(HUNTER)
                 val spear = if (SPEAR in worn) SPEAR_BONUS else 0
                 val chance = GuildHunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) + spear

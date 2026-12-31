@@ -1,5 +1,7 @@
 package org.rsmod.api.invtx
 
+import dev.openrune.ServerCacheManager
+import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.util.Dummyitem
 import dev.openrune.util.Wearpos
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,30 +13,28 @@ import org.junit.jupiter.api.assertInstanceOf
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.assertions.assertNotNullContract
 import org.rsmod.api.testing.assertions.assertTrueContract
-import org.rsmod.api.testing.factory.itemType
 import org.rsmod.api.testing.params.TestArgs
 import org.rsmod.api.testing.params.TestArgsProvider
 import org.rsmod.api.testing.params.TestWithArgs
 import org.rsmod.game.inv.InvObj
-import org.rsmod.game.inv.isType
 import org.rsmod.objtx.TransactionResult
 import org.rsmod.objtx.isOk
 
 class InvTransactionsTest {
     @Test
     fun GameTestState.`add obj successfully`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             check(inv.isEmpty())
             invAdd(inv, "obj.abyssal_whip", count = 2, slot = 3)
-            assertEquals(InvObj("obj.abyssal_whip"), inv[3])
-            assertEquals(InvObj("obj.abyssal_whip"), inv[4])
+            assertEquals("obj.abyssal_whip".asRSCM(), inv[3]?.id)
+            assertEquals("obj.abyssal_whip".asRSCM(), inv[4]?.id)
             assertEquals(2, inv.occupiedSpace())
         }
     }
 
     @Test
     fun GameTestState.`delete obj successfully`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             inv[5] = InvObj("obj.tzhaar_cape_fire")
             val transaction = invDel(inv, "obj.tzhaar_cape_fire", count = 2, strict = false).single()
             assertTrueContract(transaction.isOk())
@@ -49,7 +49,7 @@ class InvTransactionsTest {
     fun GameTestState.`swap inv objs`() = runBasicGameTest {
         val fromSlot = 10
         val toSlot = 4
-        withPlayer {
+        withPlayerInit {
             check(inv.isEmpty())
             inv[fromSlot] = InvObj("obj.coins", 100_000)
             val transaction = invSwap(inv, fromSlot = fromSlot, intoSlot = toSlot).single()
@@ -64,7 +64,7 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`insert obj into bank`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             check(inv.isEmpty())
             val bank = invMap.getOrPut("inv.bank")
             inv[0] = InvObj("obj.abyssal_whip")
@@ -82,9 +82,10 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`withdraw obj from bank with placeholder`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             check(inv.isEmpty())
-            val placeholder = itemType("obj.abyssal_whip").placeholderLink
+            val placeholder =
+                ServerCacheManager.getItem("obj.abyssal_whip".asRSCM())?.placeholderLink
             val bank = invMap.getOrPut("inv.bank")
             bank[0] = InvObj("obj.rune_arrow", 500)
             bank[1] = InvObj("obj.abyssal_whip")
@@ -102,7 +103,7 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`equip stackable obj in worn with overflow leftover`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             check(worn.isEmpty())
             check(inv.isEmpty())
             val addArrows = InvObj("obj.rune_arrow", 5000)
@@ -128,7 +129,7 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`swap inv obj slots`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             check(inv.isEmpty())
             val item1 = InvObj("obj.berzerker_ring")
             val item2 = InvObj("obj.coins", 100_000)
@@ -149,11 +150,15 @@ class InvTransactionsTest {
 
     @Test
     fun GameTestState.`fail to add GraphicOnly dummyitem`() = runGameTest {
-        val graphicOnly = firstObjType { it.resolvedDummyitem == Dummyitem.GraphicOnly }
+        val graphicOnly =
+            ServerCacheManager.getItems().values.firstOrNull {
+                it.resolvedDummyitem == Dummyitem.GraphicOnly
+            }
+        checkNotNull(graphicOnly) { "Cannot find valid `GraphicOnly` dummyitem." }
 
         player.clearAllInvs()
 
-        val transaction = player.invAdd(player.inv, graphicOnly.id, count = 1)
+        val transaction = player.invAdd(player.inv, graphicOnly.internalName)
         assertInstanceOf<TransactionResult.RestrictedDummyitem>(transaction.err)
         assertEquals(0, player.inv.occupiedSpace())
     }
@@ -161,16 +166,16 @@ class InvTransactionsTest {
     @TestWithArgs(WearposProvider::class)
     fun `equip obj in wearpos`(
         wearpos: Wearpos,
-        type: String,
+        obj: String,
         count: Int,
         test: GameTestState,
     ) =
         test.runBasicGameTest {
             val invSlot = 5
-            withPlayer {
+            withPlayerInit {
                 check(worn.isEmpty())
                 check(inv.isEmpty())
-                inv[invSlot] = InvObj(type, count)
+                inv[invSlot] = InvObj(obj, count)
                 val transaction =
                     invSwap(
                             from = inv,
@@ -185,7 +190,7 @@ class InvTransactionsTest {
                 assertTrue(transaction.fullSuccess)
                 assertEquals(0, inv.occupiedSpace())
                 assertEquals(1, worn.occupiedSpace())
-                assertTrue(worn[wearpos.slot].isType(type))
+                assertEquals(obj.asRSCM(), worn[wearpos.slot]?.id)
                 assertEquals(count, worn[wearpos.slot]?.count)
             }
         }

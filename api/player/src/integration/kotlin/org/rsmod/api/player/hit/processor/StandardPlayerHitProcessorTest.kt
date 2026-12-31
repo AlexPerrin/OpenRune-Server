@@ -33,7 +33,6 @@ class StandardPlayerHitProcessorTest {
             check(player.hitpoints == 98) { "Unexpected player hitpoints: ${player.hitpoints}" }
 
             // Reset state and queue a new hit.
-            player.setBaseLevel("stat.hitpoints", 99)
             player.setCurrentLevel("stat.hitpoints", 99)
             player.queueHit(npc, delay = 1, HitType.Melee, damage = 1, NoopPlayerHitModifier)
 

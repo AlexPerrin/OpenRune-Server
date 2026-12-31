@@ -1,0 +1,94 @@
+[[dbtable.greegrees]]
+isServerOnly = true
+
+[columns]
+obj = "OBJ"
+npc = "NPC"
+ready = "SEQ"
+walk = "SEQ"
+run = "SEQ"
+into_monkey = "SYNTH"
+into_human = "SYNTH"
+
+[[dbrow.greegree_small_ninja]]
+obj = "obj.mm_monkey_greegree_for_small_ninja_monkey"
+npc = "npc.mm_transmogrification_small_ninja_monkey"
+ready = "seq.m_monkey_ready"
+walk = "seq.m_monkey_walk"
+run = "seq.m_monkey_run"
+into_monkey = "synth.human_into_smallmonkey"
+into_human = "synth.smallmonkey_into_human"
+
+# UNVERIFIED: the medium ninja's run and sounds (the small ninja's)
+[[dbrow.greegree_medium_ninja]]
+obj = "obj.mm_monkey_greegree_for_medium_ninja_monkey"
+npc = "npc.mm_transmogrification_medium_ninja_monkey"
+ready = "seq.m_monkey_ready"
+walk = "seq.m_monkey_walk"
+run = "seq.m_monkey_run"
+into_monkey = "synth.human_into_smallmonkey"
+into_human = "synth.smallmonkey_into_human"
+
+[[dbrow.greegree_gorilla]]
+obj = "obj.mm_monkey_greegree_for_normal_gorilla"
+npc = "npc.mm_transmogrification_normal_gorilla"
+ready = "seq.m_gorilla_ready"
+walk = "seq.m_gorilla_walk"
+run = "seq.m_gorilla_run"
+into_monkey = "synth.human_into_gorilla"
+into_human = "synth.gorilla_into_human"
+
+# UNVERIFIED: the bearded and ancient gorillas' run and sounds (the gorilla's)
+[[dbrow.greegree_bearded_gorilla]]
+obj = "obj.mm_monkey_greegree_for_bearded_gorilla"
+npc = "npc.mm_transmogrification_bearded_gorilla"
+ready = "seq.m_gorilla_ready"
+walk = "seq.m_gorilla_walk"
+run = "seq.m_gorilla_run"
+into_monkey = "synth.human_into_gorilla"
+into_human = "synth.gorilla_into_human"
+
+[[dbrow.greegree_ancient_gorilla]]
+obj = "obj.mm_monkey_greegree_for_ancient_monkey_skull"
+npc = "npc.mm_transmogrification_ancient_monkey"
+ready = "seq.m_gorilla_ready"
+walk = "seq.m_gorilla_walk"
+run = "seq.m_gorilla_run"
+into_monkey = "synth.human_into_gorilla"
+into_human = "synth.gorilla_into_human"
+
+# UNVERIFIED: the small zombie's sounds (the large zombie's)
+[[dbrow.greegree_small_zombie]]
+obj = "obj.mm_monkey_greegree_for_small_zombie_monkey"
+npc = "npc.mm_transmogrification_small_zombie_monkey"
+ready = "seq.m_monkey_ready"
+walk = "seq.m_zombie_walk"
+into_monkey = "synth.human_into_zombiemonkey"
+into_human = "synth.zombiemonkey_into_human"
+
+[[dbrow.greegree_large_zombie]]
+obj = "obj.mm_monkey_greegree_for_large_zombie_monkey"
+npc = "npc.mm_transmogrification_large_zombie_monkey"
+ready = "seq.m_monkey_ready"
+walk = "seq.m_zombie_walk"
+into_monkey = "synth.human_into_zombiemonkey"
+into_human = "synth.zombiemonkey_into_human"
+
+[[dbrow.greegree_karamjan]]
+obj = "obj.mm_monkey_greegree_for_normal_monkey"
+npc = "npc.mm_transmogrification_normal_monkey"
+ready = "seq.monkey_ready"
+walk = "seq.monkey_walk"
+run = "seq.m_normalmonkey_run"
+into_monkey = "synth.human_into_monkey"
+into_human = "synth.monkey_into_human"
+
+# UNVERIFIED: Kruk's npc, run and sounds (his npc out of combat, a ninja's run and sounds)
+[[dbrow.greegree_kruk]]
+obj = "obj.mm2_kruk_greegree"
+npc = "npc.mm2_kruk_noncombat"
+ready = "seq.m_monkey_ready"
+walk = "seq.m_monkey_dh_walk"
+run = "seq.m_monkey_run"
+into_monkey = "synth.human_into_smallmonkey"
+into_human = "synth.smallmonkey_into_human"

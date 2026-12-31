@@ -20,7 +20,7 @@ class InvMapInitTest {
 
     @Test
     fun GameTestState.`cache common player invs`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             Assertions.assertTrue(invMap.isNotEmpty())
             Assertions.assertDoesNotThrow { inv[0] }
             Assertions.assertDoesNotThrow { worn[0] }

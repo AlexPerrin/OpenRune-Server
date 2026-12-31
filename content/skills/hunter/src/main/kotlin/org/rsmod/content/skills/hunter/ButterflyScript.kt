@@ -86,9 +86,11 @@ constructor(
         }
         actionDelay = mapClock + SWING_TICKS
         faceEntitySquare(npc)
+        // UNVERIFIED: a moth's swing with the plain net and a sunlight moth's with the magic one (guess: those at the others)
         anim(catchSeq(net))
         // UNVERIFIED: that no barehanded swing has the net's sound (Leagues captures of moths only)
         if (net != null) soundSynth(SWING_SYNTH)
+        // UNVERIFIED: a moth's and a black warlock's miss: sound, flight and next swing (guess: those of the other butterflies)
         if (!rollCatch(row, net)) {
             soundSynth(MISS_SYNTH)
             npcPlayerEscape(npc)
@@ -101,9 +103,10 @@ constructor(
             if (npc.respawns) npcRepo.despawn(npc, row.respawnTicks) else npcRepo.del(npc, Int.MAX_VALUE)
         }
         statAdvance(HUNTER, row.xp.toDouble())
-        // UNVERIFIED: for moths and for a catch into a jar (guess from jarless butterflies)
+        // UNVERIFIED: for moths, the black warlock and a catch into a jar (guess from the other jarless butterflies)
         lootTracker.track(player, LOOT_SOURCE, listOf(row.jar.internalName to 1))
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
+            // UNVERIFIED: the words, and that a catch into a jar shows and sounds as the swing alone (guess)
             mes("You manage to catch the ${row.name}.", ChatType.Spam)
         } else {
             letGo(row)
@@ -115,7 +118,7 @@ constructor(
         player.applyEffect(row)
         restoreRunEnergy(row.runPercent)
         spotanim(row.caughtSpotanim, RELEASE_DELAY, RELEASE_HEIGHT)
-        // UNVERIFIED: that a moth has the sound of a butterfly (guess)
+        // UNVERIFIED: the sound of a moth (Leagues captures only) and of the black warlock (guess)
         soundSynth(RELEASE_SYNTH, delay = RELEASE_DELAY)
         mes(row.caughtText, ChatType.Spam)
     }
@@ -150,7 +153,7 @@ constructor(
 
     private fun ProtectedAccess.share(target: Player, row: HunterButterfliesRow) {
         if (!player.mapMultiway(areas) || !target.acceptsAid()) {
-            // UNVERIFIED: the words (the wiki only says where and with whom a jar is shared)
+            // UNVERIFIED: the words, and a shared jar's animation and spotanim (the wiki only says where and with whom a jar is shared)
             mes("Nothing interesting happens.")
             return
         }
@@ -169,6 +172,7 @@ constructor(
     }
 
     private fun ProtectedAccess.openJar(row: HunterButterfliesRow) {
+        // UNVERIFIED: that it makes no sound (recordings of other players only)
         anim(RELEASE_SEQ)
         spotanim(row.releaseSpotanim, RELEASE_DELAY, RELEASE_HEIGHT)
     }
@@ -201,7 +205,7 @@ constructor(
             return
         }
         ConsumableDelayState.recordConsumption(this, ConsumableType.POTION, consumeDelay = DRINK_TICKS, combatDelay = 0)
-        // UNVERIFIED: the animation and sound (guess: a potion's; no recording of a mix)
+        // UNVERIFIED: the animation and sound and the empty vial after the last dose (guess: a potion's; no recording of a mix)
         anim(DRINK_SEQ)
         soundSynth(DRINK_SYNTH)
         player.applyEffect(row, row.mixEffectConstant)

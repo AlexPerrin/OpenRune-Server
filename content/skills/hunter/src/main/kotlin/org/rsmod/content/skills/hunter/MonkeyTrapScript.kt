@@ -62,7 +62,6 @@ constructor(
     private val random: GameRandom,
     private val clock: MapClock,
     private val npcList: NpcList,
-    private val rumours: HunterRumours,
 ) : PluginScript() {
     private val traps = HashMap<CoordGrid, MonkeyTrap>()
     private val mounted = HashMap<PlayerUid, BasType?>()
@@ -200,7 +199,6 @@ constructor(
         }
         clear(trap)
         statAdvance(HUNTER, XP)
-        rumours.onCatch(player, MONKEY)
         soundSynth(DeadfallScript.CHECK_SYNTH)
         // UNVERIFIED: message wording (the deadfall's line)
         mes("You dismantle the trap.", ChatType.Spam)

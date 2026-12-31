@@ -5,6 +5,8 @@ fishing_spot_def =65475
 
 [gamevals.queue]
 fishing_catch=65527
+hunter_aerial_return = 44282
+hunter_aerial_cut = 30148
 
 [gamevals.category]
 raw_fish = 57
@@ -92,3 +94,6 @@ karambwan_fishing_spot =65520
 minnow_fishing_spot =65519
 minnow_rowboat_to_island =65518
 minnow_rowboat_to_guild =65517
+
+[gamevals.currency]
+molch_pearl = 40437

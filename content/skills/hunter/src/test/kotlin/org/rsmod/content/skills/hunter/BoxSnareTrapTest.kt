@@ -53,8 +53,8 @@ class BoxSnareTrapTest {
         )
     private val traps: HashMap<CoordGrid, HunterTrapScript.Trap> = f.field(script, "traps")
     private val kind =
-        f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { k -> !k.consumed && k.creatures.any { "chinchompa" in it.name } }
-    private val snare = f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { it.snare }
+        f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { k -> k.creatures.any { "chinchompa" in it.name } }
+    private val snare = f.field<List<HunterTrapScript.TrapKind>>(script, "kinds").first { it.item == "obj.hunting_ojibway_bird_snare" }
     private val chosen = kind.creatures.first { "chinchompa" in it.name }
     private val tile = CoordGrid(3223, 3222, 0)
 

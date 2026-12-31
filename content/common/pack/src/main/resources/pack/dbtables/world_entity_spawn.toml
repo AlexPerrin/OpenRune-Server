@@ -1,0 +1,20 @@
+[[dbtable.world_entity_spawn]]
+isServerOnly = true
+
+[columns]
+world_entity = { type = "INT", resolve = "symbol_id" }
+coord = "COORDGRID"
+angle = "INT"
+template = "COORDGRID"
+zone_width = "INT"
+zone_length = "INT"
+deck_level = "INT"
+
+[[dbrow.world_entity_spawn_port_sarim_raft]]
+world_entity = "worldentity.sailing_raft"
+coord = [3053, 3193, 0]
+angle = 0
+template = [3840, 6456, 0]
+zone_width = 1
+zone_length = 1
+deck_level = 1

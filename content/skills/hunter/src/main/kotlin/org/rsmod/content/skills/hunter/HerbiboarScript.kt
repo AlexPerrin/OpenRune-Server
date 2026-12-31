@@ -194,13 +194,13 @@ constructor(
         burrowing?.anim(ESCAPE_NPC_SEQ)
         burrowing?.spotanim(ESCAPE_SPOTANIM)
         val harvested = vars[HARVESTED] + 1
+        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
         // UNVERIFIED: both messages, and the animation's end with them (recorded in Leagues V only).
         mes("You harvest herbs from the herbiboar, whereupon it escapes.")
         mes("Your herbiboar harvest count is: <col=ff0000>$harvested</col>.")
         resetAnim()
         giveHerbs()
         soundSynth(ESCAPE_SYNTH)
-        VarPlayerIntMapSetter.set(player, HARVESTED, harvested)
         rumours.onCatch(player, HERBIBOAR)
         // UNVERIFIED: the loot tracker is not sent the pet (guess).
         if (random.of(HERBI_RATE) == 0) pets.give(player, HERBI)

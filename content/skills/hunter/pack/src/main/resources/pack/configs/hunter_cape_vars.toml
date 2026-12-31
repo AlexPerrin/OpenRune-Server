@@ -4,12 +4,6 @@ id = "varp.hunter_cape_guild_teleport"
 scope = "Perm"
 transmit = "Never"
 
-[[varp]]
-isServerOnly = true
-id = "varp.hunter_guild_apatura_met"
-scope = "Perm"
-transmit = "Never"
-
 [[varbit]]
 isServerOnly = true
 id = "varbit.hunter_cape_guild_unlocked"

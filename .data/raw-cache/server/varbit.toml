@@ -364,13 +364,6 @@ endBit = 19
 
 [[varbit]]
 isServerOnly = true
-id = "varbit.saved_attackstyle_spellblade"
-varp = "varp.weapons_saved_attackstyle2"
-startBit = 22
-endBit = 23
-
-[[varbit]]
-isServerOnly = true
 id = "varbit.saved_attackstyle_godsword"
 varp = "varp.weapons_saved_attackstyle2"
 startBit = 20

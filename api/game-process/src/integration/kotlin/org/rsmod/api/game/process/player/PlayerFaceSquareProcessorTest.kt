@@ -20,7 +20,7 @@ class PlayerFaceSquareProcessorTest {
             val moveDest = CoordGrid(0, 0, 0, 10, 15)
             val faceTarget = CoordGrid(0, 0, 0, 15, 15)
             it.allocateCollision(MapSquareKey(0, 0))
-            withPlayer(start) {
+            withPlayerInit(start) {
                 // `pendingFaceAngle` is set to zero in the player init block to emulate
                 // the face-south behavior on log-in. We do not need that for this test.
                 pendingFaceAngle = EntityFaceAngle.NULL
@@ -72,7 +72,7 @@ class PlayerFaceSquareProcessorTest {
 
     @Test
     fun GameTestState.`send default face angle on player init`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val facing = PlayerFaceSquareProcessor()
             fun process() {
                 previousCoords = coords
@@ -90,7 +90,7 @@ class PlayerFaceSquareProcessorTest {
 
     @Test
     fun GameTestState.`reset pending face square after setting face angle`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val facing = PlayerFaceSquareProcessor()
             fun process() {
                 previousCoords = coords
@@ -114,7 +114,7 @@ class PlayerFaceSquareProcessorTest {
             runBasicGameTest {
                 val start = CoordGrid(0, 0, 0, 16, 16)
                 val target = start.translate(dir.xOff * 5, dir.zOff * 5)
-                withPlayer(start) {
+                withPlayerInit(start) {
                     // `pendingFaceAngle` is set to zero in the player init block to emulate
                     // the face-south behavior on log-in. We do not need that for this test.
                     pendingFaceAngle = EntityFaceAngle.NULL

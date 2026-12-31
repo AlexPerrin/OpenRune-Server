@@ -80,6 +80,7 @@ constructor(
     }
 
     internal fun reveal(npc: Npc, impling: NpcServerType) {
+        // UNVERIFIED: that one of the maze and a crystal one show as Gielinor's do (guess)
         npc.aiTimer(0)
         npc.transmog(impling, Int.MAX_VALUE)
         worldRepo.spotanimMap(SpotanimType(SMOKE_PUFF.asRSCM(RSCMType.SPOTANIM)), npc.coords, SMOKE_HEIGHT)

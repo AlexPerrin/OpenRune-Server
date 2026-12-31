@@ -184,12 +184,11 @@ constructor(
         // UNVERIFIED: a deadfall sends the loot tracker its catch (inferred from the recorded snares and falconry)
         lootTracker.track(player, LOOT_SOURCE, creature.loot.map { it to 1 })
         statAdvance(HUNTER, creature.xp)
-        // UNVERIFIED: the line (Leagues captures only; normal worlds have it for a snare)
+        // UNVERIFIED: the two lines (Leagues captures only, normal worlds have the first for a snare; a guess for the wild, barb-tailed and prickly kebbits)
         mes("You dismantle the trap.", ChatType.Spam)
         // UNVERIFIED: the sound (Leagues captures only; normal worlds have it for a snare)
         soundSynth(CHECK_SYNTH)
         rumours.onCatch(player, creature.npc)
-        // UNVERIFIED: the line (Leagues captures only)
         mes("You've caught ${creature.article} ${creature.name}.", ChatType.Spam)
     }
 
@@ -271,6 +270,7 @@ constructor(
 
     private fun Player.decide(trap: Deadfall, lure: Lure, ready: Int) {
         val creature = lure.creature
+        // UNVERIFIED: the chance follows the boosted level (the wiki on skilling, not on Hunter)
         val level = stat(HUNTER)
         val chance =
             GuildHunterOutfit.applyTo(catchChance256(creature.low, creature.high, level), this) +
@@ -421,6 +421,8 @@ constructor(
 
         // UNVERIFIED: 49 is the deadfall (the names in enum 4976)
         const val LOOT_SOURCE = 49
+
+        // UNVERIFIED: 12 ticks for each creature (normal worlds have them for the sabre-toothed kebbit)
         const val FIRST_LURE_TICKS = 12
 
         // UNVERIFIED: the range (guess)
@@ -436,6 +438,8 @@ constructor(
         const val APPROACH_TIMEOUT = 8
         const val SETTLE_TICKS = 2
         const val FAILING_TICKS = 3
+
+        // UNVERIFIED: 2 ticks for each creature, and the animation (normal worlds have them for the wild and the prickly kebbit)
         const val CHECK_TICKS = 2
     }
 }

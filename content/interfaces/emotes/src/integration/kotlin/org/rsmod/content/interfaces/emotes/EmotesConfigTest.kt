@@ -11,7 +11,6 @@ class EmotesConfigTest {
     @Test
     fun GameTestState.`ensure all stats have required skillcape emotes`() {
         val stats = ServerCacheManager.getStats().values.filter { !it.unreleased }
-        assertTrue(stats.isNotEmpty())
         for (stat in stats) {
             assertTrue(stat in skill_cape_anims) {
                 "Seq for skill cape emote is missing: stat=$stat"

@@ -47,7 +47,7 @@ class PlayerSkillXPTest {
                 TestArgs(50_000.0, 1.0, 42, "stat.defence"),
                 TestArgs(50_000.0, 5.0, 59, "stat.defence"),
                 TestArgs(6_750_000.0, 1.0, 92, "stat.strength"),
-                TestArgs(200_000_000.0, 1.0, 99, "stat.attack"),
+                TestArgs(200_000_000, 1.0, 99, "stat.attack"),
             )
     }
 }

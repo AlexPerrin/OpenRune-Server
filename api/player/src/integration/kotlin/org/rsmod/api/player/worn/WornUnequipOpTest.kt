@@ -14,7 +14,7 @@ import org.rsmod.game.inv.InvObj
 class WornUnequipOpTest {
     @Test
     fun GameTestState.`unequip standard obj`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             inv[0] = InvObj("obj.beer")
             righthand = InvObj("obj.crystal_axe", vars = Int.MAX_VALUE)
 
@@ -29,7 +29,7 @@ class WornUnequipOpTest {
 
     @Test
     fun GameTestState.`unequip obj into full inv`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             repeat(inv.size) { inv[it] = InvObj("obj.beer") }
             righthand = InvObj("obj.crystal_axe")
 
@@ -43,7 +43,7 @@ class WornUnequipOpTest {
 
     @Test
     fun GameTestState.`unequip stackable obj into max stack of same type`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             inv[3] = InvObj("obj.rune_arrow", count = Int.MAX_VALUE)
             quiver = InvObj("obj.rune_arrow", count = 50)
 
@@ -57,7 +57,7 @@ class WornUnequipOpTest {
 
     @Test
     fun GameTestState.`unequip max stack obj into stack of same type`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             inv[3] = InvObj("obj.rune_arrow", count = 50)
             quiver = InvObj("obj.rune_arrow", count = Int.MAX_VALUE)
 
@@ -72,7 +72,7 @@ class WornUnequipOpTest {
     @Test
     fun GameTestState.`unequip stackable obj into full inv and one of same type`() =
         runBasicGameTest {
-            withPlayer {
+            withPlayerInit {
                 repeat(inv.size) { inv[it] = InvObj("obj.beer") }
                 inv[3] = InvObj("obj.rune_arrow", count = 50)
                 quiver = InvObj("obj.rune_arrow", count = 50)

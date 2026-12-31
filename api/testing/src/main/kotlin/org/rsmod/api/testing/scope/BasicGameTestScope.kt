@@ -37,6 +37,29 @@ public class BasicGameTestScope(private val eventBus: EventBus) {
 
     public fun withPlayer(
         coords: CoordGrid = CoordGrid.ZERO,
+        player: Player = Player(),
+        action: Player.() -> Unit,
+    ) {
+        val slot = playerList.nextFreeSlot() ?: error("No available slot.")
+        player.coords = coords
+        player.slotId = slot
+        playerList[slot] = player
+        eventBus.publish(SessionStateEvent.Initialize(player))
+        eventBus.publish(SessionStateEvent.Login(player))
+        eventBus.publish(SessionStateEvent.EngineLogin(player))
+        action(player)
+        player.slotId = -1
+        player.destroy()
+        playerList.remove(slot)
+    }
+
+    /**
+     * Differs from [withPlayer] in that this function only publishes the necessary
+     * [SessionStateEvent.Initialize] event, and not [SessionStateEvent.Login] or
+     * [SessionStateEvent.Delete].
+     */
+    public fun withPlayerInit(
+        coords: CoordGrid = CoordGrid.ZERO,
         player: Player = Player().apply { accountId = 0 },
         action: Player.() -> Unit,
     ) {

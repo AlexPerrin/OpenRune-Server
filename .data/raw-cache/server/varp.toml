@@ -5,6 +5,10 @@ scope = "Temp"
 transmit = "Never"
 
 [[varp]]
+id = "varp.music_current_track"
+scope = "Temp"
+
+[[varp]]
 isServerOnly = true
 id = "varp.music_temp_state_3"
 scope = "Temp"
@@ -941,6 +945,10 @@ isServerOnly = true
 id = "varp.burn_stacks"
 scope = "Temp"
 transmit = "Never"
+
+[[varp]]
+id = "varp.burn_damage2"
+scope = "Temp"
 
 [[varp]]
 isServerOnly = true

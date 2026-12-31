@@ -1,7 +1,7 @@
 plugins {
     id("base-conventions")
-    id("game-cache-test-conventions")
     id("integration-test-suite")
+    id("game-cache-test-conventions")
 }
 
 kotlin {
@@ -47,8 +47,11 @@ dependencies {
     testImplementation(projects.api.registry)
     testImplementation(projects.api.testing.testCapture)
     testImplementation(projects.api.testing.testRandom)
-    integrationImplementation(libs.rsprot.api)
     integrationImplementation(projects.api.hitPlugin)
+    integrationImplementation(projects.api.invPlugin)
     integrationImplementation(projects.api.net)
+    integrationImplementation(projects.api.repo)
+    integrationImplementation(projects.api.script)
     integrationImplementation(projects.engine.coroutine)
+    integrationImplementation(libs.rsprot.api)
 }

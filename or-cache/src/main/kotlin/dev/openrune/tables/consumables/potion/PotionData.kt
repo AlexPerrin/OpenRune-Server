@@ -14,7 +14,6 @@ internal enum class PotionData(
     val heal: Int = 0,
     val drinkDelay: Int = 3,
     val combatDelay: Int = if (mix) FOOD_ATTACK_DELAY else 0,
-    val drinkMessage: String = "You drink some of your ${displayName.lowercase()}.",
 ) {
     // Standard potions.
     ATTACK_POTION(
@@ -40,7 +39,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_antipoison",
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     STRENGTH_POTION(
         key = "strength_potion",
@@ -161,7 +159,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_superantipoison",
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     FISHING_POTION(
         key = "fishing_potion",
@@ -378,7 +375,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_anti_venom_plus",
-        drinkMessage = "You drink some of your super antivenom+ potion",
     ),
     EXTENDED_ANTI_VENOM_PLUS(
         key = "extended_anti_venom_plus",
@@ -421,7 +417,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_sanfew_serum",
-        drinkMessage = "You drink some of your Sanfew Serum.",
     ),
     SUPER_FISHING_POTION(
         key = "super_fishing_potion",
@@ -707,7 +702,6 @@ internal enum class PotionData(
         category = "barbarian_mix",
         mix = true,
         heal = 3,
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     COMBAT_MIX(
         key = "combat_mix",
@@ -760,7 +754,6 @@ internal enum class PotionData(
         category = "barbarian_mix",
         mix = true,
         heal = 6,
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     FISHING_MIX(
         key = "fishing_mix",
@@ -1452,7 +1445,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_antidote_plus",
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     ANTIDOTE_PLUS_PLUS(
         key = "antidote_plus_plus",
@@ -1465,7 +1457,6 @@ internal enum class PotionData(
         ),
         empty = "obj.vial_empty",
         effect = "dbrow.effect_antidote_plus_plus",
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
 
     // Barbarian mixes.
@@ -1481,7 +1472,6 @@ internal enum class PotionData(
         category = "barbarian_mix",
         mix = true,
         heal = 6,
-        drinkMessage = "You drink some of your antipoison potion.",
     ),
     STAMINA_MIX(
         key = "stamina_mix",

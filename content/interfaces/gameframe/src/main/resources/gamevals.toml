@@ -11,7 +11,7 @@ friendchat_changes_pending = 35315
 
 [gamevals.varbit]
 friendchat_enter_option = 65393
-friendchat_talk_option = 65395
+friendchat_talk_option = 38614
 friendchat_kick_option = 36381
 
 [gamevals.timer]

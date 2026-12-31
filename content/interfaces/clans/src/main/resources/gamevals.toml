@@ -31,7 +31,7 @@ clan_permission_talk = 2954
 clan_state = 37357
 
 [gamevals.varbit]
-clan_channel_left = 65394
+clan_channel_left = 33828
 clan_founded_runeday = 65392
 
 [gamevals.timer]
