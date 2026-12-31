@@ -14,7 +14,6 @@ object FishingCatchLogic {
     fun rollCatch(unlocked: List<FishRow>, roll: (row: FishRow) -> Boolean): FishRow? =
         unlocked.firstOrNull { roll(it) }
 
-    /** Every fish has [FishRow.rolls] rolls of its own; what is caught is in the order of the table. */
     fun rollEach(unlocked: List<FishRow>, roll: (row: FishRow) -> Boolean): List<FishRow> =
         unlocked.sortedBy { it.level }.flatMap { row -> List(row.rolls) { row }.filter(roll) }
 

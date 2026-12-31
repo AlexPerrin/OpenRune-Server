@@ -152,7 +152,6 @@ constructor(
         active.startMessage?.let { spam(it) }
 
         clearWeakQueue(CATCH_QUEUE)
-        // A queue added as a delay ends is counted down in that same tick.
         val sameTick = if (active.startDelay > 0) SAME_TICK else 0
         val firstRoll = player.skillCycles("stat.fishing", active.firstRoll)
         val task = FishTask(npc, npc.uid, spot, method)
@@ -329,7 +328,6 @@ constructor(
             .charged
             .any { it.internalName in player.worn }
 
-    // A second fish of a kind in one catch rolls for no pet of its own.
     private fun ProtectedAccess.awardRow(
         attempt: FishAttempt,
         caught: FishRow,
