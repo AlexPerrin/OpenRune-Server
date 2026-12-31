@@ -7,5 +7,6 @@ plugins {
 dependencies {
     implementation(projects.api.attr)
     implementation(projects.content.quest)
+    implementation(projects.content.skills.infernalTools)
     implementation(projects.content.skills.utils)
 }

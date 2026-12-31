@@ -43,9 +43,11 @@ public fun ProtectedAccess.awardSkillingProduct(
         return SkillingAwardResult.Cancelled
     }
 
-    val transaction = player.addProduct(product)
-    if (!transaction.success) {
-        return transaction.failureResult(product)
+    if (!product.isDestroyed) {
+        val transaction = player.addProduct(product)
+        if (!transaction.success) {
+            return transaction.failureResult(product)
+        }
     }
 
     if (product.grantsExperience && product.experience > 0.0) {
@@ -72,9 +74,11 @@ public fun Player.awardSkillingProduct(
         return SkillingAwardResult.Cancelled
     }
 
-    val transaction = addProduct(product)
-    if (!transaction.success) {
-        return transaction.failureResult(product)
+    if (!product.isDestroyed) {
+        val transaction = addProduct(product)
+        if (!transaction.success) {
+            return transaction.failureResult(product)
+        }
     }
 
     if (product.grantsExperience && product.experience > 0.0) {
@@ -92,6 +96,9 @@ public fun Player.awardSkillingProduct(
 /** For an action that failed outright: takes [inputs], all or nothing, and publishes no event. */
 public fun ProtectedAccess.consumeSkillingInputs(inputs: List<SkillingInput>): Boolean =
     player.invConsume(player.inv, inputs.toCosts()).success
+
+private val SkillingProduct.isDestroyed: Boolean
+    get() = count == 0 && inputs.isEmpty() && byproducts.isEmpty()
 
 private fun Player.addProduct(product: SkillingProduct): TransactionResultList<InvObj> {
     val destination = product.destination
