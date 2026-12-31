@@ -20,7 +20,7 @@ public class TransactionInventory<T>(
     internal fun occupiedSpace(): Int = image.count { it != null }
 
     internal fun indexOfNull(startIndex: Int, capacity: Int = image.size): Int? {
-        for (i in image.indices) {
+        for (i in 0 until capacity) {
             val slot = (i + startIndex) % capacity
             if (image[slot] == null) {
                 return slot
