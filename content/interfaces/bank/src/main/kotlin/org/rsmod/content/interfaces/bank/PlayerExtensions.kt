@@ -2,9 +2,11 @@ package org.rsmod.content.interfaces.bank
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.ItemServerType
 import org.rsmod.api.combat.weapon.WeaponSpeeds
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.bonus.WornBonuses
+import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.ironman.IronmanRestrictions
 import org.rsmod.api.player.output.ClientScripts.statGroupTooltip
 import org.rsmod.api.player.output.runClientScript
@@ -18,6 +20,7 @@ import org.rsmod.game.type.getInvObj
 private var Player.extraOpsSpecialBits by intVarp("varp.if1")
 private var Player.extraOpsWearBits by intVarp("varp.if2")
 private var Player.extraOpsConsumableBits by intVarp("varp.if3")
+private var Player.extraOpsAlternateBits by intVarp("varp.if4")
 
 fun Player.openBank(eventBus: EventBus): Boolean {
     if (IronmanRestrictions.blockUimBank(this)) {
@@ -42,28 +45,28 @@ internal fun Player.highlightNoClickClear() {
     runClientScript(3407, "component.bankside:bankside_highlight".asRSCM(RSCMType.COMPONENT))
 }
 
-internal fun Player.setBanksideExtraOps() {
+internal fun Player.setBanksideExtraOps(eventBus: EventBus) {
     var specialBits = 0
     var wearBits = 0
     var consumableBits = 0
+    var alternateBits = 0
 
     for (slot in inv.indices) {
         val obj = inv[slot] ?: continue
         val type = getInvObj(obj)
 
-        val specialBit = type.paramOrNull(params.bankside_extraop_bit)
-        if (specialBit != null) {
-            val varbit = type.param(params.bankside_extraop_varbit)
-            val flipReq = type.param(params.bankside_extraop_flip)
-            val enabled = flipReq && vars[varbit] == 0 || !flipReq && vars[varbit] > 0
-            if (enabled) {
-                specialBits = specialBits or (1 shl specialBit)
-                continue
-            }
-        }
-
         val extraOpText = type.param(params.bankside_extraop)
         if (extraOpText.isNotBlank()) {
+            val specialBit = type.paramOrNull(params.bankside_extraop_bit)
+            val extraOp = HeldBanksideEvents.ExtraOp(this, type, specialBit != null && hasSpecialOp(type))
+            eventBus.publish(extraOp)
+            if (extraOp.alternate) {
+                if (specialBit != null) {
+                    specialBits = specialBits or (1 shl specialBit)
+                } else {
+                    alternateBits = alternateBits or (1 shl slot)
+                }
+            }
             continue
         }
 
@@ -90,6 +93,12 @@ internal fun Player.setBanksideExtraOps() {
     extraOpsSpecialBits = specialBits
     extraOpsWearBits = wearBits
     extraOpsConsumableBits = consumableBits
+    extraOpsAlternateBits = alternateBits
+}
+
+private fun Player.hasSpecialOp(type: ItemServerType): Boolean {
+    val stored = vars[type.param(params.bankside_extraop_varbit)]
+    return if (type.param(params.bankside_extraop_flip)) stored == 0 else stored > 0
 }
 
 internal fun Player.setBankWornBonuses(wornBonuses: WornBonuses, weaponSpeeds: WeaponSpeeds) {

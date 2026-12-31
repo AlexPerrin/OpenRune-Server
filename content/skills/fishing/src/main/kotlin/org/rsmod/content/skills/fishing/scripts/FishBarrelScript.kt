@@ -13,7 +13,6 @@ import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.events.skilling.SkillingProductSource
-import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
@@ -22,8 +21,8 @@ import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeld5
 import org.rsmod.api.script.onOpHeldU
+import org.rsmod.api.script.onProtectedEvent
 import org.rsmod.api.table.fishing.FishingSpotRow
-import org.rsmod.content.interfaces.bank.bankAdd
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -42,7 +41,10 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
             onOpHeld3(barrel) { dispatch(3, barrel) }
             onOpHeld4(barrel) { dispatch(4, barrel) }
             onOpHeld5(barrel) { destroy(it) }
-            onEvent<HeldBanksideEvents.Type>(barrel.asRSCM(RSCMType.OBJ)) { emptyIntoBank(player) }
+            onProtectedEvent<HeldBanksideEvents.Type>(barrel.asRSCM(RSCMType.OBJ)) { emptyIntoBank(it.deposit) }
+            onEvent<HeldBanksideEvents.EmptyContainer>(barrel.asRSCM(RSCMType.OBJ)) {
+                emptyContents(player, deposit)
+            }
         }
 
         onOpHeldU(FISH_SACK, BARREL_CLOSED) { combine(BARREL_CLOSED, SACK_CLOSED) }
@@ -63,30 +65,25 @@ class FishBarrelScript @Inject constructor() : PluginScript() {
         mes("You attach the fish sack to the barrel, making a fish sack barrel.")
     }
 
-    private fun emptyIntoBank(player: Player) {
-        val store = player.attr.getOrPut(FISH_BARREL_ATTR) { mutableMapOf() }
+    private fun ProtectedAccess.emptyIntoBank(deposit: (String, Int) -> Int) {
+        val store = contents()
         if (store.isEmpty()) {
-            player.mes("The fish barrel is empty.")
+            mes("The fish barrel is empty.")
             return
         }
-        val iterator = store.entries.iterator()
-        var full = false
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            val type = checkNotNull(ServerCacheManager.getItem(entry.key))
-            val added = player.bankAdd(type, entry.value)
-            if (added >= entry.value) {
-                iterator.remove()
-            } else {
-                entry.setValue(entry.value - added)
-                full = true
-            }
+        emptyContents(player, deposit)
+        if (store.isEmpty()) {
+            mes("You empty the fish barrel into your bank.")
         }
-        // UNVERIFIED: Bank capacity message (guess).
-        player.mes(
-            if (full) "You don't have enough space in your bank account."
-            else "You empty the fish barrel into your bank."
-        )
+    }
+
+    private fun emptyContents(player: Player, deposit: (String, Int) -> Int) {
+        val store = player.attr[FISH_BARREL_ATTR] ?: return
+        for (fish in store.keys.toList()) {
+            val count = store.getValue(fish)
+            val left = count - deposit(fish, count)
+            if (left > 0) store[fish] = left else store.remove(fish)
+        }
     }
 
     private suspend fun ProtectedAccess.dispatch(op: Int, barrel: String) {
