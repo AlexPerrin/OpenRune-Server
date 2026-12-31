@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.infernal
 
+import dev.openrune.ServerCacheManager
+import dev.openrune.definition.type.VarBitType
 import jakarta.inject.Inject
 import org.rsmod.api.obj.charges.ObjChargeManager
 import org.rsmod.api.player.output.mes
@@ -9,9 +11,12 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.inv.isType
 
+internal val InfernalToolsRow.offSwitch: VarBitType
+    get() = checkNotNull(ServerCacheManager.getVarbit(switchedOff))
+
 class InfernalToolCharges @Inject constructor(private val charges: ObjChargeManager) {
     fun works(player: Player, tool: InfernalToolsRow): Boolean =
-        player.vars[tool.switchedOff] == 0 && player.chargedTool(tool) != null
+        player.vars[tool.offSwitch] == 0 && player.chargedTool(tool) != null
 
     fun left(obj: InvObj?): Int = charges.getCharges(obj, CHARGES)
 

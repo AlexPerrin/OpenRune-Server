@@ -127,8 +127,8 @@ class InfernalToolsScript @Inject constructor(private val charges: InfernalToolC
     }
 
     private fun ProtectedAccess.toggle(tool: InfernalToolsRow) {
-        val switchedOff = player.vars[tool.switchedOff] == 0
-        vars[tool.switchedOff] = if (switchedOff) 1 else 0
+        val switchedOff = player.vars[tool.offSwitch] == 0
+        vars[tool.offSwitch] = if (switchedOff) 1 else 0
         // UNVERIFIED: the lines of the toggle (guess)
         val now = if (switchedOff) "no longer" else "now"
         mes("Your infernal ${tool.noun} will $now ${tool.processText}.")
