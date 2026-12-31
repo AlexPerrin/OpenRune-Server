@@ -170,10 +170,7 @@ public fun Player.isLogoutBlocked(): Boolean =
 public fun Player.logoutBlockedMessage(): String =
     preventLogoutMessage ?: "You can't log out until 10 seconds after the end of combat."
 
-public fun Player.subjectPronoun(): String {
-    appearance.pronoun = vars["varbit.settings_transmit_pronouns"]
-    return appearance.subjectPronoun()
-}
+public fun Player.subjectPronoun(): String = appearance.subjectPronoun()
 
 /** @return `true` if the player is **currently** in a multi-combat area. */
 public fun Player.mapMultiway(checker: AreaChecker): Boolean {
