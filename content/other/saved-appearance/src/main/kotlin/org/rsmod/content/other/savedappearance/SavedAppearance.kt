@@ -7,6 +7,9 @@ import org.rsmod.game.entity.Player
 
 private var Player.lookStored: Boolean by boolVarBit("varbit.saved_look_stored")
 private var Player.storedBodyType: Int by intVarBit("varbit.saved_look_body_type")
+private var Player.storedPronoun: Int by intVarBit(PRONOUN)
+
+internal const val PRONOUN = "varbit.settings_transmit_pronouns"
 
 private val KIT_VARBITS =
     listOf(
@@ -30,6 +33,7 @@ private val COLOUR_VARBITS =
 
 fun Player.saveAppearance() {
     storedBodyType = appearance.bodyType
+    storedPronoun = appearance.pronoun
     for ((slot, kit) in appearance.identKitSnapshot().withIndex()) {
         VarPlayerIntMapSetter.set(this, KIT_VARBITS[slot], kit.toInt())
     }
@@ -40,6 +44,7 @@ fun Player.saveAppearance() {
 }
 
 internal fun Player.restoreAppearance() {
+    appearance.pronoun = storedPronoun
     if (!lookStored) {
         return
     }
