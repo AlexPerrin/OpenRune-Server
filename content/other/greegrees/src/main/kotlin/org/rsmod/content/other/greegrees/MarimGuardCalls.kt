@@ -1,5 +1,6 @@
 package org.rsmod.content.other.greegrees
 
+import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.aconverted.SpotanimType
@@ -30,6 +31,7 @@ import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.player.PlayerUid
+import org.rsmod.game.map.collision.get
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.util.Bounds
 import org.rsmod.plugin.scripts.PluginScript
@@ -76,8 +78,9 @@ internal constructor(
         onAiTimer("npc.mm_monkeys_aunt") { npc.watchGarden() }
         onNpcQueueWithArgs<Call>("queue.marim_guards_called") { answer(it.args) }
         onNpcQueueWithArgs<PlayerUid>("queue.marim_guard_set_on") { setOn(it.args) }
-        for (leader in LEADERS) onAiOpPlayer2(leader) { reach(it.target) }
-        onAiOpPlayer2(MONKEY_GUARD) { reach(it.target) }
+        for (guard in LEADERS + MONKEY_GUARD) {
+            onAiOpPlayer2(checkNotNull(ServerCacheManager.getNpc(guard))) { reach(it.target) }
+        }
         onPlayerQueue(BLOW) { knockOut() }
     }
 
@@ -163,7 +166,7 @@ internal constructor(
         intruder.soundSynth("synth.smokepuff")
     }
 
-    private fun StandardNpcAccess.reach(target: Player) {
+    private suspend fun StandardNpcAccess.reach(target: Player) {
         when {
             target.knockedOut -> {
                 puff(npc, target)
@@ -188,7 +191,7 @@ internal constructor(
         carryToMarimCell(blackAfter = BLACK_TICKS)
         val seen = mapClock + FADE_IN_TICKS
         try {
-            objbox("obj.steel_scimitar", "You are knocked unconscious by a blow to the head!")
+            objbox("obj.steel_scimitar", "You are knocked unconscious<br>by a blow to the head!")
         } finally {
             if (mapClock < seen) closeFadeOverlay(seen - mapClock) else closeFadeOverlayNow()
         }
