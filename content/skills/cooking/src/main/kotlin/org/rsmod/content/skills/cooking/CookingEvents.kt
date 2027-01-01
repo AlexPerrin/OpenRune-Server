@@ -2,6 +2,7 @@ package org.rsmod.content.skills.cooking
 
 import dev.openrune.ServerCacheManager
 import jakarta.inject.Inject
+import org.rsmod.api.player.events.skilling.SkillingByproduct
 import org.rsmod.api.player.events.skilling.SkillingInput
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.events.skilling.SkillingProductSource
@@ -9,6 +10,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.skilling.SkillingAwardResult
 import org.rsmod.api.player.skilling.awardSkillingProduct
 import org.rsmod.api.player.stat.cookingLvl
+import org.rsmod.api.player.stat.firemakingLvl
 import org.rsmod.api.player.stat.skillCycles
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onOpContentLoc1
@@ -51,31 +53,32 @@ class CookingEvents @Inject constructor(
 
     override fun ScriptContext.startup() {
         for ((raw, options) in foodsByRaw) {
-            if (options.any { it.canCookOn(CookingSurface.Fire) }) {
+            if (options.any { it.fire.isNotEmpty() }) {
                 onOpLocCategoryU("category.cooking_fire", raw) {
-                    cookUsedFood(options, CookingSurface.Fire)
+                    cookOnFire(options, CookingSurface.Fire(it.loc.coords))
                 }
-                onOpLocU(TEMPOROSS_FIRE, raw) { cookUsedFood(options, CookingSurface.Fire) }
+                onOpLocU(TEMPOROSS_FIRE, raw) { cookOnFire(options, CookingSurface.Fire(it.loc.coords)) }
             }
         }
         for ((cooked, burnt) in BURNABLE_MEAT) {
             onOpLocCategoryU("category.cooking_fire", cooked) {
-                burnCookedMeat(it.invSlot, cooked, burnt, CookingSurface.Fire)
+                burnCookedMeat(it.invSlot, cooked, burnt, "seq.human_firecooking")
             }
         }
-        onOpLoc1("loc.fire_cook") { openCookingMenu(CookingSurface.Fire) }
-        onOpLoc1(TEMPOROSS_FIRE) { openCookingMenu(CookingSurface.Fire) }
+        onOpLoc1("loc.fire_cook") { openCookingMenu(CookingSurface.Fire(it.loc.coords)) }
+        onOpLoc1(TEMPOROSS_FIRE) { openCookingMenu(CookingSurface.Fire(it.loc.coords)) }
 
         for ((content, rangeType) in rangeTypeByContent) {
             val surface = CookingSurface.Range(rangeType)
             for ((raw, options) in foodsByRaw) {
+                if (options.none { it.range.isNotEmpty() }) continue
                 onOpContentMixedLocU(content, raw) {
                     if (canUseRange(surface)) cookUsedFood(options, surface)
                 }
             }
             for ((cooked, burnt) in BURNABLE_MEAT) {
                 onOpContentMixedLocU(content, cooked) {
-                    if (canUseRange(surface)) burnCookedMeat(it.invSlot, cooked, burnt, surface)
+                    if (canUseRange(surface)) burnCookedMeat(it.invSlot, cooked, burnt, "seq.human_cooking")
                 }
             }
             onOpContentLocU(content) { mesbox("You can't cook that.") }
@@ -106,11 +109,29 @@ class CookingEvents @Inject constructor(
         )
     }
 
-    private fun cookAnim(surface: CookingSurface) =
+    private fun ProtectedAccess.cookAnim(food: CookingFoodsRow, surface: CookingSurface) =
         when (surface) {
             is CookingSurface.Range -> "seq.human_cooking"
-            is CookingSurface.Fire -> "seq.human_firecooking"
+            is CookingSurface.Fire ->
+                when {
+                    food.spitMeat == null -> "seq.human_firecooking"
+                    // UNVERIFIED: by the fire's side (seen: west has this one, east and north the other)
+                    surface.coords.x < player.coords.x -> "seq.spit_anim_player"
+                    else -> "seq.spit_end_anim_player"
+                }
         }
+
+    private fun ProtectedAccess.hasRoomToCook(food: CookingFoodsRow): Boolean {
+        if (food.spitMeat == null || inv.hasFreeSpace()) return true
+        // UNVERIFIED: refused rather than dropped (no source shows a full inventory)
+        mes("You don't have enough inventory space to do that.")
+        return false
+    }
+
+    private suspend fun ProtectedAccess.cookOnFire(options: List<CookingFoodsRow>, fire: CookingSurface.Fire) {
+        val food = options.first()
+        if (food.spitMeat == null || hasRoastLevels(food)) cookUsedFood(options, fire)
+    }
 
     private suspend fun ProtectedAccess.cookUsedFood(
         options: List<CookingFoodsRow>,
@@ -128,12 +149,12 @@ class CookingEvents @Inject constructor(
         slot: Int,
         cooked: String,
         burnt: String,
-        surface: CookingSurface,
+        seq: String,
     ) {
         val meat = inv[slot]?.takeIf { it.isType(cooked) } ?: return
         val replacement = checkNotNull(ServerCacheManager.getItem(burnt))
         if (!invReplaceSlot(inv, slot, 1, replacement).success) return
-        anim(cookAnim(surface))
+        anim(seq)
         soundSynth("synth.fry")
         spam("You deliberately burn the nicely ${getInvObj(meat).name.lowercase()}.")
     }
@@ -143,7 +164,8 @@ class CookingEvents @Inject constructor(
         cookable: List<CookingFoodsRow> = foods.filter {
             it.canCookOn(surface) &&
                 inv.contains(it.raw.internalName) &&
-                player.cookingLvl >= it.level
+                player.cookingLvl >= it.level &&
+                player.firemakingLvl >= it.firemakingLevel
         },
     ) {
         if (cookable.isEmpty()) {
@@ -187,7 +209,8 @@ class CookingEvents @Inject constructor(
     }
 
     private fun ProtectedAccess.cookInstant(food: CookingFoodsRow, surface: CookingSurface) {
-        anim(cookAnim(surface))
+        if (!hasRoomToCook(food)) return
+        anim(cookAnim(food, surface))
         applyCook(food, surface)
     }
 
@@ -196,7 +219,8 @@ class CookingEvents @Inject constructor(
             mes("You need a Cooking level of ${food.level} to cook ${food.raw.name}.")
             return
         }
-        anim(cookAnim(surface))
+        if (!hasRoomToCook(food)) return
+        anim(cookAnim(food, surface))
         weakQueue("queue.cooking_cook", 1, CookTask(food, surface, amount, 0))
     }
 
@@ -210,11 +234,13 @@ class CookingEvents @Inject constructor(
             return
         }
 
+        if (!hasRoomToCook(food)) return
+
         applyCook(food, task.surface)
 
         val cooked = task.cooked + 1
-        if (cooked < task.amount && inv.contains(food.raw.internalName)) {
-            anim(cookAnim(task.surface))
+        if (cooked < task.amount && inv.contains(food.raw.internalName) && hasRoomToCook(food)) {
+            anim(cookAnim(food, task.surface))
             val cycle = player.skillCycles("stat.cooking", food.cookTicks ?: DEFAULT_COOK_TICKS)
             // Keep the first short interval; later queues compensate for the same-pass decrement.
             val delay = maxOf(cycle + if (cooked == 1) 0 else 1, MIN_REQUEUE_TICKS)
@@ -235,8 +261,17 @@ class CookingEvents @Inject constructor(
                 grantsExperience = !burned && food.xp > 0,
                 source = SkillingProductSource.Cooking(food, burned),
                 inputs = listOf(SkillingInput(food.raw.internalName)),
+                byproducts =
+                    if (food.spitMeat == null) emptyList() else listOf(SkillingByproduct("obj.spit_iron")),
             )
         if (awardSkillingProduct(product) != SkillingAwardResult.Success) {
+            return
+        }
+        val spitMeat = food.spitMeatName
+        if (spitMeat != null) {
+            soundSynth("synth.spit_roasting")
+            // UNVERIFIED: the meat's name (seen: "You spit-roast the chompy bird.")
+            spam(if (burned) "You accidentally burn the $spitMeat." else "You spit-roast the $spitMeat.")
             return
         }
         soundSynth("synth.fry")

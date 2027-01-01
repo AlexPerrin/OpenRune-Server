@@ -11,6 +11,7 @@ gauntlets = { type = "INT", count = 2 }
 cook_ticks = "INT"
 success_message = "STRING"
 burn_message = "STRING"
+spit_meat = "OBJ"
 
 [[dbrow.cooking_shrimp]]
 input = "obj.raw_shrimp"
@@ -986,3 +987,23 @@ fire = [0, 500]
 range = [0, 500]
 success_message = "You burn the weed to soda ash."
 burn_message = "You burn the weed to soda ash."
+
+[[dbrow.cooking_roast_bird_meat]]
+input = "obj.spit_skewered_bird_meat"
+statReq = [["stat.cooking", 11], ["stat.firemaking", 20]]
+xp = 625
+output = "obj.spit_roasted_bird_meat"
+category = "Meat"
+burnt = "obj.spit_burned_bird_meat"
+fire = [155, 255]
+spit_meat = "obj.spit_raw_bird_meat"
+
+[[dbrow.cooking_roast_beast_meat]]
+input = "obj.spit_skewered_beast_meat"
+statReq = [["stat.cooking", 21], ["stat.firemaking", 20]]
+xp = 825
+output = "obj.spit_roasted_beast_meat"
+category = "Meat"
+burnt = "obj.spit_burned_beast_meat"
+fire = [180, 255]
+spit_meat = "obj.spit_raw_beast_meat"

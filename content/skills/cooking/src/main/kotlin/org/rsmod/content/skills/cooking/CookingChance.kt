@@ -1,6 +1,7 @@
 package org.rsmod.content.skills.cooking
 
 import org.rsmod.api.table.cooking.CookingFoodsRow
+import org.rsmod.map.CoordGrid
 
 internal enum class RangeType {
     STANDARD,
@@ -9,7 +10,7 @@ internal enum class RangeType {
 }
 
 internal sealed interface CookingSurface {
-    data object Fire : CookingSurface
+    data class Fire(val coords: CoordGrid) : CookingSurface
 
     data class Range(val type: RangeType) : CookingSurface
 }
@@ -17,8 +18,15 @@ internal sealed interface CookingSurface {
 private const val HOSIDIUS_BONUS = 12
 private const val HOSIDIUS_ELITE_BONUS = 25
 
+internal fun RangeType.bonus(kourendElite: Boolean): Int =
+    when {
+        this != RangeType.HOSIDIUS -> 0
+        kourendElite -> HOSIDIUS_ELITE_BONUS
+        else -> HOSIDIUS_BONUS
+    }
+
 internal fun CookingFoodsRow.canCookOn(surface: CookingSurface): Boolean =
-    surface is CookingSurface.Range || fire.isNotEmpty()
+    if (surface is CookingSurface.Range) range.isNotEmpty() else fire.isNotEmpty()
 
 /** The low and high values of the success roll; the food must be cookable on [surface]. */
 internal fun CookingFoodsRow.cookingChance(
@@ -34,11 +42,6 @@ internal fun CookingFoodsRow.cookingChance(
             type == RangeType.LUMBRIDGE && lumbridge.isNotEmpty() -> lumbridge
             else -> range
         }
-    val bonus =
-        when {
-            type != RangeType.HOSIDIUS -> 0
-            kourendElite -> HOSIDIUS_ELITE_BONUS
-            else -> HOSIDIUS_BONUS
-        }
+    val bonus = type?.bonus(kourendElite) ?: 0
     return low + bonus to high + bonus
 }
