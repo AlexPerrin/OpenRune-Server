@@ -3230,11 +3230,6 @@ inherit = "npc.mistmyst_mandy_post"
 respawnDir = "East"
 
 [[npc]]
-id = "npc.mm_aberab"
-inherit = "npc.mm_aberab"
-wanderRange = 4
-
-[[npc]]
 id = "npc.mm_bunkdo"
 inherit = "npc.mm_bunkdo"
 wanderRange = 1
@@ -3273,11 +3268,6 @@ wanderRange = 3
 id = "npc.mm_solihib"
 inherit = "npc.mm_solihib"
 wanderRange = 1
-
-[[npc]]
-id = "npc.mm_trefaji"
-inherit = "npc.mm_trefaji"
-wanderRange = 4
 
 [[npc]]
 id = "npc.mm_waydar"

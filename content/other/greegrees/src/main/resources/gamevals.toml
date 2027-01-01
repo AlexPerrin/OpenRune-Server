@@ -1,5 +1,6 @@
 [gamevals.queue]
 ape_atoll_knock_out = 27747
+marim_guard_punch = 29186
 
 [gamevals.varp]
 ape_atoll_knocked_out = 32976
@@ -23,3 +24,6 @@ greegree_small_zombie = 32570
 greegree_large_zombie = 37365
 greegree_karamjan = 43379
 greegree_kruk = 43272
+
+[gamevals.varn]
+marim_guard_leg_end = 43837

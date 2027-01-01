@@ -36,7 +36,7 @@ coords = "0_43_43_29_32"
 
 [[spawn]]
 npc = "npc.mm_aberab"
-coords = "0_43_43_16_47"
+coords = "0_43_43_12_51"
 
 [[spawn]]
 npc = "npc.mm_bunkdo"
@@ -400,7 +400,7 @@ coords = "0_43_43_17_37"
 
 [[spawn]]
 npc = "npc.mm_trefaji"
-coords = "0_43_43_16_48"
+coords = "0_43_43_16_51"
 
 [[spawn]]
 npc = "npc.mm_tutab"
