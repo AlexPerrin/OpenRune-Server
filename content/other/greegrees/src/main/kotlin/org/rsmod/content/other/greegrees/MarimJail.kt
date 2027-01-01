@@ -33,7 +33,8 @@ private const val CELL_LENGTH = 2
 private const val CLEAR = 255
 private const val BLACK = 0
 private const val FADE_CYCLES = 50
-private const val FADE_TICKS = 4
+internal const val FADE_TICKS = 4
+internal const val RISE_ON_WALKING = "walktrigger.emote_cancelanim"
 
 internal var Player.knockedOut: Boolean by boolVarp("varp.ape_atoll_knocked_out")
 
@@ -65,15 +66,14 @@ internal fun ProtectedAccess.loseGrip() {
     player.knockedOut = true
 }
 
-internal suspend fun ProtectedAccess.carryToMarimCell() {
+internal suspend fun ProtectedAccess.carryToMarimCell(blackAfter: Int = FADE_TICKS) {
     fadeOverlay(0, CLEAR, 0, BLACK, FADE_CYCLES)
-    delay(FADE_TICKS)
+    delay(blackAfter)
     val wakeAt = CELL.translate(random.of(CELL_WIDTH), random.of(CELL_LENGTH))
     telejump(wakeAt, TeleportType.Exempt)
     player.knockedOut = false
     loadDelay()
     fadeOverlay(0, BLACK, 0, CLEAR, FADE_CYCLES)
-    delay(FADE_TICKS)
 }
 
 class MarimJail
@@ -97,6 +97,8 @@ constructor(
         anim("seq.human_death")
         delay(FALL_TICKS)
         carryToMarimCell()
+        walkTrigger(RISE_ON_WALKING)
+        delay(FADE_TICKS)
         PlayerPoison.tryPoison(player, severity = ARROW_POISON)
         try {
             objbox("obj.iron_arrow_p", "You have been hit by poisoned arrows and knocked out!")

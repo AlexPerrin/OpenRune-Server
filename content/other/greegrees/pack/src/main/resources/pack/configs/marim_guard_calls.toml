@@ -1,0 +1,89 @@
+[[varn]]
+id = "varn.marim_next_guard_call"
+
+[[varn]]
+id = "varn.marim_sleeper_awake"
+
+[[npc]]
+id = "npc.mm_sleeping_monkey_guard"
+inherit = "npc.mm_sleeping_monkey_guard"
+timer = 2
+wanderRange = 1
+
+[[npc]]
+id = "npc.mm_monkeys_aunt"
+inherit = "npc.mm_monkeys_aunt"
+timer = 1
+defaultMode = "Patrol"
+
+[[npc.waypoints]]
+destination = { x = 2742, z = 2794, level = 0 }
+pauseDelay = 15
+
+[[npc.waypoints]]
+destination = { x = 2743, z = 2792, level = 0 }
+pauseDelay = 31
+
+[[npc.waypoints]]
+destination = { x = 2743, z = 2787, level = 0 }
+pauseDelay = 5
+
+[[npc.waypoints]]
+destination = { x = 2741, z = 2786, level = 0 }
+pauseDelay = 5
+
+[[npc.waypoints]]
+destination = { x = 2737, z = 2786, level = 0 }
+pauseDelay = 5
+
+[[npc.waypoints]]
+destination = { x = 2736, z = 2792, level = 0 }
+pauseDelay = 5
+
+[[npc.waypoints]]
+destination = { x = 2733, z = 2792, level = 0 }
+pauseDelay = 15
+
+[[npc.waypoints]]
+destination = { x = 2737, z = 2794, level = 0 }
+pauseDelay = 15
+
+[[npc]]
+id = "npc.mm_duke"
+inherit = "npc.mm_duke"
+maxRange = 50
+moveRestrict = "PassThru"
+
+[[npc]]
+id = "npc.mm_oipuis"
+inherit = "npc.mm_oipuis"
+maxRange = 50
+moveRestrict = "PassThru"
+
+[[npc]]
+id = "npc.mm_uyoro"
+inherit = "npc.mm_uyoro"
+maxRange = 50
+moveRestrict = "PassThru"
+
+[[npc]]
+id = "npc.mm_ouhai"
+inherit = "npc.mm_ouhai"
+maxRange = 50
+moveRestrict = "PassThru"
+
+[[npc]]
+id = "npc.mm_uodai"
+inherit = "npc.mm_uodai"
+maxRange = 50
+moveRestrict = "PassThru"
+
+[[npc]]
+id = "npc.mm_monkey_guard"
+inherit = "npc.mm_monkey_guard"
+maxRange = 50
+moveRestrict = "PassThru"
+[npc.params]
+"param.attack_anim" = "seq.m_monkey_attack_scimitar"
+"param.attack_sound" = "synth.hacksword_slash"
+"param.npc_attack_type" = "category.attacktype_slash"

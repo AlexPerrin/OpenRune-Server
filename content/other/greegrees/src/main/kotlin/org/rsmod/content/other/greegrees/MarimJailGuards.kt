@@ -111,6 +111,7 @@ internal constructor(
         }
         delay(1)
         carryToMarimCell()
+        delay(FADE_TICKS)
         closeFadeOverlayNow()
     }
 
