@@ -1,0 +1,77 @@
+[[area]]
+name = "Ape Atoll"
+area_id = "area.greegree_reach"
+levels = [0, 1, 2]
+
+[[area.polygons]]
+vertices = [
+    [2688, 2688],
+    [2816, 2688],
+    [2816, 2816],
+    [2688, 2816],
+]
+
+[[area]]
+name = "Ape Atoll dungeons"
+area_id = "area.greegree_reach"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [2688, 9088],
+    [2816, 9088],
+    [2816, 9216],
+    [2688, 9216],
+]
+
+[[area]]
+name = "Ape Atoll wall of flame cave"
+area_id = "area.greegree_reach"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [3040, 5472],
+    [3072, 5472],
+    [3072, 5504],
+    [3040, 5504],
+]
+
+[[area]]
+name = "Ardougne Zoo"
+area_id = "area.greegree_reach"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [2592, 3264],
+    [2632, 3264],
+    [2632, 3292],
+    [2592, 3292],
+]
+
+[[area]]
+name = "Kruk's Dungeon"
+area_id = "area.greegree_reach"
+levels = [1]
+
+[[area.polygons]]
+vertices = [
+    [2496, 9024],
+    [2560, 9024],
+    [2560, 9216],
+    [2496, 9216],
+]
+
+[[area]]
+name = "Glough's laboratory"
+area_id = "area.greegree_reach"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [2880, 9088],
+    [2944, 9088],
+    [2944, 9152],
+    [2880, 9152],
+]

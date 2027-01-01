@@ -1,0 +1,118 @@
+[[varn]]
+id = "varn.marim_guard_leg_end"
+
+[[npc]]
+id = "npc.mm_aberab"
+inherit = "npc.mm_aberab"
+timer = 1
+wanderRange = 3
+
+[[npc.waypoints]]
+destination = { x = 2768, z = 2798, level = 0 }
+pauseDelay = 1
+
+[[npc.waypoints]]
+destination = { x = 2770, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 8
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2771, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2771, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2770, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2768, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2767, z = 2800, level = 0 }
+
+[[npc]]
+id = "npc.mm_trefaji"
+inherit = "npc.mm_trefaji"
+timer = 1
+wanderRange = 3
+
+[[npc.waypoints]]
+destination = { x = 2768, z = 2798, level = 0 }
+pauseDelay = 1
+
+[[npc.waypoints]]
+destination = { x = 2770, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 8
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2771, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2771, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2796, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2772, z = 2801, level = 0 }
+pauseDelay = 9
+
+[[npc.waypoints]]
+destination = { x = 2770, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2768, z = 2798, level = 0 }
+
+[[npc.waypoints]]
+destination = { x = 2767, z = 2800, level = 0 }

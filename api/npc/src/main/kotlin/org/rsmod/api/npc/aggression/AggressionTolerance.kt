@@ -11,12 +11,19 @@ import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
 
 @Singleton
-public class AggressionTolerance @Inject constructor(private val mapClock: MapClock) :
-    PlayerPostTickHook {
+public class AggressionTolerance
+@Inject
+constructor(
+    private val mapClock: MapClock,
+    private val hooks: Set<AggressionToleranceHook> = emptySet(),
+) : PlayerPostTickHook {
     private val exemptTypes =
         checkNotNull(ServerCacheManager.getEnum("enum.aggression_tolerance_exempt")).values.keys
 
-    public fun isTolerant(npc: Npc, player: Player): Boolean {
+    public fun isTolerant(npc: Npc, player: Player): Boolean =
+        isUsedTo(npc, player) || hooks.any { it.isTolerant(npc, player) }
+
+    private fun isUsedTo(npc: Npc, player: Player): Boolean {
         if (npc.type.id in exemptTypes || npc.visType.id in exemptTypes) {
             return false
         }
