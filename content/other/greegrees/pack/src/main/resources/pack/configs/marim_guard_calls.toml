@@ -52,31 +52,37 @@ pauseDelay = 15
 id = "npc.mm_duke"
 inherit = "npc.mm_duke"
 maxRange = 50
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_oipuis"
 inherit = "npc.mm_oipuis"
 maxRange = 50
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_uyoro"
 inherit = "npc.mm_uyoro"
 maxRange = 50
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_ouhai"
 inherit = "npc.mm_ouhai"
 maxRange = 50
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_uodai"
 inherit = "npc.mm_uodai"
 maxRange = 50
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_monkey_guard"
 inherit = "npc.mm_monkey_guard"
 maxRange = 50
+moveRestrict = "PassThru"
 [npc.params]
 "param.attack_anim" = "seq.m_monkey_attack_scimitar"
 "param.attack_sound" = "synth.hacksword_slash"

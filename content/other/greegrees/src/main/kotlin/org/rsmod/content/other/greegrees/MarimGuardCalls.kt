@@ -208,7 +208,7 @@ internal constructor(
             listOf("npc.mm_duke", "npc.mm_oipuis", "npc.mm_uyoro", "npc.mm_ouhai", "npc.mm_uodai")
         const val COMPANY = 3
         const val GUARD_TICKS = 50
-        const val CALL_TICKS = 6
+        const val CALL_TICKS = 7
         const val SET_ON_TICKS = 2
         const val HOUSE_RANGE = 8
         const val AUNT_RANGE = 4
