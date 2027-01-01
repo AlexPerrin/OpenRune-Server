@@ -8,6 +8,7 @@ id = "varn.marim_sleeper_awake"
 id = "npc.mm_sleeping_monkey_guard"
 inherit = "npc.mm_sleeping_monkey_guard"
 timer = 2
+wanderRange = 1
 
 [[npc]]
 id = "npc.mm_monkeys_aunt"

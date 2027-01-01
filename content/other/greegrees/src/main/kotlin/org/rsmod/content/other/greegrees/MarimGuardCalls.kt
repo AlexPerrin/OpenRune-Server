@@ -22,6 +22,7 @@ import org.rsmod.api.player.protect.ProtectedAccessLauncher
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onAiOpPlayer2
 import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onNpcQueueWithArgs
@@ -47,7 +48,7 @@ private var Npc.awake: Boolean by boolVarn("varn.marim_sleeper_awake")
 
 internal class MarimGuardBlows @Inject constructor() : NpcAttackHook {
     override fun onAttack(npc: Npc, target: Player) {
-        // UNVERIFIED: whoever moves on in time escapes the blow (two recorded did, until the leader came)
+        // UNVERIFIED: moving on in time escapes the blow (the recordings with such a strike)
         if (npc.type.isType(MONKEY_GUARD)) target.weakQueue(BLOW, BLOW_TICKS)
     }
 
@@ -68,6 +69,7 @@ internal constructor(
     private val npcRepo: NpcRepository,
     private val worldRepo: WorldRepository,
     private val collision: CollisionFlagMap,
+    private val rayCast: RayCastValidator,
     private val random: GameRandom,
     private val eventBus: EventBus,
 ) : PluginScript() {
@@ -143,12 +145,12 @@ internal constructor(
     }
 
     private fun summon(intruder: Player, seenAt: CoordGrid): List<Npc> {
-        // UNVERIFIED: the distance and the spread (17 calls recorded: 4 to 8 tiles off, side by side)
+        // UNVERIFIED: the distance and the spread (recorded guards stood 5 to 8 tiles off)
         val meetingPoint = freeTile(seenAt, NEAREST, FARTHEST) ?: return emptyList()
         val company = listOf(random.pick(LEADERS)) + List(random.of(COMPANY)) { MONKEY_GUARD }
         return company.mapNotNull { type ->
             val guard = Npc(type, freeTile(meetingPoint, 0, 1) ?: return@mapNotNull null)
-            npcRepo.add(guard, GUARD_TICKS)
+            npcRepo.add(guard, GUARD_TICKS + 1)
             puff(guard, intruder)
             guard
         }
@@ -157,7 +159,9 @@ internal constructor(
     private fun freeTile(around: CoordGrid, nearest: Int, farthest: Int): CoordGrid? {
         val width = 2 * farthest + 1
         return Bounds(around.translate(-farthest, -farthest), width, width).shuffled().firstOrNull {
-            around.chebyshevDistance(it) >= nearest && collision[it] and OCCUPIED == 0
+            around.chebyshevDistance(it) >= nearest &&
+                collision[it] and CollisionFlag.BLOCK_NPCS == 0 &&
+                rayCast.hasLineOfWalk(around, it)
         }
     }
 
@@ -211,7 +215,6 @@ internal constructor(
         const val NEAREST = 5
         const val FARTHEST = 7
         const val PUFF_HEIGHT = 50
-        const val OCCUPIED = CollisionFlag.BLOCK_WALK or CollisionFlag.BLOCK_NPCS
         const val FALL_TICKS = 3
         const val BLACK_TICKS = 3
         const val FADE_IN_TICKS = 2
