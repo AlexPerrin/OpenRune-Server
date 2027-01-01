@@ -111,7 +111,8 @@ symbols() {
 }
 
 folders() {  # the module folders holding the files changed since base; every one with tests where a library moved, which no module's files show
-  local f d; { changed; git diff --quiet "$base" HEAD -- stack.lock || git ls-files '*/src/test/*' '*/src/integration/*'; } | while read -r f; do
+  # and, where what every GameTestScope is built from may have changed, the smallest module whose test starts one
+  local f d; { changed; git diff --quiet "$base" HEAD -- api engine server || echo api/stats/xpmod/build.gradle.kts; git diff --quiet "$base" HEAD -- stack.lock || git ls-files '*/src/test/*' '*/src/integration/*'; } | while read -r f; do
     d=$(dirname "$f"); while [ "$d" != . ] && [ ! -f "$d/build.gradle.kts" ]; do d=$(dirname "$d"); done
     [ "$d" = . ] || [ -f "$d/settings.gradle.kts" ] || echo "$d"
   done | sort -u
