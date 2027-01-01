@@ -21,26 +21,29 @@ class SkewerEvents : PluginScript() {
     }
 
     private fun ProtectedAccess.skewer(food: CookingFoodsRow, meat: Int) {
-        if (!hasFiremakingLevel(food, "skewer") || !hasCookingLevel(food, "skewer")) return
+        val act = "skewer the ${food.skeweredName}"
+        if (!hasFiremakingLevel(food, act) || !hasCookingLevel(food, act)) return
         val consume = listOf(InvCost("obj.spit_iron".asRSCM(), 1), InvCost(meat, 1))
         if (player.invConsumeAndAdd(inv, consume, food.raw.id, 1).failure) return
-        // UNVERIFIED: the meat's name (seen: "You skewer the chompy bird meat.")
-        spam("You skewer the ${food.spitMeatName}.")
+        // UNVERIFIED: the meat's name but the chompy's ("You skewer the chompy bird meat.")
+        spam("You $act.")
     }
 }
 
-internal fun ProtectedAccess.hasRoastLevels(food: CookingFoodsRow): Boolean =
-    hasCookingLevel(food, "cook") && hasFiremakingLevel(food, "cook")
+internal fun ProtectedAccess.hasRoastLevels(food: CookingFoodsRow): Boolean {
+    val act = "cook the ${food.roastedName}"
+    return hasCookingLevel(food, act) && hasFiremakingLevel(food, act)
+}
 
-private fun ProtectedAccess.hasCookingLevel(food: CookingFoodsRow, verb: String): Boolean {
+private fun ProtectedAccess.hasCookingLevel(food: CookingFoodsRow, act: String): Boolean {
     if (player.cookingLvl >= food.level) return true
-    mes("You need a Cooking level of ${food.level} to $verb the ${food.spitMeatName}.")
+    mes("You need a Cooking level of ${food.level} to $act.")
     return false
 }
 
-private fun ProtectedAccess.hasFiremakingLevel(food: CookingFoodsRow, verb: String): Boolean {
+private fun ProtectedAccess.hasFiremakingLevel(food: CookingFoodsRow, act: String): Boolean {
     if (player.firemakingLvl >= food.firemakingLevel) return true
     // UNVERIFIED: the line's words (the wiki has the level alone)
-    mes("You need a Firemaking level of ${food.firemakingLevel} to $verb the ${food.spitMeatName}.")
+    mes("You need a Firemaking level of ${food.firemakingLevel} to $act.")
     return false
 }

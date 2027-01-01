@@ -8,7 +8,9 @@ val CookingFoodsRow.cooked get() = output
 val CookingFoodsRow.level get() = statReq.first().t1
 val CookingFoodsRow.firemakingLevel get() = statReq.getOrNull(1)?.t1 ?: 1
 val CookingFoodsRow.experience: Double get() = xp / 10.0
-val CookingFoodsRow.spitMeatName get() = spitMeat?.name?.lowercase()?.removePrefix("raw ")
+val CookingFoodsRow.skeweredName get() = spitName?.let { "$it meat" } ?: spitMeatName
+val CookingFoodsRow.roastedName get() = spitName ?: spitMeatName
+private val CookingFoodsRow.spitMeatName get() = spitMeat?.name?.lowercase()?.removePrefix("raw ")
 
 val CookingAlesRow.ingredient get() = input
 val CookingAlesRow.ingredientCount get() = inputAmount

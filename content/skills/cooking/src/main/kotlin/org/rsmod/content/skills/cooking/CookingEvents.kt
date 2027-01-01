@@ -286,11 +286,11 @@ class CookingEvents @Inject constructor(
         if (awardSkillingProduct(product) != SkillingAwardResult.Success) {
             return
         }
-        val spitMeat = food.spitMeatName
-        if (spitMeat != null) {
+        val roasted = food.roastedName
+        if (roasted != null) {
             soundSynth("synth.spit_roasting")
-            // UNVERIFIED: the meat's name (seen: "You spit-roast the chompy bird.")
-            spam(if (burned) "You accidentally burn the $spitMeat." else "You spit-roast the $spitMeat.")
+            // UNVERIFIED: the meat's name but the chompy's ("You spit-roast the chompy bird.")
+            spam(if (burned) "You accidentally burn the $roasted." else "You spit-roast the $roasted.")
             return
         }
         soundSynth("synth.fry")

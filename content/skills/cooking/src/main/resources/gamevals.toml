@@ -177,6 +177,8 @@ cooking_seaweed = 63108
 cooking_swamp_weed = 63107
 cooking_edible_seaweed = 63106
 cooking_giant_seaweed = 63105
+cooking_roast_rabbit =50083
+cooking_roast_chompy =46966
 
 [gamevals.param]
 gnome_cuisine = 1056
