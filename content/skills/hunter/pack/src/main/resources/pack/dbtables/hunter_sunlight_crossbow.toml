@@ -1,0 +1,8 @@
+[[dbtable.hunter_sunlight_crossbow]]
+isServerOnly = true
+
+[columns]
+level = "INT"
+
+[[dbrow.hunter_sunlight_crossbow]]
+level = 74

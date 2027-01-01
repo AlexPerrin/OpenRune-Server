@@ -1,3 +1,6 @@
+[gamevals.area]
+hosidius_kitchen =21443
+
 [gamevals.varp]
 cooking_skillmulti_quantity = 64480
 brewing_pending_batch_1 = 64462
@@ -16,6 +19,7 @@ brewing_pints_drawn_4 = 64477
 [gamevals.dbtable]
 cooking_foods =65531
 cooking_ales =65530
+cooking_crab_cuts = 28648
 gnome_cooking_bases = 55500
 gnome_cooking_dishes = 55501
 gnome_cooking_cocktails = 55502
@@ -30,6 +34,7 @@ brewing_ferment = 4449
 [gamevals.queue]
 cooking_cook =65535
 wine_mix =65534
+cooking_cut_crab = 41126
 gnome_cooking_bake = 55500
 cooking_cut_fruit = 55501
 
@@ -58,15 +63,34 @@ cooking_meat =65394
 cooking_bear_meat =65393
 cooking_rat_meat =65392
 cooking_rabbit =65391
+cooking_wild_kebbit =46344
+cooking_larupia =46773
+cooking_barb_tailed_kebbit =30381
+cooking_graahk =30928
+cooking_kyatt =46532
+cooking_pyre_fox =34356
+cooking_sunlight_antelope =31185
+cooking_dashing_kebbit =41926
+cooking_moonlight_antelope =51170
 cooking_cave_eel =65390
 cooking_lava_eel =65389
 cooking_karambwan =65388
+cooking_red_crab_meat = 33932
+cooking_blue_crab_meat = 48979
+cooking_rainbow_crab_meat = 38252
+cooking_cut_red_crab = 33925
+cooking_cut_blue_crab = 48439
+cooking_cut_rainbow_crab_a = 37357
+cooking_cut_rainbow_crab_b = 42413
+cooking_cut_rainbow_crab_c = 46286
 cooking_bread =65387
 cooking_redberry_pie =65386
 cooking_meat_pie =65385
 cooking_apple_pie =65384
 cooking_pizza =65383
 cooking_stew =65382
+cooking_roast_bird_meat =32094
+cooking_roast_beast_meat =51595
 cooking_paddlefish =55517
 cooking_cake =65381
 cooking_mud_pie =65380
@@ -165,7 +189,6 @@ cooking_cut_fruit_lime = 55600
 cooking_cut_fruit_orange = 55601
 cooking_cut_fruit_pineapple = 55602
 gnome_cooking_range_standard = 55674
-gnome_cooking_range_hosidius = 55675
 
 [gamevals.param]
 gnome_cuisine = 1056

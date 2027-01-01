@@ -1,8 +1,10 @@
 package org.rsmod.api.net.rsprot
 
+import com.github.michaelbull.logging.InlineLogger
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelInboundHandlerAdapter
 import java.util.concurrent.TimeUnit
+import net.rsprot.protocol.ServerProtCategory
 import net.rsprot.protocol.api.NetworkService
 import net.rsprot.protocol.api.Session
 import net.rsprot.protocol.game.outgoing.info.Infos
@@ -14,8 +16,10 @@ import org.rsmod.game.entity.Player
 private typealias Service = NetworkService<Player>
 
 @OptIn(ExperimentalUnsignedTypes::class)
-class RspClient(private val session: Session<Player>, private val infos: Infos) :
+class RspClient(val session: Session<Player>, val infos: Infos, private val username: String) :
     Client<NetworkService<Player>, OutgoingGameMessage> {
+    var group: MutableList<OutgoingGameMessage>? = null
+
     private val lingeringClose =
         LingeringClose(
             delayMillis = CLOSE_DELAY_MILLIS,
@@ -24,6 +28,7 @@ class RspClient(private val session: Session<Player>, private val infos: Infos) 
         )
 
     override fun close() {
+        logger.info { "Game session closed by the server: user='$username' channel=${session.ctx.channel()}" }
         lingeringClose.request()
     }
 
@@ -63,7 +68,20 @@ class RspClient(private val session: Session<Player>, private val infos: Infos) 
             message.safeRelease()
             return
         }
+        val group = group
+        if (group != null) {
+            group += message
+            return
+        }
         session.queue(message)
+    }
+
+    fun write(message: OutgoingGameMessage, category: ServerProtCategory) {
+        if (lingeringClose.requested) {
+            message.safeRelease()
+            return
+        }
+        session.queue(message, category)
     }
 
     override fun read(player: Player) {
@@ -93,6 +111,7 @@ class RspClient(private val session: Session<Player>, private val infos: Infos) 
     }
 
     private companion object {
+        private val logger = InlineLogger()
         private const val CLOSE_DELAY_MILLIS = 2_000L
     }
 }

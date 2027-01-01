@@ -5,9 +5,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.attr.AttributeKey
+import org.rsmod.api.obj.charges.ObjChargeManager
+import org.rsmod.api.table.InfernalToolsRow
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.Fishing
+import org.rsmod.content.skills.infernal.InfernalToolCharges
+import org.rsmod.content.skills.infernal.InfernalToolCharges.Companion.INFERNAL_HARPOON
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.stat.PlayerStatMap
 import org.rsmod.map.CoordGrid
@@ -48,7 +52,8 @@ class InfernalBarrelCatchTest {
             player.setBaseLevel("stat.fishing", 75)
             player.setCurrentLevel("stat.fishing", 75)
             player.xpRate = 1.0
-            player.inv[0] = InvObj("obj.infernal_harpoon", 1)
+            InfernalToolCharges(ObjChargeManager())
+                .fill(player.inv, 0, InfernalToolsRow.getRow(INFERNAL_HARPOON))
             player.inv[1] = InvObj(if (open) "obj.fish_barrel_open" else "obj.fish_barrel_closed", 1)
             val store = player.attr.getOrPut(BARREL_ATTR) { mutableMapOf() }
             if (existingTuna > 0) player.inv[2] = InvObj("obj.raw_tuna", existingTuna)

@@ -38,6 +38,7 @@ enum class RSCMType(val prefix: String) {
     QUEUE("queue"),
     SEQ("seq"),
     SPOTANIM("spotanim"),
+    SPRITES("sprites"),
     STAT("stat"),
     STRUCT("struct"),
     SYNTH("synth"),
@@ -47,7 +48,8 @@ enum class RSCMType(val prefix: String) {
     VARN("varn"),
     VAROBJ("varobj"),
     VARP("varp"),
-    WALKTRIGGER("walktrigger");
+    WALKTRIGGER("walktrigger"),
+    WORLDENTITY("worldentity");
 
     companion object {
         val RSCM_PREFIXES = entries.map { it.prefix }.toSet()

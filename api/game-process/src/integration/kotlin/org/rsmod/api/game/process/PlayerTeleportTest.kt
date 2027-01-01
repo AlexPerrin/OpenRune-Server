@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.game.process.player.PlayerMovementProcessor
+import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.map.CoordGrid
@@ -14,7 +15,7 @@ import org.rsmod.map.CoordGrid
 class PlayerTeleportTest {
     @Test
     fun GameTestState.`teleport takes player to destination`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val dest = CoordGrid(0, 50, 50, 9, 10)
             coords = CoordGrid(0, 50, 50, 10, 10)
             protectedTeleport(collision, dest)
@@ -24,7 +25,7 @@ class PlayerTeleportTest {
 
     @Test
     fun GameTestState.`teleport flags player with walk movespeed`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val movement = PlayerMovementProcessor(collision, routeFactory, stepFactory, eventBus)
             val dest = CoordGrid(0, 50, 50, 9, 10)
             coords = CoordGrid(0, 50, 50, 10, 10)
@@ -37,14 +38,14 @@ class PlayerTeleportTest {
 
     @Test
     fun GameTestState.`telejump takes player to destination`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val dest = CoordGrid(0, 50, 50, 9, 10)
             coords = CoordGrid(0, 50, 50, 10, 10)
             check(!isAccessProtected)
             var jumped = false
             withProtectedAccess {
                 jumped = true
-                telejump(dest, collision)
+                telejump(dest, collision, TeleportType.Exempt)
                 assertEquals(dest, coords)
             }
             assertTrue(jumped)
@@ -53,7 +54,7 @@ class PlayerTeleportTest {
 
     @Test
     fun GameTestState.`telejump flags player with stationary movespeed`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val movement = PlayerMovementProcessor(collision, routeFactory, stepFactory, eventBus)
             val dest = CoordGrid(0, 50, 50, 9, 10)
             coords = CoordGrid(0, 50, 50, 10, 10)
@@ -61,7 +62,7 @@ class PlayerTeleportTest {
             var jumped = false
             withProtectedAccess {
                 jumped = true
-                telejump(dest, collision)
+                telejump(dest, collision, TeleportType.Exempt)
                 assertEquals(dest, coords)
                 assertEquals(MoveSpeed.Stationary, moveSpeed)
             }

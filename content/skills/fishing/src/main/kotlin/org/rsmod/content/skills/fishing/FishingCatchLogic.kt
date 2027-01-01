@@ -14,6 +14,9 @@ object FishingCatchLogic {
     fun rollCatch(unlocked: List<FishRow>, roll: (row: FishRow) -> Boolean): FishRow? =
         unlocked.firstOrNull { roll(it) }
 
+    fun rollEach(unlocked: List<FishRow>, roll: (row: FishRow) -> Boolean): List<FishRow> =
+        unlocked.sortedWith(compareBy(FishRow::level, FishRow::netOrder)).flatMap { row -> List(row.rolls) { row }.filter(roll) }
+
     /** The odds that at least one fish is caught when each is rolled in turn. */
     fun attemptChance(rates: Collection<Double>): Double =
         1.0 - rates.fold(1.0) { miss, rate -> miss * (1.0 - rate.coerceIn(0.0, 1.0)) }
@@ -22,11 +25,11 @@ object FishingCatchLogic {
      * The fish for an attempt once its outcome is settled. [unlocked] is highest level first, so a
      * success forced with nothing rolled gives the lowest level fish rather than the best one.
      */
-    fun settleCatch(unlocked: List<FishRow>, rolled: FishRow?, success: Boolean): FishRow? =
+    fun settleCatch(unlocked: List<FishRow>, rolled: List<FishRow>, success: Boolean): List<FishRow> =
         when {
-            !success -> null
-            rolled != null -> rolled
-            else -> unlocked.lastOrNull()
+            !success -> emptyList()
+            rolled.isNotEmpty() -> rolled
+            else -> listOfNotNull(unlocked.lastOrNull())
         }
 
     fun attemptGate(

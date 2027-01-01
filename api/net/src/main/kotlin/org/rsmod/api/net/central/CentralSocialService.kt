@@ -32,6 +32,11 @@ constructor(
         )
     }
 
+    fun beginFriendAdd(
+        characterId: Int,
+        name: String,
+    ): OpenRuneCentralWorldLink.PendingFriendAdd = central.beginFriendAdd(characterId, name)
+
     fun deleteFriend(
         characterId: Int,
         name: String,
@@ -196,5 +201,6 @@ sealed class CentralSocialResult {
 
     data class Failed(
         val message: String,
+        val reason: Int = 0,
     ) : CentralSocialResult()
 }

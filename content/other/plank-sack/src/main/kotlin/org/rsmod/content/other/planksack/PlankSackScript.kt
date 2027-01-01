@@ -1,10 +1,16 @@
 package org.rsmod.content.other.planksack
 
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
+import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeldU
+import org.rsmod.api.script.onProtectedEvent
+import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -13,8 +19,29 @@ class PlankSackScript : PluginScript() {
         onOpHeld1(PlankSack.SACK) { fill(PlankSack.planks) }
         onOpHeld3(PlankSack.SACK) { check() }
         onOpHeld4(PlankSack.SACK) { empty() }
+        onEvent<HeldBanksideEvents.EmptyContainer>(PlankSack.SACK.asRSCM(RSCMType.OBJ)) {
+            emptyIntoBank(player, deposit)
+        }
+        // UNVERIFIED: a full sack with planks held shows Empty (guess: they are not fillable).
+        onEvent<HeldBanksideEvents.ExtraOp>(PlankSack.SACK.asRSCM(RSCMType.OBJ)) {
+            alternate = PlankSack.canFill(player)
+        }
+        onProtectedEvent<HeldBanksideEvents.Type>(PlankSack.SACK.asRSCM(RSCMType.OBJ)) {
+            when {
+                PlankSack.canFill(player) -> fill(PlankSack.planks)
+                PlankSack.total(player) == 0 -> mes(EMPTY)
+                else -> emptyIntoBank(player, it.deposit)
+            }
+        }
         for (plank in PlankSack.planks) {
             onOpHeldU(plank.obj, PlankSack.SACK) { fill(listOf(plank)) }
+        }
+    }
+
+    private fun emptyIntoBank(player: Player, deposit: (String, Int) -> Int) {
+        for (plank in PlankSack.planks) {
+            val stored = PlankSack.stored(player, plank)
+            PlankSack.remove(player, plank, deposit(plank.obj, stored))
         }
     }
 

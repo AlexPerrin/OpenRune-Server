@@ -4,6 +4,7 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.aconverted.interf.IfButtonOp
+import io.mockk.mockk
 import net.rsprot.protocol.game.incoming.misc.user.CloseModal
 import net.rsprot.protocol.game.incoming.players.OpPlayer
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetText
@@ -814,7 +815,7 @@ class TradeScriptTest {
 
     private fun GameTestScope.requestTrade(trader: Player, target: Player) {
         val interactions = PlayerInteractions(eventBus)
-        val handler = OpPlayerHandler(eventBus, players, interactions)
+        val handler = OpPlayerHandler(eventBus, players, interactions, mockk())
         trader.capture.queue(handler, OpPlayer(target.slotId, controlKey = false, op = 4))
     }
 

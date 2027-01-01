@@ -2,15 +2,11 @@ package org.rsmod.content.other.pets.cats
 
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.content.other.pets.PetFollowers
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
 
-/* Obj transaction system is not thread-safe. */
-@Execution(ExecutionMode.SAME_THREAD)
 class CatDeathHookTest {
     @Test
     fun GameTestState.`a death removes the follower and every carried cat once`() =

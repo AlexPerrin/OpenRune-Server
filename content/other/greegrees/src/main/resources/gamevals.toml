@@ -1,0 +1,25 @@
+[gamevals.queue]
+ape_atoll_knock_out = 27747
+
+[gamevals.varp]
+ape_atoll_knocked_out = 32976
+
+[gamevals.enum]
+ape_atoll_tolerance = 39393
+
+[gamevals.area]
+greegree_reach = 23163
+
+[gamevals.dbtable]
+greegrees = 45989
+
+[gamevals.dbrow]
+greegree_small_ninja = 44580
+greegree_medium_ninja = 48475
+greegree_gorilla = 46239
+greegree_bearded_gorilla = 39657
+greegree_ancient_gorilla = 46100
+greegree_small_zombie = 32570
+greegree_large_zombie = 37365
+greegree_karamjan = 43379
+greegree_kruk = 43272

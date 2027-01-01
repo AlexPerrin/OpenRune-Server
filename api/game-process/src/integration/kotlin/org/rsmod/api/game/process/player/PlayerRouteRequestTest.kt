@@ -7,13 +7,16 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.factory.entityFactory
-import org.rsmod.api.testing.factory.locFactory
 import org.rsmod.api.testing.factory.locTypeFactory
+import org.rsmod.game.loc.LocEntity
+import org.rsmod.game.loc.LocInfo
+import org.rsmod.game.loc.LocShape
 import org.rsmod.game.map.collision.addLoc
 import org.rsmod.game.movement.RouteRequestCoord
 import org.rsmod.game.movement.RouteRequestLoc
 import org.rsmod.game.movement.RouteRequestPathingEntity
 import org.rsmod.map.CoordGrid
+import org.rsmod.routefinder.loc.LocLayerConstants
 
 class PlayerRouteRequestTest {
     @Test
@@ -25,7 +28,7 @@ class PlayerRouteRequestTest {
                 PlayerMovementProcessor(it.collision, it.routeFactory, it.stepFactory, eventBus)
             it.collision.allocateIfAbsent(start.x, start.x, start.level)
             it.collision.allocateIfAbsent(dest.x, dest.z, dest.level)
-            withPlayer {
+            withPlayerInit {
                 coords = start
                 check(routeDestination.isEmpty())
                 routeRequest = RouteRequestCoord(dest)
@@ -47,7 +50,7 @@ class PlayerRouteRequestTest {
             val validator = it.boundValidator
             it.collision.allocateIfAbsent(start.x, start.x, start.level)
             it.collision.allocateIfAbsent(target.coords.x, target.coords.z, target.coords.level)
-            withPlayer {
+            withPlayerInit {
                 coords = start
                 check(routeDestination.isEmpty())
                 check(!validator.touches(avatar, target))
@@ -65,19 +68,21 @@ class PlayerRouteRequestTest {
     fun GameTestState.`reach loc target route destination`() = runBasicGameTest {
         val start = CoordGrid(3200, 3200)
         val dest = CoordGrid(3203, 3205)
-        val target = locFactory.create(dest)
         val type =
-            locTypeFactory.create(target) {
+            locTypeFactory.create {
                 width = 2
                 length = 2
             }
+        val shape = LocShape.CentrepieceStraight.id
+        val target =
+            LocInfo(LocLayerConstants.of(shape), dest, LocEntity(type.id, shape, angle = 0))
         withCollisionState {
             val movement =
                 PlayerMovementProcessor(it.collision, it.routeFactory, it.stepFactory, eventBus)
             val validator = it.boundValidator
             it.collision.allocateIfAbsent(start.x, start.x, start.level)
             it.collision.addLoc(target, type)
-            withPlayer {
+            withPlayerInit {
                 coords = start
                 check(routeDestination.isEmpty())
                 check(!validator.touches(avatar, target, type))

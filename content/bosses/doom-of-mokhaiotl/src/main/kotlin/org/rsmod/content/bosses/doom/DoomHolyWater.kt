@@ -8,13 +8,11 @@ import jakarta.inject.Singleton
 import kotlin.math.abs
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.npc.access.StandardNpcAccess
+import org.rsmod.api.player.restoreSpecialEnergy
 import org.rsmod.api.player.stat.statHeal
-import org.rsmod.api.player.vars.intVarp
 import org.rsmod.game.entity.Player
 import org.rsmod.game.proj.ProjAnim
 import org.rsmod.map.CoordGrid
-
-private var Player.specialEnergy by intVarp("varp.sa_energy")
 
 @Singleton
 internal class DoomHolyWater
@@ -67,7 +65,7 @@ constructor(
         if (!player.isSlotAssigned || !inSplash(player.coords, tile) || !restored.add(player)) return
         player.statHeal("stat.hitpoints", HEAL, 0)
         player.statHeal("stat.prayer", PRAYER, 0)
-        player.specialEnergy = minOf(MAX_SPEC, player.specialEnergy + SPEC_RESTORE)
+        player.restoreSpecialEnergy(SPEC_RESTORE)
     }
 
     private fun inSplash(player: CoordGrid, tile: CoordGrid): Boolean =
@@ -89,7 +87,6 @@ constructor(
         private const val HEAL = 28
         private const val PRAYER = 14
         private const val SPEC_RESTORE = 250
-        private const val MAX_SPEC = 1000
         private const val TRAVEL = "spotanim.holy_water_travel"
         private const val SHADOW = "spotanim.gargboss_debris_shadow_90"
         private const val SPLASH = "spotanim.watersplash"

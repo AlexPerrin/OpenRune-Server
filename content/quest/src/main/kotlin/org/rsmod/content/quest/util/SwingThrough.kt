@@ -15,16 +15,17 @@ import org.rsmod.map.CoordGrid
  * invisible wall and the open leaf stands on the tile across the wall, turned a quarter clockwise.
  * A player who clicked the door from the tile beside it steps in front of it first.
  */
-internal suspend fun ProtectedAccess.swingThrough(
+suspend fun ProtectedAccess.swingThrough(
     locRepo: LocRepository,
     door: BoundLocInfo,
     openLeaf: String,
     sound: String,
+    openTicks: Int = DOOR_OPEN_TICKS,
 ) {
     val (near, far) = doorCrossing(coords, door.coords, door.shape, door.angle)
     stepInFront(near)
     soundSynth(sound)
-    locRepo.swing(door.coords, door.shape, door.angle, openLeaf, turns = 1)
+    locRepo.swing(door.coords, door.shape, door.angle, openLeaf, turns = 1, openTicks)
     forcedWalk(far, 1)
 }
 

@@ -15,6 +15,7 @@ drink_delay = { type = "INT", default = 3 }
 combat_delay = { type = "INT", default = 0 }
 minigame_only = { type = "STRING", default = "" }
 raid_only = { type = "STRING", default = "" }
+drink_message = "STRING"
 
 [[dbrow.attack_potion]]
 key = "attack_potion"
@@ -27,6 +28,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_attack_boost"
+drink_message = "You drink some of your attack potion."
 
 [[dbrow.antipoison]]
 key = "antipoison"
@@ -39,6 +41,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_antipoison"
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.strength_potion]]
 key = "strength_potion"
@@ -51,6 +54,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_strength_boost"
+drink_message = "You drink some of your strength potion."
 
 [[dbrow.restore_potion]]
 key = "restore_potion"
@@ -63,6 +67,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_restore_potion"
+drink_message = "You drink some of your restore potion."
 
 [[dbrow.energy_potion]]
 key = "energy_potion"
@@ -75,6 +80,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_energy_restore"
+drink_message = "You drink some of your energy potion."
 
 [[dbrow.defence_potion]]
 key = "defence_potion"
@@ -87,6 +93,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_defence_boost"
+drink_message = "You drink some of your defence potion."
 
 [[dbrow.agility_potion]]
 key = "agility_potion"
@@ -99,6 +106,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_agility_boost"
+drink_message = "You drink some of your agility potion."
 
 [[dbrow.combat_potion]]
 key = "combat_potion"
@@ -111,6 +119,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_combat_boost"
+drink_message = "You drink some of your combat potion."
 
 [[dbrow.prayer_potion]]
 key = "prayer_potion"
@@ -123,6 +132,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_prayer_restore"
+drink_message = "You drink some of your prayer potion."
 
 [[dbrow.prayer_regeneration]]
 key = "prayer_regeneration"
@@ -135,6 +145,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_prayer_regeneration"
+drink_message = "You drink some of your prayer regeneration potion."
 
 [[dbrow.super_attack]]
 key = "super_attack"
@@ -147,6 +158,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_attack_boost"
+drink_message = "You drink some of your super attack."
 
 [[dbrow.superantipoison]]
 key = "superantipoison"
@@ -159,6 +171,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_superantipoison"
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.fishing_potion]]
 key = "fishing_potion"
@@ -171,6 +184,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_fishing_boost"
+drink_message = "You drink some of your fishing potion."
 
 [[dbrow.super_energy]]
 key = "super_energy"
@@ -183,6 +197,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_energy_restore"
+drink_message = "You drink some of your super energy."
 
 [[dbrow.hunter_potion]]
 key = "hunter_potion"
@@ -195,6 +210,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_hunter_boost"
+drink_message = "You drink some of your hunter potion."
 
 [[dbrow.super_strength]]
 key = "super_strength"
@@ -207,6 +223,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_strength_boost"
+drink_message = "You drink some of your super strength."
 
 [[dbrow.super_restore]]
 key = "super_restore"
@@ -219,6 +236,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_restore"
+drink_message = "You drink some of your super restore."
 
 [[dbrow.super_defence]]
 key = "super_defence"
@@ -231,6 +249,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_defence_boost"
+drink_message = "You drink some of your super defence."
 
 [[dbrow.antifire]]
 key = "antifire"
@@ -243,6 +262,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_antifire"
+drink_message = "You drink some of your antifire."
 
 [[dbrow.super_antifire]]
 key = "super_antifire"
@@ -255,6 +275,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_antifire"
+drink_message = "You drink some of your super antifire."
 
 [[dbrow.ranging_potion]]
 key = "ranging_potion"
@@ -267,6 +288,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_ranging_boost"
+drink_message = "You drink some of your ranging potion."
 
 [[dbrow.magic_potion]]
 key = "magic_potion"
@@ -279,6 +301,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_magic_boost"
+drink_message = "You drink some of your magic potion."
 
 [[dbrow.zamorak_brew]]
 key = "zamorak_brew"
@@ -291,6 +314,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_zamorak_brew"
+drink_message = "You drink some of your zamorak brew."
 
 [[dbrow.saradomin_brew]]
 key = "saradomin_brew"
@@ -303,6 +327,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_saradomin_brew"
+drink_message = "You drink some of your saradomin brew."
 
 [[dbrow.bastion_potion]]
 key = "bastion_potion"
@@ -315,6 +340,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_bastion_boost"
+drink_message = "You drink some of your bastion potion."
 
 [[dbrow.battlemage_potion]]
 key = "battlemage_potion"
@@ -327,6 +353,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_battlemage_boost"
+drink_message = "You drink some of your battlemage potion."
 
 [[dbrow.super_combat]]
 key = "super_combat"
@@ -339,6 +366,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_combat_boost"
+drink_message = "You drink some of your super combat potion."
 
 [[dbrow.stamina_potion]]
 key = "stamina_potion"
@@ -351,6 +379,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_stamina"
+drink_message = "You drink some of your stamina potion."
 
 [[dbrow.ancient_brew]]
 key = "ancient_brew"
@@ -363,6 +392,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_ancient_brew"
+drink_message = "You drink some of your ancient brew."
 
 [[dbrow.anti_venom_plus]]
 key = "anti_venom_plus"
@@ -375,6 +405,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_anti_venom_plus"
+drink_message = "You drink some of your super antivenom+ potion"
 
 [[dbrow.extended_anti_venom_plus]]
 key = "extended_anti_venom_plus"
@@ -387,6 +418,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_extended_anti_venom_plus"
+drink_message = "You drink some of your extended anti-venom+."
 
 [[dbrow.blighted_super_restore]]
 key = "blighted_super_restore"
@@ -401,6 +433,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_super_restore"
 category = "blighted_potion"
 wilderness_only = true
+drink_message = "You drink some of your blighted super restore."
 
 [[dbrow.sanfew_serum]]
 key = "sanfew_serum"
@@ -413,6 +446,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_sanfew_serum"
+drink_message = "You drink some of your Sanfew Serum."
 
 [[dbrow.super_fishing_potion]]
 key = "super_fishing_potion"
@@ -425,6 +459,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_fishing_boost"
+drink_message = "You drink some of your super fishing potion."
 
 [[dbrow.extreme_energy_potion]]
 key = "extreme_energy_potion"
@@ -437,6 +472,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_extreme_energy_restore"
+drink_message = "You drink some of your extreme energy potion."
 
 [[dbrow.super_hunter_potion]]
 key = "super_hunter_potion"
@@ -449,6 +485,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_super_hunter_boost"
+drink_message = "You drink some of your super hunter potion."
 
 [[dbrow.extended_stamina_potion]]
 key = "extended_stamina_potion"
@@ -461,6 +498,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_extended_stamina"
+drink_message = "You drink some of your extended stamina potion."
 
 [[dbrow.armadyl_brew]]
 key = "armadyl_brew"
@@ -473,6 +511,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_armadyl_brew"
+drink_message = "You drink some of your armadyl brew."
 
 [[dbrow.divine_super_attack]]
 key = "divine_super_attack"
@@ -486,6 +525,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_super_attack_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine super attack potion."
 
 [[dbrow.divine_super_strength]]
 key = "divine_super_strength"
@@ -499,6 +539,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_super_strength_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine super strength potion."
 
 [[dbrow.divine_super_defence]]
 key = "divine_super_defence"
@@ -512,6 +553,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_super_defence_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine super defence potion."
 
 [[dbrow.divine_ranging]]
 key = "divine_ranging"
@@ -525,6 +567,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_ranging_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine ranging potion."
 
 [[dbrow.divine_magic]]
 key = "divine_magic"
@@ -538,6 +581,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_magic_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine magic potion."
 
 [[dbrow.divine_bastion]]
 key = "divine_bastion"
@@ -551,6 +595,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_bastion_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine bastion potion."
 
 [[dbrow.divine_battlemage]]
 key = "divine_battlemage"
@@ -564,6 +609,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_battlemage_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine battlemage potion."
 
 [[dbrow.divine_super_combat]]
 key = "divine_super_combat"
@@ -577,6 +623,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_divine_super_combat_boost"
 category = "divine_potion"
+drink_message = "You drink some of your divine super combat potion."
 
 [[dbrow.attack_mix]]
 key = "attack_mix"
@@ -588,6 +635,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your attack mix."
 
 [[dbrow.strength_mix]]
 key = "strength_mix"
@@ -599,6 +647,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your strength mix."
 
 [[dbrow.restore_mix]]
 key = "restore_mix"
@@ -610,6 +659,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your restore mix."
 
 [[dbrow.energy_mix]]
 key = "energy_mix"
@@ -621,6 +671,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your energy mix."
 
 [[dbrow.defence_mix]]
 key = "defence_mix"
@@ -632,6 +683,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your defence mix."
 
 [[dbrow.agility_mix]]
 key = "agility_mix"
@@ -643,6 +695,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your agility mix."
 
 [[dbrow.prayer_mix]]
 key = "prayer_mix"
@@ -654,6 +707,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your prayer mix."
 
 [[dbrow.super_attack_mix]]
 key = "super_attack_mix"
@@ -665,6 +719,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super attack mix."
 
 [[dbrow.antipoison_mix]]
 key = "antipoison_mix"
@@ -676,6 +731,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.combat_mix]]
 key = "combat_mix"
@@ -687,6 +743,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your combat mix."
 
 [[dbrow.hunting_mix]]
 key = "hunting_mix"
@@ -698,6 +755,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your hunting mix."
 
 [[dbrow.ancient_mix]]
 key = "ancient_mix"
@@ -709,6 +767,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your ancient mix."
 
 [[dbrow.superantipoison_mix]]
 key = "superantipoison_mix"
@@ -720,6 +779,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.fishing_mix]]
 key = "fishing_mix"
@@ -731,6 +791,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your fishing mix."
 
 [[dbrow.super_energy_mix]]
 key = "super_energy_mix"
@@ -742,6 +803,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super energy mix."
 
 [[dbrow.super_strength_mix]]
 key = "super_strength_mix"
@@ -753,6 +815,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super strength mix."
 
 [[dbrow.super_restore_mix]]
 key = "super_restore_mix"
@@ -764,6 +827,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super restore mix."
 
 [[dbrow.super_defence_mix]]
 key = "super_defence_mix"
@@ -775,6 +839,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super defence mix."
 
 [[dbrow.antifire_mix]]
 key = "antifire_mix"
@@ -786,6 +851,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your antifire mix."
 
 [[dbrow.extended_antifire_mix]]
 key = "extended_antifire_mix"
@@ -797,6 +863,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your extended antifire mix."
 
 [[dbrow.super_antifire_mix]]
 key = "super_antifire_mix"
@@ -808,6 +875,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your super antifire mix."
 
 [[dbrow.extended_super_antifire_mix]]
 key = "extended_super_antifire_mix"
@@ -819,6 +887,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your extended super antifire mix."
 
 [[dbrow.ranging_mix]]
 key = "ranging_mix"
@@ -830,6 +899,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your ranging mix."
 
 [[dbrow.magic_mix]]
 key = "magic_mix"
@@ -841,6 +911,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your magic mix."
 
 [[dbrow.zamorak_mix]]
 key = "zamorak_mix"
@@ -852,6 +923,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your zamorak mix."
 
 [[dbrow.anti_venom]]
 key = "anti_venom"
@@ -864,6 +936,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_anti_venom"
+drink_message = "You drink some of your anti-venom."
 
 [[dbrow.extended_antifire]]
 key = "extended_antifire"
@@ -876,6 +949,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_extended_antifire"
+drink_message = "You drink some of your extended antifire."
 
 [[dbrow.extended_super_antifire]]
 key = "extended_super_antifire"
@@ -888,6 +962,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_extended_super_antifire"
+drink_message = "You drink some of your extended super antifire."
 
 [[dbrow.forgotten_brew]]
 key = "forgotten_brew"
@@ -900,6 +975,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_forgotten_brew"
+drink_message = "You drink some of your forgotten brew."
 
 [[dbrow.menaphite_remedy]]
 key = "menaphite_remedy"
@@ -912,6 +988,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_menaphite_remedy"
+drink_message = "You drink some of your menaphite remedy."
 
 [[dbrow.guthix_rest]]
 key = "guthix_rest"
@@ -925,6 +1002,7 @@ items = [
 empty = "obj.cup_empty"
 effect = "dbrow.effect_guthix_rest"
 category = "tea"
+drink_message = "You drink some of your guthix rest."
 
 [[dbrow.nzone_overload]]
 key = "nzone_overload"
@@ -939,6 +1017,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_nzone_overload"
 category = "nightmare_zone_potion"
 minigame_only = "nightmare_zone"
+drink_message = "You drink some of your overload."
 
 [[dbrow.nzone_absorption]]
 key = "nzone_absorption"
@@ -953,6 +1032,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_nzone_absorption"
 category = "nightmare_zone_potion"
 minigame_only = "nightmare_zone"
+drink_message = "You drink some of your absorption."
 
 [[dbrow.nzone_super_ranging]]
 key = "nzone_super_ranging"
@@ -967,6 +1047,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_nzone_super_ranging"
 category = "nightmare_zone_potion"
 minigame_only = "nightmare_zone"
+drink_message = "You drink some of your super ranging potion."
 
 [[dbrow.nzone_super_magic]]
 key = "nzone_super_magic"
@@ -981,6 +1062,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_nzone_super_magic"
 category = "nightmare_zone_potion"
 minigame_only = "nightmare_zone"
+drink_message = "You drink some of your super magic potion."
 
 [[dbrow.cox_xerics_aid_weak]]
 key = "cox_xerics_aid_weak"
@@ -995,6 +1077,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_xerics_aid_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your xeric's aid (-)."
 
 [[dbrow.cox_xerics_aid]]
 key = "cox_xerics_aid"
@@ -1009,6 +1092,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_xerics_aid"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your xeric's aid."
 
 [[dbrow.cox_xerics_aid_strong]]
 key = "cox_xerics_aid_strong"
@@ -1023,6 +1107,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_xerics_aid_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your xeric's aid (+)."
 
 [[dbrow.cox_revitalisation_weak]]
 key = "cox_revitalisation_weak"
@@ -1037,6 +1122,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_revitalisation_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your revitalisation (-)."
 
 [[dbrow.cox_revitalisation]]
 key = "cox_revitalisation"
@@ -1051,6 +1137,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_revitalisation"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your revitalisation."
 
 [[dbrow.cox_revitalisation_strong]]
 key = "cox_revitalisation_strong"
@@ -1065,6 +1152,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_revitalisation_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your revitalisation (+)."
 
 [[dbrow.cox_prayer_enhance_weak]]
 key = "cox_prayer_enhance_weak"
@@ -1079,6 +1167,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_prayer_enhance_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your prayer enhance (-)."
 
 [[dbrow.cox_prayer_enhance]]
 key = "cox_prayer_enhance"
@@ -1093,6 +1182,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_prayer_enhance"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your prayer enhance."
 
 [[dbrow.cox_prayer_enhance_strong]]
 key = "cox_prayer_enhance_strong"
@@ -1107,6 +1197,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_prayer_enhance_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your prayer enhance (+)."
 
 [[dbrow.cox_overload_weak]]
 key = "cox_overload_weak"
@@ -1121,6 +1212,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_overload_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your overload (-)."
 
 [[dbrow.cox_overload]]
 key = "cox_overload"
@@ -1135,6 +1227,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_overload"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your overload."
 
 [[dbrow.cox_overload_strong]]
 key = "cox_overload_strong"
@@ -1149,6 +1242,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_overload_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your overload (+)."
 
 [[dbrow.cox_elder_potion_weak]]
 key = "cox_elder_potion_weak"
@@ -1163,6 +1257,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_elder_potion_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your elder potion (-)."
 
 [[dbrow.cox_elder_potion]]
 key = "cox_elder_potion"
@@ -1177,6 +1272,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_elder_potion"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your elder potion."
 
 [[dbrow.cox_elder_potion_strong]]
 key = "cox_elder_potion_strong"
@@ -1191,6 +1287,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_elder_potion_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your elder potion (+)."
 
 [[dbrow.cox_kodai_potion_weak]]
 key = "cox_kodai_potion_weak"
@@ -1205,6 +1302,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_kodai_potion_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your kodai potion (-)."
 
 [[dbrow.cox_kodai_potion]]
 key = "cox_kodai_potion"
@@ -1219,6 +1317,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_kodai_potion"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your kodai potion."
 
 [[dbrow.cox_kodai_potion_strong]]
 key = "cox_kodai_potion_strong"
@@ -1233,6 +1332,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_kodai_potion_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your kodai potion (+)."
 
 [[dbrow.cox_twisted_potion_weak]]
 key = "cox_twisted_potion_weak"
@@ -1247,6 +1347,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_twisted_potion_weak"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your twisted potion (-)."
 
 [[dbrow.cox_twisted_potion]]
 key = "cox_twisted_potion"
@@ -1261,6 +1362,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_twisted_potion"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your twisted potion."
 
 [[dbrow.cox_twisted_potion_strong]]
 key = "cox_twisted_potion_strong"
@@ -1275,6 +1377,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_cox_twisted_potion_strong"
 category = "cox_potion"
 raid_only = "chambers_of_xeric"
+drink_message = "You drink some of your twisted potion (+)."
 
 [[dbrow.toa_nectar]]
 key = "toa_nectar"
@@ -1289,6 +1392,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_nectar"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your nectar."
 
 [[dbrow.toa_ambrosia]]
 key = "toa_ambrosia"
@@ -1298,6 +1402,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_ambrosia"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your ambrosia."
 
 [[dbrow.toa_tears_of_elidinis]]
 key = "toa_tears_of_elidinis"
@@ -1312,6 +1417,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_tears_of_elidinis"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your tears of elidinis."
 
 [[dbrow.toa_liquid_adrenaline]]
 key = "toa_liquid_adrenaline"
@@ -1321,6 +1427,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_liquid_adrenaline"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your liquid adrenaline."
 
 [[dbrow.toa_smelling_salts]]
 key = "toa_smelling_salts"
@@ -1330,6 +1437,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_smelling_salts"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your smelling salts."
 
 [[dbrow.toa_silk_dressing]]
 key = "toa_silk_dressing"
@@ -1339,6 +1447,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_silk_dressing"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your silk dressing."
 
 [[dbrow.toa_blessed_crystal_scarab]]
 key = "toa_blessed_crystal_scarab"
@@ -1348,6 +1457,7 @@ empty = "obj.vial_empty"
 effect = "dbrow.effect_toa_blessed_crystal_scarab"
 category = "toa_supply"
 raid_only = "tombs_of_amascut"
+drink_message = "You drink some of your blessed crystal scarab."
 
 [[dbrow.antidote_plus]]
 key = "antidote_plus"
@@ -1360,6 +1470,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_antidote_plus"
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.antidote_plus_plus]]
 key = "antidote_plus_plus"
@@ -1372,6 +1483,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_antidote_plus_plus"
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.antidote_plus_mix]]
 key = "antidote_plus_mix"
@@ -1383,6 +1495,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your antipoison potion."
 
 [[dbrow.stamina_mix]]
 key = "stamina_mix"
@@ -1394,6 +1507,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your stamina mix."
 
 [[dbrow.relicyms_balm]]
 key = "relicyms_balm"
@@ -1406,6 +1520,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_relicyms_balm"
+drink_message = "You drink some of your relicym's balm."
 
 [[dbrow.relicyms_mix]]
 key = "relicyms_mix"
@@ -1417,6 +1532,7 @@ category = "barbarian_mix"
 mix = true
 heal = 3
 combat_delay = 3
+drink_message = "You drink some of your relicym's mix."
 
 [[dbrow.moonlight_potion]]
 key = "moonlight_potion"
@@ -1430,6 +1546,7 @@ items = [
 empty = "obj.vial_empty"
 effect = "dbrow.effect_moonlight_potion"
 minigame_only = "moons_of_peril"
+drink_message = "You drink some of your moonlight potion."
 
 [[dbrow.magic_essence]]
 key = "magic_essence"
@@ -1442,6 +1559,7 @@ items = [
 ]
 empty = "obj.vial_empty"
 effect = "dbrow.effect_magic_essence_boost"
+drink_message = "You drink some of your magic essence."
 
 [[dbrow.magic_essence_mix]]
 key = "magic_essence_mix"
@@ -1453,6 +1571,7 @@ category = "barbarian_mix"
 mix = true
 heal = 6
 combat_delay = 3
+drink_message = "You drink some of your magic essence mix."
 
 [[dbrow.egniol_potion]]
 key = "egniol_potion"
@@ -1465,3 +1584,4 @@ items = [
 ]
 empty = "obj.gauntlet_vial_empty"
 effect = "dbrow.effect_egniol"
+drink_message = "You drink some of your egniol potion."

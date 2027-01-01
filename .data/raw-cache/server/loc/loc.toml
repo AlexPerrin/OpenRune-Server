@@ -1594,14 +1594,19 @@ inherit = "loc.cooksquestrange"
 contentGroup = "content.cooking_range_lumbridge"
 
 [[object]]
+id = "loc.iznot_clay_range"
+inherit = "loc.iznot_clay_range"
+contentGroup = "content.cooking_range_standard"
+
+[[object]]
 id = "loc.hos_cooking_range"
 inherit = "loc.hos_cooking_range"
-contentGroup = "content.cooking_range_hosidius"
+contentGroup = "content.cooking_range_standard"
 
 [[object]]
 id = "loc.hos_cooking_range_02"
 inherit = "loc.hos_cooking_range_02"
-contentGroup = "content.cooking_range_hosidius"
+contentGroup = "content.cooking_range_standard"
 
 # Mining rocks (data in dbtable.mining_rocks; locs only keep content group)
 

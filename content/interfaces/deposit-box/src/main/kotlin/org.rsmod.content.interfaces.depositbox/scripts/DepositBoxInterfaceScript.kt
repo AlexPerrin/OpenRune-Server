@@ -14,10 +14,13 @@ import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
+import org.rsmod.content.interfaces.bank.setBanksideExtraOps
 import org.rsmod.content.interfaces.bank.slotLockOpReplacesExamine
 import org.rsmod.content.interfaces.bank.toggleSlotLock
+import org.rsmod.content.interfaces.depositbox.bankContainerOp
 import org.rsmod.content.interfaces.depositbox.bankDepositInv
 import org.rsmod.content.interfaces.depositbox.bankDepositWorn
+import org.rsmod.content.interfaces.depositbox.bankEmptyContainers
 import org.rsmod.content.interfaces.depositbox.configs.DepositBoxConstants
 import org.rsmod.content.interfaces.depositbox.depositInventoryItem
 import org.rsmod.content.interfaces.depositbox.depositOption1Qty
@@ -69,6 +72,12 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
             }
         }
 
+        onIfModalButton("component.bank_depositbox:deposit_lootingbag") {
+            if (bankEmptyContainers(bankInv)) {
+                playDepositAnim()
+            }
+        }
+
         onIfModalButton(DepositBoxConstants.COMP_DEPOSITWORN_TOGGLE) {
             player.hideDepositWornButton = !player.hideDepositWornButton
         }
@@ -88,6 +97,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
         }
 
     private fun Player.onDepositBoxOpen() {
+        setBanksideExtraOps(eventBus)
         setItemEvents()
         disableMainInventory()
     }
@@ -107,6 +117,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
             IfEvent.Op4,
             IfEvent.Op5,
             IfEvent.Op6,
+            IfEvent.Op9,
             IfEvent.Op10,
             IfEvent.Depth1,
         )
@@ -133,6 +144,7 @@ constructor(private val eventBus: EventBus, private val bankInv: BankInvScript) 
                 }
             }
             IfButtonOp.Op6 -> depositInventoryItem(bankInv, slot, Int.MAX_VALUE)
+            IfButtonOp.Op9 -> bankContainerOp(bankInv, slot)
             IfButtonOp.Op10 -> objExamine(inv, slot)
             else -> {}
         }

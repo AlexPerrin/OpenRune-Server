@@ -1775,6 +1775,7 @@ huntMode = 8
 huntRange = 20
 wanderRange = 5
 maxRange = 20
+respawnRate = 29
 [npc.params]
 "param.elemental_weakness_type"=3
 "param.elemental_weakness_percent"=30
@@ -6257,6 +6258,24 @@ contentGroup = "content.cave_eel_fishing_spot"
 moveRestrict = "NoMove"
 wanderRange = 0
 [[npc]]
+id = "npc.0_50_149_cavefish"
+inherit = "npc.0_50_149_cavefish"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
+id = "npc.0_42_81_cavefish_east"
+inherit = "npc.0_42_81_cavefish_east"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
+id = "npc.0_42_81_cavefish_west"
+inherit = "npc.0_42_81_cavefish_west"
+contentGroup = "content.cave_eel_fishing_spot"
+moveRestrict = "NoMove"
+wanderRange = 0
+[[npc]]
 id = "npc.0_45_152_lavafish"
 inherit = "npc.0_45_152_lavafish"
 contentGroup = "content.lava_eel_fishing_spot"
@@ -6368,6 +6387,8 @@ wanderRange = 0
 [[npc]]
 id = "npc.tormented_demon_1"
 inherit = "npc.tormented_demon_1"
+respawnRate = 21
+moveRestrict = "PassThru"
 huntRange = 0
 maxRange = 30
 wanderRange = 3
@@ -6392,6 +6413,8 @@ defaultMode = "Wander"
 [[npc]]
 id = "npc.tormented_demon_2"
 inherit = "npc.tormented_demon_2"
+respawnRate = 21
+moveRestrict = "PassThru"
 huntRange = 0
 maxRange = 30
 wanderRange = 3
@@ -21443,6 +21466,11 @@ wanderRange = 0
 id = "npc.poh_sawmill_opp"
 inherit = "npc.poh_sawmill_opp"
 wanderRange = 0
+
+[[npc]]
+id = "npc.auburn_teoki_ranul"
+inherit = "npc.auburn_teoki_ranul"
+wanderRange = 2
 
 [[npc]]
 id = "npc.pmoon_boss_winter_storm"

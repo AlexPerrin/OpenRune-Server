@@ -102,7 +102,7 @@ public fun Player.disablePrayersIndividually(): Int {
 
 private fun Player.restorePrayerRegenTimers() {
     if (vars["varbit.prayer_rapidheal"] != 0) {
-        softTimer("timer.health_regen", constants.health_regen_interval)
+        startHealthRegenTimer()
     }
     if (vars["varbit.prayer_preserve"] != 0) {
         // UNVERIFIED: First boost decay deadline after a forced Prayer clear (fork).
@@ -132,14 +132,8 @@ private fun Player.resetPrayerState() {
 }
 
 public fun Player.resetPrayersAndTimersOnDeath() {
-    clearPrayers()
-    softTimer("timer.stat_regen", constants.stat_regen_interval)
+    disablePrayers()
     softTimer("timer.stat_boost_restore", constants.stat_boost_restore_interval)
-    softTimer("timer.health_regen", constants.health_regen_interval)
-
-    // Note: RL regeneration meter plugin does not reset on death. This can lead to de-sync, but
-    // it is (currently) the official behavior.
-    softTimer("timer.spec_regen", constants.spec_regen_interval)
 }
 
 public fun Player.isValidTarget(): Boolean {
@@ -176,10 +170,7 @@ public fun Player.isLogoutBlocked(): Boolean =
 public fun Player.logoutBlockedMessage(): String =
     preventLogoutMessage ?: "You can't log out until 10 seconds after the end of combat."
 
-public fun Player.subjectPronoun(): String {
-    appearance.pronoun = vars["varbit.settings_transmit_pronouns"]
-    return appearance.subjectPronoun()
-}
+public fun Player.subjectPronoun(): String = appearance.subjectPronoun()
 
 /** @return `true` if the player is **currently** in a multi-combat area. */
 public fun Player.mapMultiway(checker: AreaChecker): Boolean {

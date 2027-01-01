@@ -16,7 +16,7 @@ class DoricAreaThugs : PluginScript() {
 
     private suspend fun Dialogue.cuffs() {
         chatPlayer(quiz, "Hello. Nice day for a walk, isn't it?")
-        chatNpc(shifty, "A walk? Oh, yes, that's what we're doing. We're just out here for a walk.")
+        chatNpc(shifty, "A walk? Oh yes, that's what we're doing. We're just out here for a walk.")
         chatPlayer(
             shifty,
             "I'm glad you're just out here for a walk. A more suspicious person would think you " +

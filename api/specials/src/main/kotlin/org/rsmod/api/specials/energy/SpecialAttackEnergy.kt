@@ -3,6 +3,8 @@ package org.rsmod.api.specials.energy
 import jakarta.inject.Inject
 import org.rsmod.api.player.events.ResourceKind
 import org.rsmod.api.player.events.attackRecord
+import org.rsmod.api.player.restoreSpecialEnergy
+import org.rsmod.api.player.startSpecRegenTimer
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.specials.events.SpecialAttackEvents
@@ -45,8 +47,11 @@ constructor(private val eventBus: EventBus, private val random: GameRandom) {
         val record = player.attackRecord
         val saved = record?.rollSpecialSave(random) == true
         if (!saved) {
+            val full = player.specialEnergy == MAX_ENERGY
             player.specialEnergy -= cost
-            player.restartSpecRegenTimer()
+            if (full) {
+                player.startSpecRegenTimer()
+            }
         }
 
         if (record != null) {
@@ -62,7 +67,7 @@ constructor(private val eventBus: EventBus, private val random: GameRandom) {
     }
 
     public fun addSpecialEnergy(player: Player, energyInHundreds: Int) {
-        player.specialEnergy = (player.specialEnergy + energyInHundreds).coerceAtMost(MAX_ENERGY)
+        player.restoreSpecialEnergy(energyInHundreds)
     }
 
     public fun isSpecializedRequirement(energyInHundreds: Int): Boolean {

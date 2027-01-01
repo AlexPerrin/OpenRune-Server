@@ -1,2 +1,18 @@
 [gamevals.enum]
 toplevel_stone_ops=64440
+osm_hotkey_actions = 5606
+
+[gamevals.param]
+osm_hotkey_action = 1986
+
+[gamevals.varp]
+friendchat_setup = 49627
+friendchat_changes_pending = 35315
+
+[gamevals.varbit]
+friendchat_enter_option = 65393
+friendchat_talk_option = 38614
+friendchat_kick_option = 36381
+
+[gamevals.timer]
+friendchat_changes = 48535

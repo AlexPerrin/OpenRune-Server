@@ -1,6 +1,7 @@
 plugins {
     id("base-conventions")
     id("game-cache-test-conventions")
+    id("integration-test-suite")
 }
 
 kotlin {
@@ -12,6 +13,7 @@ dependencies {
     runtimeOnly(libs.logback.classic)
     implementation(libs.fastutil)
     implementation(libs.rsprot.api)
+    implementation(libs.rsprot.android)
     implementation(projects.api.account)
     implementation(projects.api.attr)
     implementation(projects.api.config)
@@ -41,4 +43,10 @@ dependencies {
     testImplementation(projects.api.areaChecker)
     testImplementation(projects.api.market)
     testImplementation(projects.engine.coroutine)
+    integrationImplementation(libs.rsprot.api)
+    integrationImplementation(projects.api.combat.combatCommons)
+    integrationImplementation(projects.api.deathPlugin)
+    integrationImplementation(projects.api.hitPlugin)
+    integrationImplementation(projects.api.registry)
+    integrationImplementation(projects.api.utils.utilsZone)
 }

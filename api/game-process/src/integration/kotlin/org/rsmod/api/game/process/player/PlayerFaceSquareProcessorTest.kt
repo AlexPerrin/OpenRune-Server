@@ -1,6 +1,5 @@
 package org.rsmod.api.game.process.player
 
-import dev.openrune.util.Direction
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -9,6 +8,7 @@ import org.rsmod.api.testing.params.TestArgs
 import org.rsmod.api.testing.params.TestArgsProvider
 import org.rsmod.api.testing.params.TestWithArgs
 import org.rsmod.game.entity.util.EntityFaceAngle
+import org.rsmod.game.map.Direction
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.square.MapSquareKey
 
@@ -20,7 +20,7 @@ class PlayerFaceSquareProcessorTest {
             val moveDest = CoordGrid(0, 0, 0, 10, 15)
             val faceTarget = CoordGrid(0, 0, 0, 15, 15)
             it.allocateCollision(MapSquareKey(0, 0))
-            withPlayer(start) {
+            withPlayerInit(start) {
                 // `pendingFaceAngle` is set to zero in the player init block to emulate
                 // the face-south behavior on log-in. We do not need that for this test.
                 pendingFaceAngle = EntityFaceAngle.NULL
@@ -72,7 +72,7 @@ class PlayerFaceSquareProcessorTest {
 
     @Test
     fun GameTestState.`send default face angle on player init`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val facing = PlayerFaceSquareProcessor()
             fun process() {
                 previousCoords = coords
@@ -90,7 +90,7 @@ class PlayerFaceSquareProcessorTest {
 
     @Test
     fun GameTestState.`reset pending face square after setting face angle`() = runBasicGameTest {
-        withPlayer {
+        withPlayerInit {
             val facing = PlayerFaceSquareProcessor()
             fun process() {
                 previousCoords = coords
@@ -114,7 +114,7 @@ class PlayerFaceSquareProcessorTest {
             runBasicGameTest {
                 val start = CoordGrid(0, 0, 0, 16, 16)
                 val target = start.translate(dir.xOff * 5, dir.zOff * 5)
-                withPlayer(start) {
+                withPlayerInit(start) {
                     // `pendingFaceAngle` is set to zero in the player init block to emulate
                     // the face-south behavior on log-in. We do not need that for this test.
                     pendingFaceAngle = EntityFaceAngle.NULL

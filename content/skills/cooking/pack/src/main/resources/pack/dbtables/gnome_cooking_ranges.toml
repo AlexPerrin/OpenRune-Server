@@ -9,7 +9,3 @@ high = "INT"
 [[dbrow.gnome_cooking_range_standard]]
 low = 118
 high = 492
-
-[[dbrow.gnome_cooking_range_hosidius]]
-low = 130
-high = 504

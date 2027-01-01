@@ -115,6 +115,7 @@ import org.rsmod.api.player.ui.ifConfirmDestroy
 import org.rsmod.api.player.ui.ifConfirmOverlay
 import org.rsmod.api.player.ui.ifConfirmOverlayClose
 import org.rsmod.api.player.ui.ifDoubleobjbox
+import org.rsmod.api.player.ui.ifGraphicbox
 import org.rsmod.api.player.ui.ifLevelUpDisplay
 import org.rsmod.api.player.ui.ifMenu
 import org.rsmod.api.player.ui.ifMesbox
@@ -1046,8 +1047,9 @@ public class ProtectedAccess(
         count: Int = 1,
         coords: CoordGrid = this.coords,
         inv: Inventory = this.inv,
+        reveal: Int? = null,
     ): Boolean {
-        return player.invAddOrDrop(repo, obj, count, coords = coords, inv = inv)
+        return player.invAddOrDrop(repo, obj, count, coords = coords, inv = inv, reveal = reveal)
     }
 
     public fun invDel(
@@ -2052,14 +2054,12 @@ public class ProtectedAccess(
     }
 
     /**
-     * Delays the [player] for a single cycle **only if** they moved in the previous cycle.
-     *
      * @throws ProtectedAccessLostException if [regainProtectedAccess] returns `false` after
      *   suspension resumes.
      * @see [regainProtectedAccess]
      */
     public suspend fun arriveDelay() {
-        if (!player.hasMovedPreviousCycle) {
+        if (!player.hasMovedRecently) {
             return
         }
         delay()
@@ -2336,6 +2336,22 @@ public class ProtectedAccess(
         }
         val page = pages.first()
         player.ifObjbox(page.text, obj.id, zoom, pauseText = "", context.eventBus)
+    }
+
+    public suspend fun graphicbox(sprite: String, width: Int, height: Int, text: String) {
+        for (page in context.alignment.generateChatPageList(text)) {
+            player.ifGraphicbox(
+                text = page.text,
+                sprite = sprite,
+                width = width,
+                height = height,
+                pauseText = constants.cm_pausebutton,
+                eventBus = context.eventBus,
+            )
+            val modal = player.ui.getModalOrNull("component.chatbox:chatmodal")
+            val input = coroutine.pause(ResumePauseButtonInput::class)
+            resumePauseButtonWithProtectedAccess(input, modal, "component.graphicbox:universe")
+        }
     }
 
     /**
@@ -2671,10 +2687,10 @@ public class ProtectedAccess(
         for (page in pages) {
             val (pgText, lineCount) = page
             val lineHeight = alignment.chatLineHeight(lineCount)
-            val chatanim = mesanim?.splitGetAnim(lineCount) ?: return
+            val chatanim = mesanim?.splitGetAnim(lineCount)
             chatPlayerPage(
                 text = pgText,
-                chatanim = ServerCacheManager.getAnim(chatanim),
+                chatanim = chatanim?.let { ServerCacheManager.getAnim(it) },
                 lineHeight = lineHeight,
                 title = title,
                 pauseText = constants.cm_pausebutton,
@@ -2809,12 +2825,12 @@ public class ProtectedAccess(
         for (page in pages) {
             val (pgText, lineCount) = page
             val lineHeight = alignment.chatLineHeight(lineCount)
-            val chatanim = mesanim?.splitGetAnim(lineCount) ?: return
+            val chatanim = mesanim?.splitGetAnim(lineCount)
             chatNpcNoTurnPage(
                 title = title,
                 npc = npc,
                 text = pgText,
-                chatanim = ServerCacheManager.getAnim(chatanim),
+                chatanim = chatanim?.let { ServerCacheManager.getAnim(it) },
                 lineHeight = lineHeight,
                 pauseText = constants.cm_pausebutton,
                 eventBus = context.eventBus,
@@ -3675,7 +3691,7 @@ public class ProtectedAccess(
      * any transmogrification the npc may have undergone.
      */
     public fun npcVisType(npc: Npc): NpcServerType {
-        val multiNpc = context.npcInteractions.multiNpc(npc.visType, player.vars)
+        val multiNpc = context.npcInteractions.multiNpc(npc.visType, player.shownVars)
         return multiNpc ?: npc.visType
     }
 

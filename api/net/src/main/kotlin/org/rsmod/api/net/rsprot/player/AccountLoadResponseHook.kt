@@ -7,6 +7,7 @@ import java.sql.SQLException
 import java.time.LocalDateTime
 import net.rsprot.protocol.api.Session
 import net.rsprot.protocol.api.login.GameLoginResponseHandler
+import net.rsprot.protocol.common.client.OldSchoolClientType
 import net.rsprot.protocol.loginprot.incoming.util.AuthenticationType
 import net.rsprot.protocol.loginprot.incoming.util.LoginBlock
 import net.rsprot.protocol.loginprot.outgoing.LoginResponse
@@ -50,7 +51,7 @@ class AccountLoadResponseHook(
     private val playerRegistry: PlayerRegistry,
     private val loginBlock: LoginBlock<AuthenticationType>,
     private val channelResponses: GameLoginResponseHandler<Player>,
-    private val inputPassword: CharArray,
+    private val inputPassword: CharArray?,
     private val verifyTotp: (CharArray, String) -> Boolean,
     private val resolveTotpSecret: (String) -> CharArray?,
     private val openRuneCentral: OpenRuneCentralWorldLink,
@@ -346,7 +347,8 @@ class AccountLoadResponseHook(
         }
 
         coords = config.spawnCoord
-        xpRate = config.baseXpRate
+        // Test server: OSRS rates (1x) for new characters too, so XP plugins see real values.
+        xpRate = 1.0
         // A first visit needs the new-account initialisation, or the empty stat map reads as
         // level 1 everywhere. The flag is a varp, so it stays scoped to this mode.
         if (firstVisitToWorldType) {
@@ -454,11 +456,7 @@ class AccountLoadResponseHook(
         onAccepted(session)
         val responseMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - responseStart)
 
-        val disconnectionHook =
-            Runnable {
-                player.clientDisconnected.set(true)
-            }
-        session.setDisconnectionHook(disconnectionHook)
+        session.setDisconnectionHook(disconnectionHook(player, session))
 
         // `setDisconnectionHook` will invoke the disconnection hook instantly if the session
         // is not active at this point. Since the channel is no longer connected, we can no-op
@@ -540,7 +538,7 @@ class AccountLoadResponseHook(
     }
 
     private fun clearLoginSecrets() {
-        inputPassword.fill('\u0000')
+        inputPassword?.fill('\u0000')
         inflightCentralAuth = null
     }
 
@@ -609,10 +607,19 @@ class AccountLoadResponseHook(
         private fun randomInt(): Int = java.util.concurrent.ThreadLocalRandom.current().nextInt()
 
         private fun LoginBlock<*>.toClientPlatform(): ClientPlatform =
-            ClientPlatform.fromDeviceName(hostPlatformStats.deviceName)
+            when (clientType.toOldSchoolClientType()) {
+                OldSchoolClientType.ANDROID,
+                OldSchoolClientType.IOS -> ClientPlatform.MOBILE
+                OldSchoolClientType.DESKTOP -> ClientPlatform.fromDeviceName(hostPlatformStats.deviceName)
+            }
 
         private fun LoginBlock<*>.toClientOs(): ClientOs =
-            ClientOs.fromLoginBlock(hostPlatformStats.deviceName, hostPlatformStats.osType)
+            when (clientType.toOldSchoolClientType()) {
+                OldSchoolClientType.ANDROID -> ClientOs.ANDROID
+                OldSchoolClientType.IOS -> ClientOs.IOS
+                OldSchoolClientType.DESKTOP ->
+                    ClientOs.fromLoginBlock(hostPlatformStats.deviceName, hostPlatformStats.osType)
+            }
     }
 }
 

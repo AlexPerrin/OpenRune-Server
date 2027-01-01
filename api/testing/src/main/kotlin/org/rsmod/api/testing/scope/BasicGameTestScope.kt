@@ -2,6 +2,7 @@ package org.rsmod.api.testing.scope
 
 import dev.openrune.ServerCacheManager
 import org.rsmod.annotations.InternalApi
+import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessContext
 import org.rsmod.api.player.protect.ProtectedAccessContextFactory
@@ -59,7 +60,7 @@ public class BasicGameTestScope(private val eventBus: EventBus) {
      */
     public fun withPlayerInit(
         coords: CoordGrid = CoordGrid.ZERO,
-        player: Player = Player(),
+        player: Player = Player().apply { accountId = 0 },
         action: Player.() -> Unit,
     ) {
         val slot = playerList.nextFreeSlot() ?: error("No available slot.")
@@ -120,7 +121,7 @@ public class BasicGameTestScope(private val eventBus: EventBus) {
 
     public fun Player.protectedTeleport(collision: CollisionFlagMap, dest: CoordGrid): Boolean =
         withProtectedAccess {
-            teleport(dest, collision)
+            teleport(dest, collision, TeleportType.Exempt)
         }
 
     public fun setMaxLevels(player: Player) {

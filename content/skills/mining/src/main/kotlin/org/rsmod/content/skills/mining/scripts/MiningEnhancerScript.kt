@@ -8,6 +8,9 @@ import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.skilling.awardSkillingProduct
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onEvent
+import org.rsmod.api.table.InfernalToolsRow
+import org.rsmod.content.skills.infernal.InfernalProducts
+import org.rsmod.content.skills.infernal.InfernalToolCharges.Companion.INFERNAL_PICKAXE
 import org.rsmod.content.skills.mining.MiningEquipment.wearingVarrockArmourAtLeast
 import org.rsmod.content.skills.mining.configs.isGemRock
 import org.rsmod.events.EventBus
@@ -30,7 +33,11 @@ private val UNCUT_GEMS =
 
 class MiningEnhancerScript
 @Inject
-constructor(private val random: GameRandom, private val eventBus: EventBus) : PluginScript() {
+constructor(
+    private val random: GameRandom,
+    private val eventBus: EventBus,
+    private val infernal: InfernalProducts,
+) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<SkillingActionCompleteEvent> {
             val product = context as? SkillingActionContext.Product ?: return@onEvent
@@ -62,8 +69,7 @@ constructor(private val random: GameRandom, private val eventBus: EventBus) : Pl
         grantsXp: Boolean,
         source: SkillingProductSource.Mining,
     ) {
-        player.awardSkillingProduct(
-            eventBus,
+        val bonus =
             SkillingProduct(
                 player = player,
                 skill = "stat.mining",
@@ -73,8 +79,9 @@ constructor(private val random: GameRandom, private val eventBus: EventBus) : Pl
                 grantsExperience = grantsXp,
                 source = source,
                 isBonus = true,
-            ),
-        )
+            )
+        infernal.consume(bonus, InfernalToolsRow.getRow(INFERNAL_PICKAXE))
+        player.awardSkillingProduct(eventBus, bonus)
     }
 
     private fun SkillingActionCompleteEvent.wearingMiningCape(): Boolean =

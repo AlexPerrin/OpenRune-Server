@@ -1,0 +1,6 @@
+[gamevals.varp]
+stat_regen_elapsed = 34905
+stat_boost_elapsed = 28833
+
+[gamevals.timer]
+hitpoints_cape_regen = 65519

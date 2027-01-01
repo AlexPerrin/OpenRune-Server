@@ -45,7 +45,7 @@ class PlayerMovementMapFlagTest {
         collision.allocateIfAbsent(0, 0, 0)
 
         // Move 1 tile north.
-        withPlayer {
+        withPlayerInit {
             val startCoords = CoordGrid(0, 0, 0, 0, 0)
             val captured = attachClientCapture()
 
@@ -86,7 +86,7 @@ class PlayerMovementMapFlagTest {
         }
 
         // Move 2 tile norths.
-        withPlayer {
+        withPlayerInit {
             val startCoords = CoordGrid(0, 0, 0, 0, 0)
             val captured = attachClientCapture()
 
@@ -132,7 +132,7 @@ class PlayerMovementMapFlagTest {
         }
 
         // Move 3 tile norths.
-        withPlayer {
+        withPlayerInit {
             val startCoords = CoordGrid(0, 0, 0, 0, 0)
             val captured = attachClientCapture()
 
@@ -189,7 +189,7 @@ class PlayerMovementMapFlagTest {
         }
 
         // Move 4 tile norths.
-        withPlayer {
+        withPlayerInit {
             val startCoords = CoordGrid(0, 0, 0, 0, 0)
             val captured = attachClientCapture()
 

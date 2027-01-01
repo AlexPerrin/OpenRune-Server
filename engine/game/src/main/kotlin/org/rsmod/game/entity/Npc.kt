@@ -127,6 +127,8 @@ public class Npc(
      */
     public var interactsWhenUnderTarget: Boolean = false
 
+    public var routefindsToTarget: Boolean = false
+
     /**
      * Used for temporarily overwriting a Npc's ap-range, i.e. the distance at which it can
      * perform a ranged attack.
@@ -175,6 +177,7 @@ public class Npc(
     public var huntPlayer: PlayerUid = PlayerUid.NULL
 
     public var spawnOwner: PlayerUid = PlayerUid.NULL
+    public var visibleToOwnerOnly: Boolean = false
 
     /**
      * Map cycle when [spawnOwner] was last within vicinity of this npc. Used for owner-presence

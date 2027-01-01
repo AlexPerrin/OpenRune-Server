@@ -167,6 +167,10 @@ coords = "0_22_46_8_49"
 ## Auburnvale
 
 [[spawn]]
+npc = "npc.soc_parent"
+coords = "0_21_52_36_31"
+
+[[spawn]]
 npc = "npc.auburn_sawmill_operator"
 coords = "0_21_52_51_41"
 
@@ -463,6 +467,12 @@ coords = "0_22_48_61_1"
 [[spawn]]
 npc = "npc.varlamore_white_jaguar"
 coords = "0_22_50_13_33"
+
+## Moonrise Brewery and Winery
+
+[[spawn]]
+npc = "npc.aldarin_wine_store"
+coords = "0_21_45_18_42"
 
 ## Shields of Mistrock
 

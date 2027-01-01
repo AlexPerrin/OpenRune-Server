@@ -27,7 +27,6 @@ import org.rsmod.content.other.gravestones.metDeath
 import org.rsmod.game.inv.InvObj
 import org.rsmod.map.CoordGrid
 
-/* Obj transaction system is not thread-safe. */
 @Execution(ExecutionMode.SAME_THREAD)
 class DeathsOfficeTest {
     @Test

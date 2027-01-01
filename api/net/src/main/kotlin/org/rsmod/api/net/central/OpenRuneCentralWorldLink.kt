@@ -9,6 +9,7 @@ import dev.or2.central.worldlink.protocol.social.PmTraceLog
 import dev.or2.central.worldlink.protocol.social.SocialPackets
 import dev.or2.central.worldlink.protocol.social.SocialSyncSnapshot
 import jakarta.inject.Inject
+import jakarta.inject.Singleton
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
@@ -28,6 +29,7 @@ import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.game.GameUpdate
 import org.rsmod.game.GameUpdate.Companion.isUpdating
 
+@Singleton
 public class OpenRuneCentralWorldLink
 @Inject
 constructor(
@@ -67,6 +69,10 @@ constructor(
     private val pendingCentralFriendPresence =
         ConcurrentLinkedQueue<ServerFriendPresencePayload>()
 
+    private val friendAdds = ArrayList<PendingFriendAdd>()
+
+    private val heldFriendPresence = ArrayList<ServerFriendPresencePayload>()
+
     @Volatile
     private var passwordAuthConfig: PasswordAuthConfig? = null
 
@@ -96,20 +102,20 @@ constructor(
      */
     public fun beginAuthenticate(
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int? = null,
     ): InflightCentralAuth? {
         if (settings == null) {
             return null
         }
-        val passwordCopy = password.copyOf()
+        val passwordCopy = password?.copyOf()
         val future =
             CompletableFuture.supplyAsync(
                 {
                     try {
                         authenticate(loginUsername, passwordCopy, loginCharacterId)
                     } finally {
-                        passwordCopy.fill('\u0000')
+                        passwordCopy?.fill('\u0000')
                     }
                 },
                 authExecutor,
@@ -121,7 +127,7 @@ constructor(
 
     public fun authenticate(
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int? = null,
     ): CentralAuthResult {
         val cfg = settings ?: return CentralAuthResult.Skipped
@@ -258,7 +264,7 @@ constructor(
             return CentralSocialSnapshotResult.Failed("Social is not available right now.")
         }
         return when (val result = requestSocialSync(characterId)) {
-            is SocialSyncResult.Ok -> CentralSocialSnapshotResult.Ok(result.snapshot.toClientSnapshot())
+            is SocialSyncResult.Ok -> CentralSocialSnapshotResult.Ok(result.snapshot.toClientSnapshot(serverConfig))
             is SocialSyncResult.Fail ->
                 CentralSocialSnapshotResult.Failed(socialFailMessage(result.reason))
             SocialSyncResult.Unavailable ->
@@ -314,11 +320,30 @@ constructor(
             val push = pollPrivateMessage() ?: break
             deliverPrivateMessage(playerRegistry, push)
         }
+        drainFriendPresence(playerRegistry)
+    }
+
+    public fun beginFriendAdd(characterId: Int, name: String): PendingFriendAdd {
+        val add = PendingFriendAdd(characterId, name)
+        friendAdds += add
+        return add
+    }
+
+    private fun drainFriendPresence(playerRegistry: PlayerRegistry) {
+        val pushes = ArrayList(heldFriendPresence)
+        heldFriendPresence.clear()
         while (true) {
-            val push = pollFriendPresence() ?: break
+            pushes += pollFriendPresence() ?: break
+        }
+        for (push in pushes) {
+            if (friendAdds.any { it.holds(push) }) {
+                heldFriendPresence += push
+                continue
+            }
             val player = playerRegistry.findOnlineByCharacterId(push.ownerCharacterId) ?: continue
             player.writeCentralFriendPresence(push, serverConfig)
         }
+        friendAdds.removeIf(PendingFriendAdd::answered)
     }
 
     private fun drainDeferredPrivateMessages(playerRegistry: PlayerRegistry) {
@@ -368,10 +393,31 @@ constructor(
         }
         return when (val result = requestSocialAction(frame)) {
             SocialActionResult.Ok -> CentralSocialResult.Ok
-            is SocialActionResult.Fail -> CentralSocialResult.Failed(socialFailMessage(result.reason))
+            is SocialActionResult.Fail ->
+                CentralSocialResult.Failed(socialFailMessage(result.reason), result.reason)
             SocialActionResult.Unavailable ->
                 CentralSocialResult.Failed("Unable to contact friends service.")
         }
+    }
+
+    public class PendingFriendAdd(private val characterId: Int, private val name: String) {
+        internal var answered: Boolean = false
+            private set
+
+        public fun answer() {
+            answered = true
+        }
+
+        public fun matches(displayName: String, previousDisplayName: String?): Boolean =
+            nameKey(displayName) == nameKey(name) ||
+                previousDisplayName?.let(::nameKey) == nameKey(name)
+
+        internal fun holds(push: ServerFriendPresencePayload): Boolean =
+            push.ownerCharacterId == characterId &&
+                matches(push.friendDisplayName, push.friendPreviousDisplayName)
+
+        private fun nameKey(name: String): String =
+            name.trim().lowercase().replace('_', ' ').replace('-', ' ').replace('\u00A0', ' ')
     }
 
     public sealed class CentralSocialSnapshotResult {
@@ -593,7 +639,7 @@ constructor(
     private fun openCentralAuthSession(
         cfg: CentralSettings,
         loginUsername: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int?,
     ): CentralAuthResult {
         val connectStart = System.nanoTime()
@@ -653,10 +699,16 @@ constructor(
     private fun sendLogin(
         session: WorldLinkNettyBlockingSession,
         username: String,
-        password: CharArray,
+        password: CharArray?,
         loginCharacterId: Int?,
     ): CentralAuthResult {
-        session.send(WorldLinkPackets.login(username, password, loginCharacterId))
+        session.send(
+            if (password == null) {
+                WorldLinkPackets.tokenLogin(username, loginCharacterId)
+            } else {
+                WorldLinkPackets.login(username, password, loginCharacterId)
+            },
+        )
         val response = session.recvInbound(SOCKET_TIMEOUT_MS.toLong())
         val invalid = WorldLinkFrameSpecs.validateCentralToGameFrame(response)
         if (invalid != null) {
@@ -1083,7 +1135,9 @@ public sealed class SocialActionResult {
     public data object Unavailable : SocialActionResult()
 }
 
-private fun SocialSyncSnapshot.toClientSnapshot(): WorldLinkFrameSpecs.CentralSocialSnapshot =
+private fun SocialSyncSnapshot.toClientSnapshot(
+    serverConfig: ServerConfig
+): WorldLinkFrameSpecs.CentralSocialSnapshot =
     WorldLinkFrameSpecs.CentralSocialSnapshot(
         publicChat = publicChat,
         privateChat = privateChat,
@@ -1094,6 +1148,7 @@ private fun SocialSyncSnapshot.toClientSnapshot(): WorldLinkFrameSpecs.CentralSo
                     displayName = friend.displayName,
                     previousDisplayName = friend.previousDisplayName,
                     worldId = friend.worldId,
+                    worldName = formatWorldName(friend.worldId, serverConfig),
                 )
             },
         ignores =

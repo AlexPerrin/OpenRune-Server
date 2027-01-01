@@ -27,6 +27,7 @@ import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingByproduct
 import org.rsmod.api.player.events.skilling.SkillingInput
 import org.rsmod.api.player.events.skilling.SkillingProduct
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -137,6 +138,22 @@ class SkillingProductAwardTest {
         assertEquals(0, f.count(IRON_ORE))
         assertEquals(0, f.count(COAL))
         assertEquals(2, f.count(STEEL_BAR))
+    }
+
+    @ParameterizedTest
+    @EnumSource(Entry::class)
+    fun `a product destroyed by a subscriber needs no room and still grants xp`(entry: Entry) {
+        val f = Fixture(entry)
+        f.fillWith(IRON_ORE)
+        f.onPrepare { product.count = 0 }
+        val before = f.snapshot()
+
+        val result = f.award(f.bar(inputs = emptyList()))
+
+        assertEquals(SkillingAwardResult.Success, result)
+        assertEquals(before, f.snapshot())
+        assertEquals(FINE_XP, f.fineXp())
+        assertEquals(1, f.completed.size)
     }
 
     @ParameterizedTest
@@ -297,6 +314,34 @@ class SkillingProductAwardTest {
         assertEquals(1, f.count(STEEL_BAR))
     }
 
+    @ParameterizedTest
+    @EnumSource(Entry::class)
+    fun `what else an action wins is rolled once its product and completion are in`(entry: Entry) {
+        val f = Fixture(entry)
+        val seen = mutableListOf<Triple<Long, Int, String>>()
+        f.onPrepare { product.item = COINS }
+        f.onAwarded { seen += Triple(f.count(COINS), f.completed.size, product.resource) }
+
+        f.award(f.bar(inputs = emptyList()))
+
+        assertEquals(listOf(Triple(1L, 1, STEEL_BAR)), seen)
+    }
+
+    @ParameterizedTest
+    @EnumSource(Entry::class)
+    fun `a product that does not fit or is a bonus wins nothing else`(entry: Entry) {
+        val f = Fixture(entry)
+        var awarded = 0
+        f.onAwarded { awarded++ }
+
+        f.award(f.bar(inputs = emptyList(), isBonus = true))
+        f.fillWith(COAL)
+        val result = f.award(f.bar(inputs = emptyList()))
+
+        assertEquals(SkillingAwardResult.InventoryFull, result)
+        assertEquals(0, awarded)
+    }
+
     @Test
     fun `consuming inputs for a failed action is all or nothing`() {
         val f = Fixture(Entry.Protected)
@@ -345,6 +390,10 @@ class SkillingProductAwardTest {
 
         fun onPrepare(action: SkillingProductPrepareEvent.() -> Unit) {
             events.subscribeUnbound(SkillingProductPrepareEvent::class.java, action)
+        }
+
+        fun onAwarded(action: SkillingProductAwardedEvent.() -> Unit) {
+            events.subscribeUnbound(SkillingProductAwardedEvent::class.java, action)
         }
 
         fun award(product: SkillingProduct): SkillingAwardResult =

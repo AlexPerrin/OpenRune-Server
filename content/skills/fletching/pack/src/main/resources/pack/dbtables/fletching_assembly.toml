@@ -22,6 +22,7 @@ quest = "STRING"
 quest_var = "STRING"
 quest_stage = "INT"
 exact_tool = "BOOLEAN"
+unboostable = "BOOLEAN"
 
 [[dbrow.fletching_ogre_arrow_from_ogre_headless_arrow]]
 input = [["obj.ogre_headless_arrow", 6], ["obj.wolfbone_arrowheads", 6]]

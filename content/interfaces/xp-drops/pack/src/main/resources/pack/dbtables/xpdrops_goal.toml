@@ -1,0 +1,157 @@
+[[dbtable.xpdrops_goal]]
+isServerOnly = true
+
+[columns]
+slot = "INT"
+stat = "STAT"
+start_varp = "VARP"
+end_varp = "VARP"
+
+[[dbrow.xpdrops_goal_attack]]
+slot = 0
+stat = "stat.attack"
+start_varp = "varp.xpdrops_attack_start"
+end_varp = "varp.xpdrops_attack_end"
+
+[[dbrow.xpdrops_goal_strength]]
+slot = 1
+stat = "stat.strength"
+start_varp = "varp.xpdrops_strength_start"
+end_varp = "varp.xpdrops_strength_end"
+
+[[dbrow.xpdrops_goal_ranged]]
+slot = 2
+stat = "stat.ranged"
+start_varp = "varp.xpdrops_ranged_start"
+end_varp = "varp.xpdrops_ranged_end"
+
+[[dbrow.xpdrops_goal_magic]]
+slot = 3
+stat = "stat.magic"
+start_varp = "varp.xpdrops_magic_start"
+end_varp = "varp.xpdrops_magic_end"
+
+[[dbrow.xpdrops_goal_defence]]
+slot = 4
+stat = "stat.defence"
+start_varp = "varp.xpdrops_defence_start"
+end_varp = "varp.xpdrops_defence_end"
+
+[[dbrow.xpdrops_goal_hitpoints]]
+slot = 5
+stat = "stat.hitpoints"
+start_varp = "varp.xpdrops_hitpoints_start"
+end_varp = "varp.xpdrops_hitpoints_end"
+
+[[dbrow.xpdrops_goal_prayer]]
+slot = 6
+stat = "stat.prayer"
+start_varp = "varp.xpdrops_prayer_start"
+end_varp = "varp.xpdrops_prayer_end"
+
+[[dbrow.xpdrops_goal_agility]]
+slot = 7
+stat = "stat.agility"
+start_varp = "varp.xpdrops_agility_start"
+end_varp = "varp.xpdrops_agility_end"
+
+[[dbrow.xpdrops_goal_herblore]]
+slot = 8
+stat = "stat.herblore"
+start_varp = "varp.xpdrops_herblore_start"
+end_varp = "varp.xpdrops_herblore_end"
+
+[[dbrow.xpdrops_goal_thieving]]
+slot = 9
+stat = "stat.thieving"
+start_varp = "varp.xpdrops_thieving_start"
+end_varp = "varp.xpdrops_thieving_end"
+
+[[dbrow.xpdrops_goal_crafting]]
+slot = 10
+stat = "stat.crafting"
+start_varp = "varp.xpdrops_crafting_start"
+end_varp = "varp.xpdrops_crafting_end"
+
+[[dbrow.xpdrops_goal_runecraft]]
+slot = 11
+stat = "stat.runecrafting"
+start_varp = "varp.xpdrops_runecraft_start"
+end_varp = "varp.xpdrops_runecraft_end"
+
+[[dbrow.xpdrops_goal_mining]]
+slot = 12
+stat = "stat.mining"
+start_varp = "varp.xpdrops_mining_start"
+end_varp = "varp.xpdrops_mining_end"
+
+[[dbrow.xpdrops_goal_smithing]]
+slot = 13
+stat = "stat.smithing"
+start_varp = "varp.xpdrops_smithing_start"
+end_varp = "varp.xpdrops_smithing_end"
+
+[[dbrow.xpdrops_goal_fishing]]
+slot = 14
+stat = "stat.fishing"
+start_varp = "varp.xpdrops_fishing_start"
+end_varp = "varp.xpdrops_fishing_end"
+
+[[dbrow.xpdrops_goal_cooking]]
+slot = 15
+stat = "stat.cooking"
+start_varp = "varp.xpdrops_cooking_start"
+end_varp = "varp.xpdrops_cooking_end"
+
+[[dbrow.xpdrops_goal_firemaking]]
+slot = 16
+stat = "stat.firemaking"
+start_varp = "varp.xpdrops_firemaking_start"
+end_varp = "varp.xpdrops_firemaking_end"
+
+[[dbrow.xpdrops_goal_woodcutting]]
+slot = 17
+stat = "stat.woodcutting"
+start_varp = "varp.xpdrops_woodcutting_start"
+end_varp = "varp.xpdrops_woodcutting_end"
+
+[[dbrow.xpdrops_goal_fletching]]
+slot = 18
+stat = "stat.fletching"
+start_varp = "varp.xpdrops_fletching_start"
+end_varp = "varp.xpdrops_fletching_end"
+
+[[dbrow.xpdrops_goal_slayer]]
+slot = 19
+stat = "stat.slayer"
+start_varp = "varp.xpdrops_slayer_start"
+end_varp = "varp.xpdrops_slayer_end"
+
+[[dbrow.xpdrops_goal_farming]]
+slot = 20
+stat = "stat.farming"
+start_varp = "varp.xpdrops_farming_start"
+end_varp = "varp.xpdrops_farming_end"
+
+[[dbrow.xpdrops_goal_construction]]
+slot = 21
+stat = "stat.construction"
+start_varp = "varp.xpdrops_construction_start"
+end_varp = "varp.xpdrops_construction_end"
+
+[[dbrow.xpdrops_goal_hunter]]
+slot = 22
+stat = "stat.hunter"
+start_varp = "varp.xpdrops_hunter_start"
+end_varp = "varp.xpdrops_hunter_end"
+
+[[dbrow.xpdrops_goal_sailing]]
+slot = 23
+stat = "stat.sailing"
+start_varp = "varp.xpdrops_sailing_start"
+end_varp = "varp.xpdrops_sailing_end"
+
+[[dbrow.xpdrops_goal_total]]
+slot = 24
+start_varp = "varp.xpdrops_total_start"
+end_varp = "varp.xpdrops_total_end"

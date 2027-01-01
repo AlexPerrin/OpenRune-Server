@@ -14,10 +14,9 @@ public enum class ClientPlatform(public val columnValue: String, public val metr
         public const val WEB_MOBILE_PREFIX: String = "web-mobile:"
 
         /**
-         * A phone is only distinguishable from a desktop by the `deviceName` the client reports at
-         * login: the browser build prefixes its os with [WEB_PREFIX] or [WEB_MOBILE_PREFIX], while
-         * the desktop build leaves it blank and reports a numeric os instead. The gameframe reads
-         * the result to decide whether to open the mobile toplevel.
+         * The browser build logs in with the desktop client type and is told apart by the
+         * `deviceName` it reports: it prefixes its os with [WEB_PREFIX] or [WEB_MOBILE_PREFIX],
+         * while the desktop build leaves it blank and reports a numeric os instead.
          */
         public fun fromDeviceName(deviceName: String): ClientPlatform =
             when {

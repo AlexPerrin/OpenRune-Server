@@ -26,7 +26,7 @@ class PlayerMovementProcessorTest {
             val targetCoords = CoordGrid(0, 0, 0, 0, 7)
             val target = entityFactory.createAvatar(targetCoords)
             it.allocateCollision(ZoneKey(0, 0, 0))
-            withPlayer {
+            withPlayerInit {
                 coords = sourceCoords
                 varMoveSpeed = MoveSpeed.Run
                 check(target.coords == targetCoords)
@@ -77,7 +77,7 @@ class PlayerMovementProcessorTest {
                 start.translate(xOffset = 2, zOffset = 2),
                 start.translate(xOffset = 3, zOffset = 2),
             )
-        withPlayer {
+        withPlayerInit {
             coords = start
             check(routeDestination.isEmpty())
             moveSpeed = MoveSpeed.Walk
@@ -109,7 +109,7 @@ class PlayerMovementProcessorTest {
         val start = CoordGrid(3221, 3228)
         val dest = CoordGrid(3220, 3226)
         val waypoints = listOf(start.translate(xOffset = -1, zOffset = 0), dest)
-        withPlayer {
+        withPlayerInit {
             coords = start
             check(routeDestination.isEmpty())
             moveSpeed = MoveSpeed.Run
@@ -129,7 +129,7 @@ class PlayerMovementProcessorTest {
         val movement = PlayerMovementProcessor(collision, routeFactory, stepFactory, eventBus)
         val start = CoordGrid(3200, 3200)
         /* verify running > 1 tile does _not_ queue extended-info update */
-        withPlayer {
+        withPlayerInit {
             coords = start
             routeRequest = RouteRequestCoord(start.translateX(2))
             varMoveSpeed = MoveSpeed.Run
@@ -139,7 +139,7 @@ class PlayerMovementProcessorTest {
             assertEquals(start.translateX(2), coords)
         }
         /* now verify running within one-tile distance */
-        withPlayer {
+        withPlayerInit {
             coords = start
             routeRequest = RouteRequestCoord(start.translateX(1))
             varMoveSpeed = MoveSpeed.Run
@@ -165,7 +165,7 @@ class PlayerMovementProcessorTest {
                 // If we want to support more than 7 steps, allocate
                 // neighbouring zones.
                 check(speed.steps < 8)
-                withPlayer {
+                withPlayerInit {
                     val expectedCoords = startCoords.translateZ(speed.steps)
                     coords = startCoords
                     check(routeDestination.isEmpty())
@@ -175,7 +175,7 @@ class PlayerMovementProcessorTest {
                     movement.process(this)
                     assertEquals(expectedCoords, coords)
                 }
-                withPlayer {
+                withPlayerInit {
                     val expectedCoords = startCoords.translateX(speed.steps)
                     coords = startCoords
                     moveSpeed = speed
@@ -185,7 +185,7 @@ class PlayerMovementProcessorTest {
                     movement.process(this)
                     assertEquals(expectedCoords, coords)
                 }
-                withPlayer {
+                withPlayerInit {
                     val expectedCoords = startCoords.translate(speed.steps, speed.steps)
                     coords = startCoords
                     moveSpeed = speed

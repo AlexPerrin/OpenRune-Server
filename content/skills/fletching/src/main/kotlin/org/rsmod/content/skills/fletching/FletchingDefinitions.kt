@@ -43,6 +43,7 @@ private fun recipe(
     questVar: String?,
     questStage: Int?,
     exactTool: Boolean?,
+    unboostable: Boolean?,
 ) =
     FletchingRecipe(
         inputs =
@@ -70,6 +71,7 @@ private fun recipe(
         questVar = questVar,
         questStage = questStage ?: 0,
         exactTool = exactTool ?: false,
+        unboostable = unboostable ?: false,
     )
 
 private fun FletchingCuttingRow.toRecipe() =
@@ -97,6 +99,7 @@ private fun FletchingCuttingRow.toRecipe() =
         questVar = questVar,
         questStage = questStage,
         exactTool = exactTool,
+        unboostable = unboostable,
     )
 
 private fun FletchingGemTipsRow.toRecipe() =
@@ -124,6 +127,7 @@ private fun FletchingGemTipsRow.toRecipe() =
         questVar = questVar,
         questStage = questStage,
         exactTool = exactTool,
+        unboostable = unboostable,
     )
 
 private fun FletchingStringingRow.toRecipe() =
@@ -151,6 +155,7 @@ private fun FletchingStringingRow.toRecipe() =
         questVar = questVar,
         questStage = questStage,
         exactTool = exactTool,
+        unboostable = unboostable,
     )
 
 private fun FletchingAttachingRow.toRecipe() =
@@ -178,6 +183,7 @@ private fun FletchingAttachingRow.toRecipe() =
         questVar = questVar,
         questStage = questStage,
         exactTool = exactTool,
+        unboostable = unboostable,
     )
 
 private fun FletchingAssemblyRow.toRecipe() =
@@ -205,6 +211,7 @@ private fun FletchingAssemblyRow.toRecipe() =
         questVar = questVar,
         questStage = questStage,
         exactTool = exactTool,
+        unboostable = unboostable,
     )
 
 object FletchingDefinitions {

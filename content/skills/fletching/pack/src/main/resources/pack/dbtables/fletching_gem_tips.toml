@@ -25,6 +25,7 @@ quest = "STRING"
 quest_var = "STRING"
 quest_stage = "INT"
 exact_tool = "BOOLEAN"
+unboostable = "BOOLEAN"
 
 [[dbrow.fletching_wolfbone_arrowheads_from_wolf_bones]]
 input = "obj.wolf_bones"

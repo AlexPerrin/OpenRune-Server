@@ -57,11 +57,6 @@ constructor(
                                         message.tradeChatFilter,
                                     ),
                                 )
-                                current.client.write(
-                                    net.rsprot.protocol.game.outgoing.misc.player.ChatFilterSettingsPrivateChat(
-                                        message.privateChatFilter,
-                                    ),
-                                )
                             }
 
                             CentralSocialResult.Ignored -> Unit

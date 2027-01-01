@@ -13,6 +13,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.baseFarmingLvl
 import org.rsmod.api.player.stat.baseWoodcuttingLvl
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.shops.Shops
@@ -42,6 +43,7 @@ constructor(
     private var Player.metAggie by intVarBit("varbit.gobdip_met_aggie")
     private var Player.bankJob by intVarBit("varbit.wom_bankjob")
     private var Player.metForester by intVarBit("varbit.forestry_forester_met")
+    private val Player.ragAndBoneMan by intVarp("varp.rag_quest")
 
     override fun ScriptContext.startup() {
         onOpNpc1("npc.morgan") { startDialogue(it.npc) { morgan() } }
@@ -847,13 +849,37 @@ constructor(
 
     private suspend fun Dialogue.fortunato() {
         chatNpc(neutral, "Can I help you at all?")
-        chatNpc(happy, "Ah! Good afternoon to you. I take it you have come for a refill?")
-        if (menu("Yes" to true, "Not today" to false)) {
-            chatPlayer(neutral, "Yes.")
-            access.openWineShop()
-        } else {
-            chatPlayer(neutral, "Not today.")
+        if (player.ragAndBoneMan >= RAG_AND_BONE_MAN_COMPLETE) {
+            fortunatoAfterVinegar()
+            return
         }
+        if (menu("Yes, what are you selling?" to true, "Not at the moment" to false)) {
+            browseWines()
+        } else {
+            chatPlayer(neutral, "Not at the moment.")
+            chatNpc(angry, "Then move along, you filthy ragamuffin, I have customers to serve!")
+        }
+    }
+
+    private suspend fun Dialogue.fortunatoAfterVinegar() {
+        chatNpc(worried, "Oh...you've come back.")
+        chatNpc(worried, "Please...I havent got any more vinegar. Give me some time I beg you.")
+        chatPlayer(neutral, "I wasn't after vinegar today.")
+        chatNpc(happy, "Oh, wonderful.")
+        chatNpc(neutral, "I will have some in soon, if he needs it.")
+        chatNpc(happy, "In the meantime, can I interest you in something?")
+        if (menu("Yes." to true, "No." to false)) {
+            browseWines()
+        } else {
+            chatPlayer(neutral, "No.")
+            chatNpc(neutral, "Well, I'll put something special to one side for you.")
+            chatPlayer(happy, "Thanks.")
+        }
+    }
+
+    private suspend fun Dialogue.browseWines() {
+        chatPlayer(quiz, "Yes, what are you selling?")
+        access.openWineShop()
     }
 
     private fun ProtectedAccess.openWineShop() {
@@ -1309,6 +1335,8 @@ constructor(
 
         const val BANKJOB_KNOWN = 1
         const val BANKJOB_WATCHED = 2
+
+        const val RAG_AND_BONE_MAN_COMPLETE = 4
 
         const val NED_DECLINE = "No thanks, Ned. I don't need any."
         const val NED_OTHER_THINGS = "Could you make other things apart from rope?"

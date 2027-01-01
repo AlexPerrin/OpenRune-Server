@@ -10,8 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
-import org.junit.jupiter.api.parallel.Execution
-import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.assertions.assertNotNullContract
 import org.rsmod.api.testing.assertions.assertTrueContract
@@ -22,7 +20,6 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.objtx.TransactionResult
 import org.rsmod.objtx.isOk
 
-@Execution(ExecutionMode.SAME_THREAD)
 class InvTransactionsTest {
     @Test
     fun GameTestState.`add obj successfully`() = runBasicGameTest {

@@ -20,7 +20,7 @@ import org.rsmod.api.player.events.PlayerShopEvents
 import org.rsmod.api.player.events.skilling.SkillingActionCompleteEvent
 import org.rsmod.api.player.events.skilling.SkillingActionContext
 import org.rsmod.api.player.events.skilling.SkillingProduct
-import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.skilling.SkillingAwardResult
@@ -510,10 +510,10 @@ constructor(
             )
         // UNVERIFIED: a fish eaten as caught never gets to an open fish barrel (guess).
         val eaten = !fed && !tench
-        if (eaten) publish(SkillingProductPrepareEvent(product))
         val landed = !eaten && awardSkillingProduct(product) == SkillingAwardResult.Success
         if (!landed) creditLost(product)
         if (tench && !landed) invAddOrDrop(objRepo, GOLDEN_TENCH)
+        if (eaten || (tench && !landed)) publish(SkillingProductAwardedEvent(product))
         var kept = if (landed || tench) 1 else 0
         // UNVERIFIED: a fish eaten as caught can still give an extra one (guess).
         if (landed || eaten) {

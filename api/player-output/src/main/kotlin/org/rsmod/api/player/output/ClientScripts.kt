@@ -8,6 +8,7 @@ import dev.openrune.types.ObjectServerType
 import dev.openrune.types.enums.EnumTypeMap
 import net.rsprot.protocol.game.outgoing.misc.player.RunClientScript
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.loc.LocShape
 import org.rsmod.map.CoordGrid
@@ -90,6 +91,35 @@ public object ClientScripts {
         player.runClientScript(
             "clientscript.[clientscript,script7194]".asRSCM(RSCMType.CLIENTSCRIPT),
             locId,
+            eventId,
+            objId,
+            count,
+        )
+
+    public fun lootTrackerAddObjSource(
+        player: Player,
+        sourceObjId: Int,
+        eventId: Int,
+        sourceType: Int,
+    ): Unit =
+        player.runClientScript(
+            "clientscript.[clientscript,script7195]".asRSCM(RSCMType.CLIENTSCRIPT),
+            sourceObjId,
+            eventId,
+            sourceType,
+            -1,
+        )
+
+    public fun lootTrackerAddObjLoot(
+        player: Player,
+        sourceObjId: Int,
+        eventId: Int,
+        objId: Int,
+        count: Int,
+    ): Unit =
+        player.runClientScript(
+            "clientscript.[clientscript,script7196]".asRSCM(RSCMType.CLIENTSCRIPT),
+            sourceObjId,
             eventId,
             objId,
             count,
@@ -318,6 +348,17 @@ public object ClientScripts {
             colour,
             if (isDespawnTimer) 1 else 0,
         )
+    }
+
+    public fun addOverlayTimerNpc(
+        player: Player,
+        npc: NpcUid,
+        timer: Int,
+        ticks: Int,
+        colour: Int,
+        isDespawnTimer: Boolean = false,
+    ) {
+        player.runClientScript(5471, npc.packed, timer, ticks, colour, if (isDespawnTimer) 1 else 0)
     }
 
     public fun confirmDestroyInit(

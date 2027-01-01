@@ -82,7 +82,9 @@ internal constructor(
         }
         val mobileFrame = mobile.takeIf { ui.clientPlatform.isMobile }
         if (mobileFrame != null) {
-            openAndTrackGameframe(mobileFrame)
+            ui.frameResizable = mobileFrame.resizable
+            ifOpenTop(mobileFrame.topLevel)
+            openGameframe(mobileFrame, eventBus)
             sendAllStoneEvents()
             return
         }
@@ -116,6 +118,9 @@ internal constructor(
     }
 
     public fun Player.queueGameframeMove(gameframe: Gameframe) {
+        if (ui.clientPlatform.isMobile) {
+            return
+        }
         val settingsClientMode = ui.frameResizable != gameframe.resizable
         if (settingsClientMode) {
             runClientScript(3998, gameframe.clientMode)

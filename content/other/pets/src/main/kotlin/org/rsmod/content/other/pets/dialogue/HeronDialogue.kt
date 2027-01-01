@@ -173,6 +173,7 @@ class HeronDialogue @Inject constructor(private val followers: PetFollowers) : P
 
     private fun rawFish(): Set<String> =
         cachedRawFish ?: FishingSpotRow.all()
+            .filter { it.rawFish }
             .mapTo(hashSetOf(RAW_KARAMBWAN)) { it.fish.internalName }.also { cachedRawFish = it }
 
     private companion object {

@@ -19,7 +19,7 @@ class RelicymEffect {
     }
 
     companion object {
-        private const val HANDLER: String =
+        internal const val HANDLER: String =
             "relicyms_balm"
 
         private const val DISEASE_REDUCTION_PER_DOSE: Int = 1

@@ -18,9 +18,24 @@ import org.rsmod.game.inv.Inventory
 
 public class HeldBanksideEvents {
     public class Type(
-        override val player: Player,
         public val slot: Int,
         public val type: ItemServerType,
+        public val deposit: (obj: String, count: Int) -> Int,
+        public val withdraw: (obj: String, count: Int) -> Int,
+        override val id: Long = type.id.toLong(),
+    ) : SuspendEvent<ProtectedAccess>
+
+    public class ExtraOp(
+        override val player: Player,
+        public val type: ItemServerType,
+        public var alternate: Boolean,
+        override val id: Long = type.id.toLong(),
+    ) : KeyedEvent, PlayerEvent
+
+    public class EmptyContainer(
+        override val player: Player,
+        public val type: ItemServerType,
+        public val deposit: (obj: String, count: Int) -> Int,
         override val id: Long = type.id.toLong(),
     ) : KeyedEvent, PlayerEvent
 }

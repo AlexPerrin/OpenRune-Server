@@ -2,6 +2,7 @@ package org.rsmod.api.game.process.npc
 
 import jakarta.inject.Inject
 import org.rsmod.api.npc.events.NpcMovementEvent
+import org.rsmod.api.route.RouteFactory
 import org.rsmod.api.route.StepFactory
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
@@ -22,6 +23,7 @@ constructor(
     private val collision: CollisionFlagMap,
     private val stepFactory: StepFactory,
     private val eventBus: EventBus,
+    private val routeFactory: RouteFactory = RouteFactory(collision),
 ) {
     public fun process(npc: Npc) {
         if (npc.movementLocked || npc.isFrozen()) {
@@ -40,11 +42,15 @@ constructor(
     }
 
     private fun Npc.routeTo(request: RouteRequest) {
-        val dest = request.destination(this)
         cachedMoveSpeed = tempMoveSpeed ?: defaultMoveSpeed
         moveSpeed = cachedMoveSpeed
         routeDestination.clear()
-        routeDestination.add(dest)
+        if (routefindsToTarget && request is RouteRequestPathingEntity) {
+            val route = routeFactory.create(avatar, request.destination)
+            routeDestination.addAll(route.map { it.toCoordGrid() })
+        } else {
+            routeDestination.add(request.destination(this))
+        }
     }
 
     private fun Npc.isFrozen(): Boolean = vars["varn.freeze_end_clock"] > currentMapClock

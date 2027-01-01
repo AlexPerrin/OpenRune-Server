@@ -41,7 +41,6 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.getInvObj
 import org.rsmod.map.CoordGrid
 
-/* Obj transaction system is not thread-safe. */
 @Execution(ExecutionMode.SAME_THREAD)
 class GravestonesTest {
     @Test

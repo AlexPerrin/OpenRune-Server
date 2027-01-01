@@ -170,7 +170,12 @@ constructor(
                     source = SkillingProductSource.Mining(rock, data),
                 )
 
-            when (awardSkillingProduct(product)) {
+            val result =
+                awardSkillingProduct(product) {
+                    val ore = getInvObj(InvObj(product.item)).name.lowercase().removeSuffix(" ore")
+                    spam("You manage to mine some $ore.")
+                }
+            when (result) {
                 SkillingAwardResult.InventoryFull -> {
                     mes("Your inventory is too full to hold any more ore.")
                     resetAnim()
@@ -178,8 +183,6 @@ constructor(
                 }
                 SkillingAwardResult.Cancelled -> Unit
                 SkillingAwardResult.Success -> {
-                    val ore = getInvObj(InvObj(product.item)).name.lowercase().removeSuffix(" ore")
-                    spam("You manage to mine some $ore.")
                     soundSynth(ORE_OBTAINED_SOUND)
                     if (data.isTimed) calcified.arm(rock)
                 }
@@ -218,14 +221,12 @@ constructor(
                 source = SkillingProductSource.Mining(rock, data),
                 depletes = false,
             )
-        when (awardSkillingProduct(product)) {
+        when (awardSkillingProduct(product) { spam(RandomGems.foundMessage(gem)) }) {
             SkillingAwardResult.InventoryFull -> {
                 mes("Your inventory is too full to hold any more gems.")
                 resetAnim()
             }
-            SkillingAwardResult.Success -> {
-                spam(RandomGems.foundMessage(gem))
-            }
+            SkillingAwardResult.Success,
             SkillingAwardResult.Cancelled -> Unit
         }
     }

@@ -25,6 +25,7 @@ quest = "STRING"
 quest_var = "STRING"
 quest_stage = "INT"
 exact_tool = "BOOLEAN"
+unboostable = "BOOLEAN"
 
 [[dbrow.fletching_arrow_shaft_from_logs]]
 input = "obj.logs"
@@ -431,6 +432,7 @@ ticks = 3
 message = "You carefully cut the wood into {count} stakes."
 menu = 22
 knife_after = 1
+unboostable = true
 
 [[dbrow.fletching_unstrung_yew_longbow_from_yew_logs]]
 input = "obj.yew_logs"
@@ -609,6 +611,7 @@ ticks = 2
 message = "You carefully cut the roots into {count} pieces of kindling."
 menu = 22
 knife_after = 1
+unboostable = true
 
 [[dbrow.fletching_greenman_statue_from_maple_logs]]
 input = [
@@ -656,6 +659,7 @@ ticks = 3
 message = "You fletch {count} hunter's spears."
 menu = 22
 knife_after = 1
+unboostable = true
 
 [[dbrow.fletching_blisterwood_sickle_enhanced_from_blisterwood_logs]]
 input = ["obj.blisterwood_logs", "obj.silver_sickle_diamond_enchanted"]
@@ -665,6 +669,7 @@ output = "obj.blisterwood_sickle_enhanced"
 ticks = 1
 message = "You attach the blisterwood to the sickle."
 menu = 22
+unboostable = true
 
 [[dbrow.fletching_ironwood_blowpipe_empty_from_ironwood_logs]]
 input = [["obj.ironwood_logs", 2], "obj.squid_beak"]

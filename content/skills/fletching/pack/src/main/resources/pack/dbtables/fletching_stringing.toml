@@ -22,6 +22,7 @@ quest = "STRING"
 quest_var = "STRING"
 quest_stage = "INT"
 exact_tool = "BOOLEAN"
+unboostable = "BOOLEAN"
 
 [[dbrow.fletching_shortbow_from_bow_string]]
 input = ["obj.bow_string", "obj.unstrung_shortbow"]

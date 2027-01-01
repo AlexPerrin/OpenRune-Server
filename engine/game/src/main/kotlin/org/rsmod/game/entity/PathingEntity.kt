@@ -162,6 +162,9 @@ public sealed class PathingEntity {
     public val hasMovedPreviousCycle: Boolean
         get() = lastMovement == processedMapClock - 1
 
+    public val hasMovedRecently: Boolean
+        get() = lastMovement >= processedMapClock - 1
+
     public val cyclesWithoutMovement: Int
         get() = processedMapClock - lastMovement
 

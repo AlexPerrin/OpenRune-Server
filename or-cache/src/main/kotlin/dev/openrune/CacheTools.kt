@@ -37,7 +37,9 @@ import dev.openrune.gamevals.GameValProvider
 import dev.openrune.gamevals.GamevalDumper
 import dev.openrune.gamevals.GeneratedGameVals
 import dev.openrune.map.packing.MapPackers
+import dev.openrune.pack.NameCs2Groups
 import dev.openrune.pack.PluginPacks
+import dev.openrune.pack.StockClientScripts
 import dev.openrune.tables.bindDbResolveContext
 import dev.openrune.tables.registerDbTableSupport
 import dev.openrune.toml.rsconfig.rsconfig
@@ -149,6 +151,7 @@ fun main(args: Array<String>) {
 
 private fun checkDbTableFormat(args: List<String>) {
     registerCacheLiterals()
+    GameValProvider.load("../")
     val reportDir = File("build/reports/dbtable-format")
     val base = args.firstOrNull { !it.startsWith("--") } ?: "origin/main"
     val status = dev.openrune.tools.DbTableFormatCheck.run(projectRoot.canonicalFile, reportDir, base)
@@ -184,7 +187,7 @@ private fun checkGamevals(args: Array<String>) {
             registerCacheLiterals()
             ConstantProvider.load(provider)
             val packs = PluginPacks.discover(projectRoot)
-            val tables = tablesToPack(cache = null)
+            val tables = tablesToPack()
             ProjectGamevalNames.collect(provider, packs.active, tables)
         }
     val result =
@@ -321,6 +324,7 @@ fun buildCache(type: TaskType, force: Boolean = false) {
         val cs2Overrides = packs.cs2Overrides(
             DirectoryConstants.CS2_PATH.toFile(),
             ConstantProvider.getCurrentProviders().filterIsInstance<GameValProvider>().firstOrNull(),
+            StockClientScripts.knownIds(File(getCacheLocation()), DirectoryConstants.CS2_PATH.toFile()),
         )
 
         bindDbResolveContext(live, revision.first, loadSlayerData())
@@ -358,7 +362,7 @@ private fun assignPlaceholderGamevals(packs: PluginPacks, cache: Cache) {
 
 private fun buildServerCache(packTasks: List<CacheTask>, packs: PluginPacks) {
     val serverTasks = packTasks.filterNot {
-        it is PackCs2 || it is UnpackDefaultCs2 || it is PackIfType ||
+        it is PackCs2 || it is NameCs2Groups || it is UnpackDefaultCs2 || it is PackIfType ||
             it is PackModels || it is PackSprites || it is PackWorldMap
     }
     val serverOnly = listOf(
@@ -403,7 +407,7 @@ fun tablesToPack(): List<DBTable> {
     }
 }
 
-fun tablesToPack(cache: Cache?): List<DBTable> {
+fun tablesToPack(cache: Cache): List<DBTable> {
     bindDbResolveContext(cache, revision.first, loadSlayerData())
     return emptyList()
 }

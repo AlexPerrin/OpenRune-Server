@@ -18,7 +18,9 @@ public class SkillingProduct(
     public var byproducts: List<SkillingByproduct> = emptyList(),
     /** Where the item and byproducts go instead of the inventory, such as the bank. */
     public var destination: Inventory? = null,
-)
+) {
+    public val resource: String = item
+}
 
 /** With [slot] set, the item is taken from that inventory slot and the product takes its place. */
 public data class SkillingInput(

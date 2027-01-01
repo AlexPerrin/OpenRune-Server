@@ -10,6 +10,7 @@ import org.rsmod.api.db.jdbc.GameDatabase
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.net.central.OpenRuneCentralWorldLink
 import org.rsmod.api.net.central.logging.CentralActivityLogWriter
+import org.rsmod.api.net.rsprot.player.SessionReconnect
 import org.rsmod.api.net.rsprot.player.SessionStart
 import org.rsmod.api.player.events.interact.HeldDropEvents
 import org.rsmod.api.registry.player.PlayerRegistry
@@ -34,6 +35,7 @@ constructor(
     private val mapClock: MapClock,
     private val service: NetworkService<Player>,
     private val regionReg: RegionRegistry,
+    private val worldEntities: RspWorldEntities,
     private val config: ServerConfig,
     private val openRuneCentral: OpenRuneCentralWorldLink,
     private val gameUpdate: GameUpdate,
@@ -57,6 +59,7 @@ constructor(
         onEvent<GameLifecycle.Startup> {
             centralActivityLogWriter.start()
             initService()
+            worldEntities.spawnAll()
             if (openRuneCentral.isEnabled) {
                 openRuneCentral.startInboundWatch()
             }
@@ -76,6 +79,7 @@ constructor(
             maybeHeartbeatCentralSessions()
         }
         onEvent<SessionStart> { startSession() }
+        onEvent<SessionReconnect> { resumeSession() }
         onEvent<SessionStateEvent.Delete> {
             closeSession()
             finalizeCentralSessionIfNeeded()
@@ -140,15 +144,29 @@ constructor(
     private fun SessionStart.startSession() {
         val slot = player.slotId
 
-        val infos = service.infoProtocols.alloc(slot, OldSchoolClientType.DESKTOP)
+        val clientType =
+            session.loginBlock.header.clientType.toOldSchoolClientType()
+                ?: OldSchoolClientType.DESKTOP
+        player.mobileClient = clientType == OldSchoolClientType.ANDROID
+        val infos = service.infoProtocols.alloc(slot, clientType)
 
-        val client = RspClient(session, infos)
+        val client = RspClient(session, infos, player.username)
         val cycle = RspCycle(client, infos, regionReg)
 
         player.client = client as Client<Any, Any>
         player.clientCycle = cycle
 
         cycle.init(player)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun SessionReconnect.resumeSession() {
+        val infos = (player.client as RspClient).infos
+        val client = RspClient(session, infos, player.username)
+        val cycle = RspCycle(client, infos, regionReg)
+        player.client = client as Client<Any, Any>
+        player.clientCycle = cycle
+        cycle.reconnect(player, client)
     }
 
     private fun SessionStateEvent.Delete.closeSession() {
@@ -211,8 +229,12 @@ constructor(
                 z = npc.z,
                 spawnCycle = mapClock.cycle,
                 direction = npc.respawnDir.id,
+                specific = npc.visibleToOwnerOnly,
             )
         npc.infoProtocol = RspNpcInfo(rspAvatar)
+        if (npc.visibleToOwnerOnly) {
+            service.infoProtocols.npcInfoProtocol.getOrNull(npc.spawnOwner.slotId)?.setSpecific(rspAvatar)
+        }
     }
 
     private fun deleteNpcAvatar(npc: Npc) {

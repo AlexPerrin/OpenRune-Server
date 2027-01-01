@@ -275,6 +275,33 @@ public fun Player.ifOpenTop(topLevel: String) {
     client.write(IfOpenTop(interfaceID))
 }
 
+public fun Player.ifResync() {
+    val subs = ArrayList<IfResyncV2.SubInterfaceMessage>()
+    for ((target, interf) in ui.overlays) {
+        val translated = ui.translate(Component(target))
+        subs += IfResyncV2.SubInterfaceMessage(translated.parent, translated.child, interf, IfSubType.Overlay.id)
+    }
+    for ((target, interf) in ui.modals) {
+        val translated = ui.translate(Component(target))
+        subs += IfResyncV2.SubInterfaceMessage(translated.parent, translated.child, interf, IfSubType.Modal.id)
+    }
+    val events = ArrayList<IfResyncV2.InterfaceEventsMessage>()
+    ui.events.forEach { interfaceId, event ->
+        val target = ui.translate(Component(interfaceId, event.component))
+        val end = if (event.end == Int.MAX_VALUE) -1 else event.end
+        events +=
+            IfResyncV2.InterfaceEventsMessage(
+                target.parent,
+                target.child,
+                event.start,
+                end,
+                event.events.toInt(),
+                (event.events shr 32).toInt(),
+            )
+    }
+    client.write(IfResyncV2(ui.topLevel.id, subs, events))
+}
+
 public fun Player.ifMoveTop(dest: String, eventBus: EventBus) {
     check(ui.topLevel != UserInterface.NULL) {
         "This function can only be used after `ifOpenTop` has been called. " +
@@ -586,6 +613,30 @@ internal fun Player.ifObjbox(
     }
     ifSetObj("component.objectbox:item", obj, zoom)
     ifSetText("component.objectbox:text", text)
+}
+
+internal fun Player.ifGraphicbox(
+    text: String,
+    sprite: String,
+    width: Int,
+    height: Int,
+    pauseText: String,
+    eventBus: EventBus,
+) {
+    mes(chatLogText(text), ChatType.Mesbox)
+    ifOpenChat("interface.graphicbox", constants.modal_fixedwidthandheight, eventBus)
+    runClientScript(
+        "clientscript.[clientscript,graphicbox_setbuttons]".asRSCM(RSCMType.CLIENTSCRIPT),
+        pauseText,
+    )
+    ifSetEvents("component.graphicbox:universe", 0..1, IfEvent.PauseButton)
+    runClientScript(
+        "clientscript.[clientscript,graphicbox_set_graphic]".asRSCM(RSCMType.CLIENTSCRIPT),
+        sprite.asRSCM(RSCMType.SPRITES),
+        width,
+        height,
+    )
+    ifSetText("component.graphicbox:text", text)
 }
 
 internal fun Player.ifLevelUpDisplay(

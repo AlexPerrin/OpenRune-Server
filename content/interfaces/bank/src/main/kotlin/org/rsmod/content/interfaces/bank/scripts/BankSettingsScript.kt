@@ -9,6 +9,7 @@ import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.TabDisplayMode
 import org.rsmod.content.interfaces.bank.alwaysPlacehold
 import org.rsmod.content.interfaces.bank.bankFillerMode
+import org.rsmod.content.interfaces.bank.depositContainersButton
 import org.rsmod.content.interfaces.bank.depositInvButton
 import org.rsmod.content.interfaces.bank.depositToPotionStore
 import org.rsmod.content.interfaces.bank.depositWornButton
@@ -17,7 +18,6 @@ import org.rsmod.content.interfaces.bank.insertMode
 import org.rsmod.content.interfaces.bank.invItemOptions
 import org.rsmod.content.interfaces.bank.lastQtyInput
 import org.rsmod.content.interfaces.bank.leftClickQtyMode
-import org.rsmod.content.interfaces.bank.setBanksideExtraOps
 import org.rsmod.content.interfaces.bank.tabDisplayMode
 import org.rsmod.content.interfaces.bank.tutorialButton
 import org.rsmod.content.interfaces.bank.withdrawCert
@@ -44,6 +44,9 @@ class BankSettingsScript @Inject constructor(private val bankScript: BankInvScri
         onIfModalButton("component.bankmain:sideops_toggle") { toggleInvItemOptions() }
         onIfModalButton("component.bankmain:depositinv_toggle") { depositInvButton = !depositInvButton }
         onIfModalButton("component.bankmain:depositworn_toggle") { depositWornButton = !depositWornButton }
+        onIfModalButton("component.bankmain:depositcontainers_toggle") {
+            depositContainersButton = !depositContainersButton
+        }
         onIfModalButton("component.bankmain:depositpotion_toggle") {
             depositToPotionStore = !depositToPotionStore
         }
@@ -76,7 +79,7 @@ class BankSettingsScript @Inject constructor(private val bankScript: BankInvScri
 
     private fun ProtectedAccess.toggleInvItemOptions() {
         invItemOptions = !invItemOptions
-        player.setBanksideExtraOps()
+        with(bankScript) { setBanksideExtraOps() }
     }
 
     private suspend fun ProtectedAccess.selectReleasePlaceholders() {

@@ -58,6 +58,7 @@ constructor(
                     question != null -> challengeScroll(npc, trail, question)
                     ClueSteps.isPuzzleBox(step) -> puzzleBox(npc, trail)
                     angersAbbot(step) -> completeTalk(npc, tier, epilogue = ABBOT_EPILOGUE)
+                    isGaius(step) -> completeTalk(npc, tier, praise = "Here you go.")
                     else -> completeTalk(npc, tier)
                 }
             }
@@ -107,6 +108,8 @@ constructor(
 
     private fun angersAbbot(step: ClueStep): Boolean =
         step.targets.firstOrNull() == targetRow("abbot_langley_prayer")
+
+    private fun isGaius(step: ClueStep): Boolean = step.targets.firstOrNull() == targetRow("gaius")
 
     private fun playing(player: Player, step: ClueStep): Boolean {
         val track = step.music?.let(music::forRow) ?: return false

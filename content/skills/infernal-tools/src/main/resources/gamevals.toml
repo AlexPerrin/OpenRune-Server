@@ -1,0 +1,24 @@
+[gamevals.dbtable]
+infernal_tools = 29427
+infernal_tool_variants = 47385
+
+[gamevals.dbrow]
+infernal_tool_axe = 48143
+infernal_tool_pickaxe = 45859
+infernal_tool_harpoon = 43821
+infernal_variant_ornamental_pickaxe = 49984
+infernal_variant_upgraded_pickaxe = 40761
+infernal_variant_trailblazer_pickaxe = 47078
+infernal_variant_trailblazer_axe = 31950
+infernal_variant_trailblazer_harpoon = 44935
+
+[gamevals.enum]
+infernal_tool_products = 26436
+
+[gamevals.varp]
+infernal_tools_settings = 30703
+
+[gamevals.varbit]
+infernal_axe_switched_off = 36180
+infernal_pickaxe_switched_off = 47593
+infernal_harpoon_switched_off = 38469

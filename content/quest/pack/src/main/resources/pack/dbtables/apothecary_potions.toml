@@ -4,7 +4,6 @@ isServerOnly = true
 [columns]
 key = "STRING"
 title = "STRING"
-article = "STRING"
 product = "OBJ"
 coins = "INT"
 ingredients = "OBJ"
@@ -14,7 +13,6 @@ labels = "STRING"
 [[dbrow.apothecary_strength]]
 key = "strength"
 title = "Strength potion"
-article = "a"
 product = "obj.strength4"
 coins = 5
 ingredients = ["obj.red_spiders_eggs", "obj.limpwurt_root"]
@@ -24,7 +22,6 @@ labels = ["Red spiders' eggs", "Limpwurt root"]
 [[dbrow.apothecary_energy]]
 key = "energy"
 title = "Energy potion"
-article = "an"
 product = "obj.4dose1energy"
 coins = 0
 ingredients = ["obj.chocolate_dust", "obj.limpwurt_root"]
@@ -34,7 +31,6 @@ labels = ["Chocolate dust", "2 limpwurt roots"]
 [[dbrow.apothecary_antipoison]]
 key = "antipoison"
 title = "Antipoison potion"
-article = "an"
 product = "obj.4doseantipoison"
 coins = 5
 ingredients = ["obj.cadavaberries", "obj.limpwurt_root"]

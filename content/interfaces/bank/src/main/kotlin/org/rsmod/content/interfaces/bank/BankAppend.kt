@@ -79,29 +79,6 @@ fun Player.bankAppend(from: Inventory, fromSlot: Int, uncert: Boolean = false): 
     return true
 }
 
-fun Player.bankAdd(type: ItemServerType, count: Int): Int {
-    require(!type.isCert)
-    val bank = invMap.getOrPut("inv.bank")
-    val slot = bankAppendSlot(bank, type)
-    if (slot == -1) return 0
-    val appendsToMain = bank[slot] == null
-    val added =
-        invTransaction(bank) {
-            val bankInv = select(bank)
-            insert {
-                into = bankInv
-                obj = type.id
-                this.count = count
-                this.slot = slot
-                capacity = bankCapacity
-            }
-        }.completed()
-    if (added > 0 && appendsToMain) {
-        bankMainTabSize += 1
-    }
-    return added
-}
-
 private fun Player.bankAppendSlot(bank: Inventory, type: ItemServerType): Int {
     val placeholder = placeholder(type)
     val existing = bank.indexOfFirst { it?.id == type.id || it?.id == placeholder.id }

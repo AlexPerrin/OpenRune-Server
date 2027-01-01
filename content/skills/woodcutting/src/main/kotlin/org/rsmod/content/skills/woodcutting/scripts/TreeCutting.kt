@@ -8,7 +8,6 @@ import jakarta.inject.Singleton
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.events.skilling.SkillingProductSource
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.skilling.SkillingAwardResult
 import org.rsmod.api.player.skilling.awardSkillingProduct
 import org.rsmod.api.player.stat.skillCycles
 import org.rsmod.api.player.stat.skillNeedsSpace
@@ -110,9 +109,7 @@ constructor(private val xpMods: XpModifiers, private val invisibleLvls: Invisibl
                     grantsExperience = true,
                     source = SkillingProductSource.Woodcutting(tree, logs),
                 )
-            if (awardSkillingProduct(product) == SkillingAwardResult.Success) {
-                spam("You get some ${logs.name.lowercase()}.")
-            }
+            awardSkillingProduct(product) { spam("You get some ${logs.name.lowercase()}.") }
             productDepletes = product.depletes
         }
 

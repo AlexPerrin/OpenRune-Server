@@ -169,9 +169,12 @@ class Drew : PluginScript() {
                 "ground enough sandstone for " +
                 "${player.sandstormBucketsSand.formatAmount} buckets of sand.",
         )
-        chatNpc(quiz, "Would ya like to purchase some buckets of sand?")
-        if (choice2("Yes.", true, "No.", false)) {
-            claimSand()
+        // UNVERIFIED: he offers only sand he has (the wiki's transcript ends here, a rev 232 capture has the menu).
+        if (access.withdrawableSand() > 0) {
+            chatNpc(quiz, "Would ya like to purchase some buckets of sand?")
+            if (choice2("Yes.", true, "No.", false)) {
+                claimSand()
+            }
         }
     }
 

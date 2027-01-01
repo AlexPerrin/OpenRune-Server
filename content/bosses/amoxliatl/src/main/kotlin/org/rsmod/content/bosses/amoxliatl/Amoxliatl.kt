@@ -45,7 +45,12 @@ class Amoxliatl @Inject constructor(deps: BossDeps, private val locRepo: LocRepo
 
         val amoxliatlId = AMOXLIATL_NPC.asRSCM(RSCMType.NPC)
         onEvent<NpcStateEvents.Create> { if (npc.type.id == amoxliatlId) initAmoxliatl(npc) }
-        onEvent<NpcStateEvents.Respawn> { if (npc.type.id == amoxliatlId) initAmoxliatl(npc) }
+        onEvent<NpcStateEvents.Respawn> {
+            if (npc.type.id == amoxliatlId) {
+                initAmoxliatl(npc)
+                npc.say(deps.random.pick(RESPAWN_LINES))
+            }
+        }
 
         onModifyNpcHit(iceBlockType) {
             if (!hit.isFromPlayer || npc.isStyleImmuneTo(hit.type)) return@onModifyNpcHit
@@ -245,6 +250,13 @@ class Amoxliatl @Inject constructor(deps: BossDeps, private val locRepo: LocRepo
 
     private companion object {
         private const val AMOXLIATL_NPC = "npc.amoxliatl"
+
+        private val RESPAWN_LINES =
+            listOf(
+                "Euat! This is not yet over!",
+                "Euat! We are not done yet!",
+                "Euat! I am not so easily destroyed!",
+            )
 
         private const val FLAT_ARMOUR = -2
 

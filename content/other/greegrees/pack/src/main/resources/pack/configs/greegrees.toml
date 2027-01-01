@@ -1,0 +1,53 @@
+[[item]]
+id = "obj.mm_monkey_greegree_for_small_ninja_monkey"
+inherit = "obj.mm_monkey_greegree_for_small_ninja_monkey"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_medium_ninja_monkey"
+inherit = "obj.mm_monkey_greegree_for_medium_ninja_monkey"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_normal_gorilla"
+inherit = "obj.mm_monkey_greegree_for_normal_gorilla"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_bearded_gorilla"
+inherit = "obj.mm_monkey_greegree_for_bearded_gorilla"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_ancient_monkey_skull"
+inherit = "obj.mm_monkey_greegree_for_ancient_monkey_skull"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_small_zombie_monkey"
+inherit = "obj.mm_monkey_greegree_for_small_zombie_monkey"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_large_zombie_monkey"
+inherit = "obj.mm_monkey_greegree_for_large_zombie_monkey"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm_monkey_greegree_for_normal_monkey"
+inherit = "obj.mm_monkey_greegree_for_normal_monkey"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"
+
+[[item]]
+id = "obj.mm2_kruk_greegree"
+inherit = "obj.mm2_kruk_greegree"
+[item.params]
+"param.equipment_sound" = "synth.equip_fun"

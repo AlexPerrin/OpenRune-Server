@@ -1,0 +1,67 @@
+[[varp]]
+id = "varp.infernal_tools_settings"
+scope = "Perm"
+transmit = "Never"
+
+[[varbit]]
+id = "varbit.infernal_axe_switched_off"
+varp = "varp.infernal_tools_settings"
+startBit = 0
+endBit = 0
+
+[[varbit]]
+id = "varbit.infernal_pickaxe_switched_off"
+varp = "varp.infernal_tools_settings"
+startBit = 1
+endBit = 1
+
+[[varbit]]
+id = "varbit.infernal_harpoon_switched_off"
+varp = "varp.infernal_tools_settings"
+startBit = 2
+endBit = 2
+
+[[enum]]
+isServerOnly = true
+id = "enum.infernal_tool_products"
+keyType = "OBJ"
+valueType = "INT"
+
+[enum.values]
+"obj.logs" = 200
+"obj.achey_tree_logs" = 200
+"obj.oak_logs" = 300
+"obj.willow_logs" = 450
+"obj.teak_logs" = 525
+"obj.jatoba_logs" = 600
+"obj.maple_logs" = 675
+"obj.mahogany_logs" = 787
+"obj.arctic_pine_log" = 625
+# UNVERIFIED: half of the 202.5 of a lit yew log (the wiki's axe page has 101.75)
+"obj.yew_logs" = 1012
+"obj.blisterwood_logs" = 480
+"obj.camphor_logs" = 900
+"obj.magic_logs" = 1519
+"obj.ironwood_logs" = 1102
+"obj.redwood_logs" = 1750
+"obj.rosewood_logs" = 1340
+"obj.copper_ore" = 36
+"obj.tin_ore" = 36
+"obj.blurite_ore" = 40
+"obj.iron_ore" = 55
+"obj.silver_ore" = 55
+"obj.coal" = 60
+"obj.enakh_sandstone_tiny" = 60
+# UNVERIFIED: the two sizes between (the wiki has 6 to 21)
+"obj.enakh_sandstone_small" = 110
+"obj.enakh_sandstone_medium" = 160
+"obj.enakh_sandstone_large" = 210
+"obj.gold_ore" = 90
+"obj.enakh_granite_tiny" = 72
+"obj.enakh_granite_small" = 132
+"obj.enakh_granite_medium" = 222
+"obj.sunstone" = 20
+"obj.mithril_ore" = 120
+"obj.rubium_splinters" = 20
+"obj.adamantite_ore" = 187
+"obj.runite_ore" = 250

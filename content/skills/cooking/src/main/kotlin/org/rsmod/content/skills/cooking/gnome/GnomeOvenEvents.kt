@@ -2,6 +2,7 @@ package org.rsmod.content.skills.cooking.gnome
 
 import dev.openrune.types.ItemServerType
 import jakarta.inject.Inject
+import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.cookingLvl
 import org.rsmod.api.player.stat.skillCycles
@@ -16,8 +17,12 @@ import org.rsmod.api.table.cooking.GnomeCookingRangesRow
 import org.rsmod.content.skills.SkillMultiConfig
 import org.rsmod.content.skills.SkillMultiEntry
 import org.rsmod.content.skills.SkillingActionType
-import org.rsmod.content.skills.cooking.canUseLumbridgeRange
+import org.rsmod.content.skills.cooking.RangeType
+import org.rsmod.content.skills.cooking.canUseRange
 import org.rsmod.content.skills.cooking.hasCookingCape
+import org.rsmod.content.skills.cooking.rangeBonus
+import org.rsmod.content.skills.cooking.rangeTypeAt
+import org.rsmod.content.skills.cooking.rangeTypeByContent
 import org.rsmod.content.skills.openSkillMulti
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -26,16 +31,19 @@ import skillSuccess
 /** Everything gnome cuisine puts on a range: raw bases, prepared dishes and two of the cocktails. */
 class GnomeOvenEvents
 @Inject
-constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository) : PluginScript() {
+constructor(
+    private val xpMods: XpModifiers,
+    private val objRepo: ObjRepository,
+    private val areas: AreaChecker,
+) : PluginScript() {
+    private val odds = GnomeCookingRangesRow.getRow("dbrow.gnome_cooking_range_standard")
 
     override fun ScriptContext.startup() {
         for (step in steps()) {
-            for ((range, row) in RANGES) {
-                val odds = GnomeCookingRangesRow.getRow(row)
-                onOpContentMixedLocU(range, step.from.internalName) {
-                    if (range != LUMBRIDGE_RANGE || canUseLumbridgeRange()) {
-                        useOnRange(step, odds, it.invSlot)
-                    }
+            for ((content, rangeType) in rangeTypeByContent) {
+                onOpContentMixedLocU(content, step.from.internalName) {
+                    val range = areas.rangeTypeAt(it.loc, rangeType)
+                    if (canUseRange(range)) useOnRange(step, range, it.invSlot)
                 }
             }
         }
@@ -81,12 +89,12 @@ constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository)
 
     private suspend fun ProtectedAccess.useOnRange(
         step: OvenStep,
-        odds: GnomeCookingRangesRow,
+        range: RangeType,
         slot: Int,
     ) {
         if (inv.count(step.from.internalName) == 1) {
             anim(BAKE_SEQ)
-            bake(step, odds, slot)
+            bake(step, range, slot)
             return
         }
         openSkillMulti(
@@ -100,32 +108,32 @@ constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository)
             )
         ) { selection ->
             anim(BAKE_SEQ)
-            weakQueue("queue.gnome_cooking_bake", 1, Batch(step, odds, selection.amount, 0))
+            weakQueue("queue.gnome_cooking_bake", 1, Batch(step, range, selection.amount, 0))
         }
     }
 
     private fun ProtectedAccess.bakeNext(batch: Batch) {
         val from = batch.step.from
         val slot = inv.objs.indexOfFirst { it?.id == from.id }
-        if (!bake(batch.step, batch.odds, slot)) return
+        if (!bake(batch.step, batch.range, slot)) return
 
         val baked = batch.baked + 1
         if (baked < batch.amount && from.internalName in inv) {
             anim(BAKE_SEQ)
             // The first repeat comes a tick early, the same as for any other food.
             val cycles = player.skillCycles("stat.cooking", BAKE_CYCLES) + if (baked == 1) 0 else 1
-            val next = Batch(batch.step, batch.odds, batch.amount, baked)
+            val next = Batch(batch.step, batch.range, batch.amount, baked)
             weakQueue("queue.gnome_cooking_bake", cycles.coerceAtLeast(2), next)
         }
     }
 
     private fun ProtectedAccess.bake(
         step: OvenStep,
-        odds: GnomeCookingRangesRow,
+        range: RangeType,
         slot: Int,
     ): Boolean {
         // A drink cannot be spoiled, but heating one badly teaches nothing.
-        val succeeds = !step.canFail || succeeds(step, odds)
+        val succeeds = !step.canFail || succeeds(step, range)
         val result = if (succeeds) step.into else step.burnt ?: step.into
         if (!craftInSlot(slot, result)) return false
 
@@ -139,12 +147,12 @@ constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository)
         return true
     }
 
-    private fun ProtectedAccess.succeeds(step: OvenStep, odds: GnomeCookingRangesRow): Boolean =
+    private fun ProtectedAccess.succeeds(step: OvenStep, range: RangeType): Boolean =
         hasCookingCape() ||
             player.skillSuccess(
                 "stat.cooking",
-                odds.low,
-                odds.high,
+                odds.low + rangeBonus(range),
+                odds.high + rangeBonus(range),
                 player.cookingLvl,
                 step.from.internalName,
             )
@@ -164,7 +172,7 @@ constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository)
 
     private class Batch(
         val step: OvenStep,
-        val odds: GnomeCookingRangesRow,
+        val range: RangeType,
         val amount: Int,
         val baked: Int,
     )
@@ -173,13 +181,5 @@ constructor(private val xpMods: XpModifiers, private val objRepo: ObjRepository)
         const val HALF_BAKE_XP = 30
         const val BAKE_CYCLES = 4
         const val BAKE_SEQ = "seq.human_cooking"
-        const val LUMBRIDGE_RANGE = "content.cooking_range_lumbridge"
-
-        val RANGES =
-            mapOf(
-                "content.cooking_range_standard" to "dbrow.gnome_cooking_range_standard",
-                LUMBRIDGE_RANGE to "dbrow.gnome_cooking_range_standard",
-                "content.cooking_range_hosidius" to "dbrow.gnome_cooking_range_hosidius",
-            )
     }
 }

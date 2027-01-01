@@ -1,5 +1,6 @@
 package org.rsmod.api.game.process.player
 
+import com.github.michaelbull.logging.InlineLogger
 import jakarta.inject.Inject
 import org.rsmod.api.player.forceDisconnect
 import org.rsmod.api.player.isLogoutBlocked
@@ -47,7 +48,7 @@ constructor(
             if (closeClient) {
                 closeClient()
             }
-            queueLogout()
+            queueLogout("server shutdown")
             clientDisconnected.set(false)
             forceDisconnect = false
         }
@@ -63,7 +64,7 @@ constructor(
             return
         }
         if (!pendingLogout) {
-            queueLogout()
+            queueLogout("forced disconnect")
         }
         if (!pendingCloseClient && !closeClient) {
             closeClient()
@@ -91,7 +92,7 @@ constructor(
             val preventLogout = isLogoutBlocked()
             val bypassPrevention = preventLogoutCounter++ >= PREVENT_LOGOUT_HARD_CAP_PERIOD
             if (!preventLogout || bypassPrevention) {
-                queueLogout()
+                queueLogout("client disconnected")
                 clientDisconnectedCycles = RECONNECT_GRACE_PERIOD + 1
             }
             return
@@ -108,22 +109,22 @@ constructor(
 
         if (isLogoutBlocked()) {
             idleLogout = false
+            worldTransfer = null
             mes(logoutBlockedMessage(), ChatType.Engine)
             return
         }
 
-        queueLogout()
+        queueLogout(if (idleLogout) "idle" else "requested")
         closeClient()
     }
 
-    private fun Player.queueLogout() {
-        check(!pendingLogout) { "`queueLogout` has already been called." }
+    private fun Player.queueLogout(cause: String) {
         check(!loggingOut) { "`loggingOut` flag has already been set." }
         pendingLogout = true
+        logger.info { "Logout: player=$username cause=$cause" }
     }
 
     private fun Player.closeClient() {
-        check(!pendingCloseClient) { "`closeClient` has already been called." }
         check(!closeClient) { "`closeClient` flag has already been set." }
         pendingCloseClient = true
     }
@@ -183,6 +184,8 @@ constructor(
         }
 
     private companion object {
+        private val logger = InlineLogger()
+
         /**
          * The grace period (in server cycles) during which a disconnected player is allowed to
          * remain in the world before their logout is queued. This gives them a chance to reconnect

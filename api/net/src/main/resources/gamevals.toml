@@ -1,0 +1,8 @@
+[gamevals.worldentity]
+sailing_raft = 1
+
+[gamevals.dbtable]
+world_entity_spawn = 65460
+
+[gamevals.dbrow]
+world_entity_spawn_port_sarim_raft = 37861

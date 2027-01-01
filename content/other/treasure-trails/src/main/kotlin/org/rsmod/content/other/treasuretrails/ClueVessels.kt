@@ -9,8 +9,9 @@ import org.rsmod.api.droptable.wearingImbuedRingOfWealth
 import org.rsmod.api.enums.ChanceEnums
 import org.rsmod.api.invtx.invAddOrDrop
 import org.rsmod.api.player.events.skilling.SkillingProduct
-import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
+import org.rsmod.api.player.events.skilling.SkillingProductAwardedEvent
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.obj.ObjRepository
@@ -70,6 +71,7 @@ constructor(
         val ground: Boolean,
         val kind: String,
         val vessel: (TrailTierRow) -> ItemServerType?,
+        val verb: String = "find",
     )
 
     private val sources: Map<String, Source> =
@@ -97,12 +99,13 @@ constructor(
                     ground = false,
                     kind = "bottle",
                     vessel = { it.bottleObj },
+                    verb = "catch",
                 ),
             )
             .associateBy { it.skill }
 
     override fun ScriptContext.startup() {
-        onEvent<SkillingProductPrepareEvent> { roll(product) }
+        onEvent<SkillingProductAwardedEvent> { roll(product) }
         for (tier in TrailTiers.playableTiers()) {
             for (source in sources.values) {
                 val vessel = source.vessel(tier) ?: continue
@@ -112,9 +115,9 @@ constructor(
     }
 
     private fun roll(product: SkillingProduct) {
-        if (product.cancelled || product.isBonus || product.player.vesselsDisabled) return
+        if (product.player.vesselsDisabled) return
         val source = sources[product.skill] ?: return
-        val base = source.chances[product.item] ?: return
+        val base = source.chances[product.resource] ?: return
         val player = product.player
         val boxes = ClueTakeHook.boxesUnlocked(player)
         val wildernessWealth =
@@ -163,7 +166,7 @@ constructor(
             return
         }
         if (player.invAddOrDrop(objRepo, item.symbol())) {
-            player.mes("You find a ${label(item, source)}!")
+            player.spam("You ${source.verb} a ${label(item, source)}!")
         } else {
             player.mes("A ${label(item, source)} falls to the ground as your inventory is too full.")
         }

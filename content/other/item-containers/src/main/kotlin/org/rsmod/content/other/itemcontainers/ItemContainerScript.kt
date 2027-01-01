@@ -7,12 +7,16 @@ import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.delete
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
+import org.rsmod.api.player.events.interact.HeldBanksideEvents
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeldU
+import org.rsmod.api.script.onProtectedEvent
+import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -31,6 +35,19 @@ class ItemContainerScript : PluginScript() {
             onOpHeld3(open) { checkContainer(container) }
             onOpHeld4(open) { emptyContainer(container) }
 
+            for (item in listOf(closed, open)) {
+                onEvent<HeldBanksideEvents.EmptyContainer>(item.asRSCM(RSCMType.OBJ)) {
+                    emptyIntoBank(player, container, deposit)
+                }
+                onProtectedEvent<HeldBanksideEvents.Type>(item.asRSCM(RSCMType.OBJ)) {
+                    if (container.total(player) == 0) {
+                        mes("The ${ItemContainers.name(closed)} is empty.")
+                    } else {
+                        emptyIntoBank(player, container, it.deposit)
+                    }
+                }
+            }
+
             for (slot in container.slots) {
                 onOpHeldU(slot.obj, container.closed) { fillContainer(container, listOf(slot)) }
                 onOpHeldU(slot.obj, container.open) { fillContainer(container, listOf(slot)) }
@@ -41,6 +58,17 @@ class ItemContainerScript : PluginScript() {
         }
         onOpHeldU(SPIDER_SILK, HERB_SACK_OPEN) {
             lineHerbSack(it.secondSlot, HERB_SACK_OPEN, HERB_SACK_SILK_OPEN)
+        }
+    }
+
+    private fun emptyIntoBank(
+        player: Player,
+        container: ItemContainer,
+        deposit: (String, Int) -> Int,
+    ) {
+        for (slot in container.slots) {
+            val stored = container.stored(player, slot)
+            container.remove(player, slot, deposit(slot.obj, stored))
         }
     }
 

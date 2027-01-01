@@ -75,7 +75,7 @@ internal fun ProtectedAccess.resolveCombatAttack(
         }
 
         type?.isMagic == true -> {
-            check(style == null || style.isMagic) {
+            check(style == null || style.isMagic || style == AttackStyle.DefensiveMelee) {
                 "Expected attack style to be magic-based: style=$style, type=$type, weapon=$weapon"
             }
             checkNotNull(weapon) {
