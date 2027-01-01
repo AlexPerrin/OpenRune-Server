@@ -135,7 +135,7 @@ fun evidenceTools(runtime: EvidenceRuntime): List<EvidenceTool> =
         },
         EvidenceTool(
             name = "recording_packets",
-            description = 
+            description =
                 "Grouped sequence, spotanim, projectile, sound, overhead text, message, interface packets.",
             fields =
                 listOf(

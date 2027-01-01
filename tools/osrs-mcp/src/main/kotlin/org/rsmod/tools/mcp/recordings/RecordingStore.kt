@@ -78,7 +78,7 @@ class RecordingStore(
     suspend fun search(query: String, kind: String?, page: Int, revision: Int? = null): String =
         search(query, kind?.ifBlank { null }, page, revision, provingOnly = false)
 
-    /** Like [search], but only what this revision has, and only local files of normal worlds, count. */
+    /** Like [search], but local files only count if they prove normal-world behaviour. */
     suspend fun searchProof(query: String): String =
         search(query, kind = null, page = 1, asked = null, provingOnly = true)
 
