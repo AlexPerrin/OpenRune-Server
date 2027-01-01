@@ -11,6 +11,7 @@ import org.rsmod.api.player.disablePrayersIndividually
 import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.boolVarp
+import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.script.onOpLoc1
@@ -34,9 +35,12 @@ private const val CLEAR = 255
 private const val BLACK = 0
 private const val FADE_CYCLES = 50
 internal const val FADE_TICKS = 4
+private const val SPEAK_TICKS = 11
 internal const val RISE_ON_WALKING = "walktrigger.emote_cancelanim"
 
 internal var Player.knockedOut: Boolean by boolVarp("varp.ape_atoll_knocked_out")
+
+private var Player.captures: Int by intVarp("varp.marim_captures")
 
 internal class RavineArcherArrows
 @Inject
@@ -72,6 +76,8 @@ internal suspend fun ProtectedAccess.carryToMarimCell(blackAfter: Int = FADE_TIC
     val wakeAt = CELL.translate(random.of(CELL_WIDTH), random.of(CELL_LENGTH))
     telejump(wakeAt, TeleportType.Exempt)
     player.knockedOut = false
+    player.captures++
+    queue(PRISONERS_SPEAK, SPEAK_TICKS, player.captures)
     loadDelay()
     fadeOverlay(0, BLACK, 0, CLEAR, FADE_CYCLES)
 }

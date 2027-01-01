@@ -1,0 +1,5 @@
+[[varp]]
+isServerOnly = true
+id = "varp.marim_captures"
+scope = "Perm"
+transmit = "Never"
