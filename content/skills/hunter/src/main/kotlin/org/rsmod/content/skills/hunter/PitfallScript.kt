@@ -51,12 +51,15 @@ import org.rsmod.game.entity.NpcList
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.game.entity.player.PlayerUid
+import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.loc.BoundLocInfo
+import org.rsmod.game.movement.RouteRequestCoord
 import org.rsmod.game.proj.ProjAnim
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+import org.rsmod.routefinder.StepValidator
 import org.rsmod.routefinder.collision.CollisionFlagMap
 
 @Singleton
@@ -418,11 +421,41 @@ constructor(
             CrossStage.Leaping -> {
                 if (age < LEAP_TICKS) return
                 npc.telejump(collision, crossing.landing)
+                // UNVERIFIED: a busy hunter is not thrown (guess), and each kind throws (the graahk's: Leagues capture only; an antelope's: guess)
+                if (npc.isOnto(coords)) launcher.launch(this) { player.knockBack(crossing) }
                 // UNVERIFIED: it attacks 4 ticks after it lands (seen once, Leagues capture)
                 chase.nextAttack = now + ATTACK_TICKS
                 chase.crossing = null
             }
         }
+    }
+
+    private fun Npc.isOnto(tile: CoordGrid): Boolean =
+        tile.x - coords.x in 0 until size && tile.z - coords.z in 0 until size
+
+    private fun Player.knockBack(crossing: Crossing) {
+        val start = coords
+        val dx = (crossing.landing.x - crossing.edge.x).sign
+        val dz = (crossing.landing.z - crossing.edge.z).sign
+        val steps = StepValidator(collision)
+        // UNVERIFIED: what cannot be walked through ends the throw (guess)
+        val thrown =
+            (1..KNOCK_LENGTH).fold(start) { tile, _ ->
+                if (steps.canTravel(tile.level, tile.x, tile.z, dx, dz)) tile.translate(dx, dz) else tile
+            }
+        val destination = routeDestination.lastOrNull()
+        val speed = tempMoveSpeed
+        val target = interaction
+        PathingEntityCommon.exactMove(this, start, thrown, KNOCK_DELAY1, KNOCK_DELAY2, crossing.dir.opposite, collision)
+        anim(KNOCK_SEQ, delay = KNOCK_SEQ_DELAY)
+        soundSynth(KNOCK_SYNTH, delay = KNOCK_SEQ_DELAY)
+        if (destination == null && target == null) {
+            faceSquare(thrown.translate(-dx, -dz))
+            return
+        }
+        interaction = target
+        tempMoveSpeed = speed
+        routeRequest = destination?.let { RouteRequestCoord(it) }
     }
 
     private fun stepToward(from: CoordGrid, to: CoordGrid): CoordGrid =
@@ -495,7 +528,10 @@ constructor(
         North(1024),
         East(1536),
         South(0),
-        West(512),
+        West(512);
+
+        val opposite: Int
+            get() = (angle + HALF_TURN) % FULL_TURN
     }
 
     internal enum class PitState {
@@ -525,7 +561,7 @@ constructor(
     internal class Crossing(
         val pit: Pit,
         val pitCoords: CoordGrid,
-        dir: Dir,
+        val dir: Dir,
         val reversed: Boolean,
         size: Int,
         var started: Int,
@@ -638,6 +674,14 @@ constructor(
         // UNVERIFIED: the range (guess)
         const val CHASE_RANGE = 15
         const val QUARTER_TURN = 512
+        const val HALF_TURN = 1024
+        const val FULL_TURN = 2048
+        const val KNOCK_SEQ = "seq.human_priority_stumble_back"
+        const val KNOCK_SYNTH = "synth.human_hit"
+        const val KNOCK_LENGTH = 2
+        const val KNOCK_DELAY1 = 10
+        const val KNOCK_DELAY2 = 36
+        const val KNOCK_SEQ_DELAY = 14
         const val FIRST_BEAT_TICKS = 3
         const val BEAT_TICKS = 2
         const val ON_PIT_TICKS = 3
