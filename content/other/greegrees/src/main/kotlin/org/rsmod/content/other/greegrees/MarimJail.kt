@@ -35,7 +35,7 @@ private const val CLEAR = 255
 private const val BLACK = 0
 private const val FADE_CYCLES = 50
 internal const val FADE_TICKS = 4
-private const val SPEAK_TICKS = 10
+private const val SPEAK_TICKS = 11
 internal const val RISE_ON_WALKING = "walktrigger.emote_cancelanim"
 
 internal var Player.knockedOut: Boolean by boolVarp("varp.ape_atoll_knocked_out")
