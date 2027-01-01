@@ -145,7 +145,7 @@ internal constructor(
     }
 
     private fun summon(intruder: Player, seenAt: CoordGrid): List<Npc> {
-        // UNVERIFIED: the distance and the spread (recorded guards stood 5 to 8 tiles off)
+        // UNVERIFIED: the distance (every recorded call fits a meeting point 5 to 7 tiles off)
         val meetingPoint = freeTile(seenAt, NEAREST, FARTHEST) ?: return emptyList()
         val company = listOf(random.pick(LEADERS)) + List(random.of(COMPANY)) { MONKEY_GUARD }
         return company.mapNotNull { type ->
