@@ -5,6 +5,7 @@ marim_guard_blow = -1
 marim_guards_called = -1
 marim_guard_set_on = -1
 marim_guard_felled = -1
+marim_prisoners_speak = -1
 
 [gamevals.varn]
 marim_guard_leg_end = -1
@@ -14,6 +15,7 @@ marim_karam_quarry = -1
 
 [gamevals.varp]
 ape_atoll_knocked_out = -1
+marim_captures = -1
 
 [gamevals.enum]
 ape_atoll_tolerance = -1
