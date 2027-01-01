@@ -21,9 +21,11 @@ import org.rsmod.api.combat.commons.player.finishNpcHit
 import org.rsmod.api.combat.commons.types.AttackType
 import org.rsmod.api.combat.weapon.types.AttackTypes
 import org.rsmod.api.npc.apPlayer2
+import org.rsmod.api.npc.clearInteractionRoute
 import org.rsmod.api.npc.hit.FULL_STYLE_PROTECTION
 import org.rsmod.api.npc.hit.styleReduction
 import org.rsmod.api.npc.interact.AiPlayerInteractions
+import org.rsmod.api.npc.isAliveInWorld
 import org.rsmod.api.npc.isOutOfCombat
 import org.rsmod.api.npc.opPlayer2
 import org.rsmod.api.player.isValidTarget
@@ -44,6 +46,7 @@ import org.rsmod.game.hit.HitType
 import org.rsmod.game.interact.InteractionPlayer
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.map.CoordGrid
+import org.rsmod.map.util.Bounds
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.flag.CollisionFlag
@@ -270,19 +273,39 @@ constructor(
         encounter.nextAttackTick = null
         npc.apRangeOverride = if (style == DemonStyle.Melee) null else DISTANCE_AP_RANGE
 
-        val stepsBack = previous == DemonStyle.Melee && npc.isWithinDistance(target, 1)
-        if (stepsBack && style.isDistance) {
-            val uid = target.uid
-            npc.walkTo(routeFactory, retreatTile(npc, target)) {
-                uid.resolve(deps.playerList)?.let { engage(npc, it) }
-            }
+        if (previous == DemonStyle.Melee && style.isDistance) {
+            retreat(npc, target)
         } else {
             engage(npc, target)
         }
     }
 
+    private fun retreat(npc: Npc, target: Player) {
+        val uid = npc.uid
+        val targetUid = target.uid
+        val tile = deps.random.pickOrNull(retreatTiles(npc, target))
+        deps.worldQueues.add(1) {
+            if (npc.uid == uid && npc.isAliveInWorld()) walkAway(npc, tile)
+        }
+        deps.worldQueues.add(RETREAT_END_TICKS) {
+            if (npc.uid == uid && npc.isAliveInWorld()) resumeFight(npc, targetUid)
+        }
+    }
+
+    private fun walkAway(npc: Npc, tile: CoordGrid?) {
+        npc.ignoreCombatInteractions = true
+        npc.resetFaceEntity()
+        npc.clearInteractionRoute()
+        if (tile != null) npc.walkTo(routeFactory, tile)
+    }
+
+    private fun resumeFight(npc: Npc, targetUid: PlayerUid) {
+        npc.ignoreCombatInteractions = false
+        targetUid.resolve(deps.playerList)?.let { engage(npc, it) }
+    }
+
     private fun engage(npc: Npc, target: Player) {
-        if (npc.hitpoints <= 0 || !target.isValidTarget()) return
+        if (npc.ignoreCombatInteractions || npc.hitpoints <= 0 || !target.isValidTarget()) return
         if (npc.style() == DemonStyle.Melee) {
             npc.opPlayer2(target, interactions)
         } else {
@@ -358,18 +381,21 @@ constructor(
         return flags and (CollisionFlag.BLOCK_WALK or CollisionFlag.LOC) == 0
     }
 
-    private fun retreatTile(npc: Npc, target: Player): CoordGrid {
-        val dx = awayFrom(npc.coords.x + 1 - target.coords.x)
-        val dz = awayFrom(npc.coords.z + 1 - target.coords.z)
-        return npc.coords.translate(dx * RETREAT_DISTANCE, dz * RETREAT_DISTANCE)
+    // UNVERIFIED: any tile no nearer the target (six walks in RSProx recordings 1696 and 552)
+    private fun retreatTiles(npc: Npc, target: Player): List<CoordGrid> {
+        val steps = -RETREAT_DISTANCE..RETREAT_DISTANCE
+        val distance = npc.distanceTo(target)
+        return steps
+            .flatMap { dx -> steps.map { dz -> npc.coords.translate(dx, dz) } }
+            .filter { it != npc.coords }
+            .filter { Bounds(it, npc.size, npc.size).distanceTo(target.bounds()) >= distance }
+            .filter { canWalkTo(npc, it) }
     }
 
-    private fun awayFrom(delta: Int): Int =
-        when {
-            delta > 0 -> 1
-            delta < 0 -> -1
-            else -> if (deps.random.of(2) == 0) -1 else 1
-        }
+    private fun canWalkTo(npc: Npc, tile: CoordGrid): Boolean {
+        val route = routeFactory.create(npc.avatar, tile)
+        return route.success && !route.alternative
+    }
 
     /** A demon that wants to melee but has no way to the player attacks from where it stands. */
     private fun isStuck(npc: Npc, encounter: BossEncounter, target: Player): Boolean {
@@ -558,6 +584,7 @@ constructor(
         private const val DISTANCE_AP_RANGE = 10
         private const val MIN_STUCK_TICKS = 3
         private const val RETREAT_DISTANCE = 3
+        private const val RETREAT_END_TICKS = 4
         private const val PACK_ZONE_RADIUS = 3
 
         private const val DEFENCELESS_MODEL_1 = 55475
