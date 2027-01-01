@@ -7,8 +7,7 @@ wanderRange = 0
 [[npc]]
 id = "npc.goblin_cook"
 inherit = "npc.goblin_cook"
-moveRestrict = "NoMove"
-wanderRange = 0
+wanderRange = 1
 
 [[npc]]
 id = "npc.catwalk_goblin"

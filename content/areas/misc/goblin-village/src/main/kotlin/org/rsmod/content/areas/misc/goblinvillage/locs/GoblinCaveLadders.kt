@@ -2,6 +2,8 @@ package org.rsmod.content.areas.misc.goblinvillage.locs
 
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onOpLoc1
+import org.rsmod.content.quest.manager.QuestRequirements
+import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -12,12 +14,23 @@ import org.rsmod.plugin.scripts.ScriptContext
  */
 class GoblinCaveLadders : PluginScript() {
     override fun ScriptContext.startup() {
-        onOpLoc1("loc.100_goblin_ladder_down") { climb(CAVE) }
+        onOpLoc1("loc.100_goblin_ladder_down") { climb(caveOf(player)) }
         for (ladder in UP_LADDERS) {
             onOpLoc1(ladder) { climb(SURFACE) }
         }
         onOpLoc1("loc.goblin_ladder_bottom") { climb(LOOKOUT_TOP) }
         onOpLoc1("loc.goblin_ladder_top") { climb(LOOKOUT_BOTTOM) }
+    }
+
+    private fun caveOf(player: Player): CoordGrid {
+        val exploded =
+            QuestRequirements.hasReached(
+                player,
+                RECIPE_FOR_DISASTER,
+                "varbit.100goblin_explosion",
+                CAULDRON_EXPLODED,
+            )
+        return if (exploded) CHARRED_CAVE else CAVE
     }
 
     private suspend fun ProtectedAccess.climb(dest: CoordGrid) {
@@ -28,8 +41,12 @@ class GoblinCaveLadders : PluginScript() {
     }
 
     private companion object {
+        private const val RECIPE_FOR_DISASTER = "quest_recipefordisaster"
+        private const val CAULDRON_EXPLODED = 2
+
         private val SURFACE = CoordGrid(2960, 3506, 0)
-        private val CAVE = CoordGrid(2981, 9875, 0)
+        private val CAVE = CoordGrid(2981, 9915, 0)
+        private val CHARRED_CAVE = CoordGrid(2981, 9875, 0)
         private val LOOKOUT_BOTTOM = CoordGrid(2955, 3497, 0)
         private val LOOKOUT_TOP = CoordGrid(2955, 3497, 2)
 
