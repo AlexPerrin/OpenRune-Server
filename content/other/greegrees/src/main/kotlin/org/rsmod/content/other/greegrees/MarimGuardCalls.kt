@@ -26,7 +26,7 @@ import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onAiOpPlayer2
 import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onNpcQueueWithArgs
-import org.rsmod.api.script.onPlayerQueue
+import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -51,7 +51,7 @@ private var Npc.awake: Boolean by boolVarn("varn.marim_sleeper_awake")
 internal class MarimGuardBlows @Inject constructor() : NpcAttackHook {
     override fun onAttack(npc: Npc, target: Player) {
         // UNVERIFIED: moving on in time escapes the blow (the recordings with such a strike)
-        if (npc.type.isType(MONKEY_GUARD)) target.weakQueue(BLOW, BLOW_TICKS)
+        if (npc.type.isType(MONKEY_GUARD)) target.queue(BLOW, BLOW_TICKS, target.coords)
     }
 
     private companion object {
@@ -86,7 +86,10 @@ internal constructor(
         for (guard in LEADERS + MONKEY_GUARD) {
             onAiOpPlayer2(checkNotNull(ServerCacheManager.getNpc(guard))) { reach(it.target) }
         }
-        onPlayerQueue(BLOW) { knockOut() }
+        onPlayerQueueWithArgs<CoordGrid?>(BLOW) {
+            val struckAt = it.args
+            if (struckAt == null || struckAt == coords) knockOut()
+        }
     }
 
     private fun Npc.watchFloor() {
@@ -204,7 +207,6 @@ internal constructor(
     private suspend fun ProtectedAccess.knockOut() {
         loseGrip()
         clearQueue(BLOW)
-        player.clearWeakQueue(BLOW)
         resetAnim()
         anim("seq.human_death")
         delay(FALL_TICKS)
