@@ -12,6 +12,7 @@ cook_ticks = "INT"
 success_message = "STRING"
 burn_message = "STRING"
 spit_meat = "OBJ"
+spit_name = "STRING"
 
 [[dbrow.cooking_shrimp]]
 input = "obj.raw_shrimp"
@@ -1007,3 +1008,25 @@ category = "Meat"
 burnt = "obj.spit_burned_beast_meat"
 fire = [180, 255]
 spit_meat = "obj.spit_raw_beast_meat"
+
+[[dbrow.cooking_roast_rabbit]]
+input = "obj.spit_skewered_rabbit_meat"
+statReq = [["stat.cooking", 16], ["stat.firemaking", 20]]
+xp = 725
+output = "obj.spit_roasted_rabbit_meat"
+category = "Meat"
+burnt = "obj.spit_burned_rabbit_meat"
+fire = [160, 255]
+spit_meat = "obj.raw_rabbit"
+spit_name = "rabbit"
+
+[[dbrow.cooking_roast_chompy]]
+input = "obj.spit_skewered_chompy"
+statReq = [["stat.cooking", 30], ["stat.firemaking", 20]]
+xp = 1000
+output = "obj.cooked_chompy"
+category = "Meat"
+burnt = "obj.ruined_chompy"
+fire = [200, 255]
+spit_meat = "obj.raw_chompy"
+spit_name = "chompy bird"
