@@ -4,11 +4,13 @@ marim_guard_punch = -1
 marim_guard_blow = -1
 marim_guards_called = -1
 marim_guard_set_on = -1
+marim_guard_felled = -1
 
 [gamevals.varn]
 marim_guard_leg_end = -1
 marim_next_guard_call = -1
 marim_sleeper_awake = -1
+marim_karam_quarry = -1
 
 [gamevals.varp]
 ape_atoll_knocked_out = -1

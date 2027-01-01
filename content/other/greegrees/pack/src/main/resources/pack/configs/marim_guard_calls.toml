@@ -4,6 +4,14 @@ id = "varn.marim_next_guard_call"
 [[varn]]
 id = "varn.marim_sleeper_awake"
 
+[[varn]]
+id = "varn.marim_karam_quarry"
+
+[[npc]]
+id = "npc.mm_karam"
+inherit = "npc.mm_karam"
+timer = 1
+
 [[npc]]
 id = "npc.mm_sleeping_monkey_guard"
 inherit = "npc.mm_sleeping_monkey_guard"
@@ -48,6 +56,7 @@ pauseDelay = 15
 destination = { x = 2737, z = 2794, level = 0 }
 pauseDelay = 15
 
+# UNVERIFIED: how far the guards give chase (recorded ones went up to 13 tiles from where they came)
 [[npc]]
 id = "npc.mm_duke"
 inherit = "npc.mm_duke"

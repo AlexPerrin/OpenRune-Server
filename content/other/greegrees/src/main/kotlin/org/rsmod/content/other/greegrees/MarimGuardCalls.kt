@@ -40,6 +40,8 @@ import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.routefinder.flag.CollisionFlag
 
+internal const val SET_ON = "queue.marim_guard_set_on"
+
 private const val BLOW = "queue.marim_guard_blow"
 private const val MONKEY_GUARD = "npc.mm_monkey_guard"
 
@@ -72,6 +74,7 @@ internal constructor(
     private val rayCast: RayCastValidator,
     private val random: GameRandom,
     private val eventBus: EventBus,
+    private val karam: MarimKaram,
 ) : PluginScript() {
     private val puff = SpotanimType("spotanim.smokepuff".asRSCM(RSCMType.SPOTANIM))
 
@@ -79,7 +82,7 @@ internal constructor(
         onAiTimer("npc.mm_sleeping_monkey_guard") { npc.watchFloor() }
         onAiTimer("npc.mm_monkeys_aunt") { npc.watchGarden() }
         onNpcQueueWithArgs<Call>("queue.marim_guards_called") { answer(it.args) }
-        onNpcQueueWithArgs<PlayerUid>("queue.marim_guard_set_on") { setOn(it.args) }
+        onNpcQueueWithArgs<PlayerUid>(SET_ON) { setOn(it.args) }
         for (guard in LEADERS + MONKEY_GUARD) {
             onAiOpPlayer2(checkNotNull(ServerCacheManager.getNpc(guard))) { reach(it.target) }
         }
@@ -116,6 +119,7 @@ internal constructor(
 
     private fun Npc.watchGarden() {
         if (currentMapClock < nextCall) return
+        // UNVERIFIED: she has to see him (nothing stood between them in the recordings)
         val intruder =
             hunt.findPlayers(coords, AUNT_RANGE, HuntVis.LineOfSight).firstOrNull {
                 !tolerance.isTolerant(this, it)
@@ -138,7 +142,7 @@ internal constructor(
         val intruder = call.intruder.resolve(playerList) ?: return
         for (guard in summon(intruder, call.seenAt)) {
             guard.noneMode()
-            guard.queue("queue.marim_guard_set_on", SET_ON_TICKS, call.intruder)
+            guard.queue(SET_ON, SET_ON_TICKS, call.intruder)
         }
     }
 
@@ -155,6 +159,7 @@ internal constructor(
             val guard = Npc(type, freeTile(meetingPoint, 0, 1) ?: return@mapNotNull null)
             npcRepo.add(guard, GUARD_TICKS + 1)
             puff(guard, intruder)
+            if (type != MONKEY_GUARD) karam.setOn(guard, intruder)
             guard
         }
     }
