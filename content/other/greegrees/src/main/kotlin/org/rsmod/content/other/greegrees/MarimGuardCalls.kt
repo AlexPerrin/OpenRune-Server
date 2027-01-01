@@ -26,7 +26,7 @@ import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.script.onAiOpPlayer2
 import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onNpcQueueWithArgs
-import org.rsmod.api.script.onPlayerQueue
+import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -40,6 +40,8 @@ import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.routefinder.flag.CollisionFlag
 
+internal const val SET_ON = "queue.marim_guard_set_on"
+
 private const val BLOW = "queue.marim_guard_blow"
 private const val MONKEY_GUARD = "npc.mm_monkey_guard"
 
@@ -49,7 +51,7 @@ private var Npc.awake: Boolean by boolVarn("varn.marim_sleeper_awake")
 internal class MarimGuardBlows @Inject constructor() : NpcAttackHook {
     override fun onAttack(npc: Npc, target: Player) {
         // UNVERIFIED: moving on in time escapes the blow (the recordings with such a strike)
-        if (npc.type.isType(MONKEY_GUARD)) target.weakQueue(BLOW, BLOW_TICKS)
+        if (npc.type.isType(MONKEY_GUARD)) target.queue(BLOW, BLOW_TICKS, target.coords)
     }
 
     private companion object {
@@ -72,6 +74,7 @@ internal constructor(
     private val rayCast: RayCastValidator,
     private val random: GameRandom,
     private val eventBus: EventBus,
+    private val karam: MarimKaram,
 ) : PluginScript() {
     private val puff = SpotanimType("spotanim.smokepuff".asRSCM(RSCMType.SPOTANIM))
 
@@ -79,11 +82,14 @@ internal constructor(
         onAiTimer("npc.mm_sleeping_monkey_guard") { npc.watchFloor() }
         onAiTimer("npc.mm_monkeys_aunt") { npc.watchGarden() }
         onNpcQueueWithArgs<Call>("queue.marim_guards_called") { answer(it.args) }
-        onNpcQueueWithArgs<PlayerUid>("queue.marim_guard_set_on") { setOn(it.args) }
+        onNpcQueueWithArgs<PlayerUid>(SET_ON) { setOn(it.args) }
         for (guard in LEADERS + MONKEY_GUARD) {
             onAiOpPlayer2(checkNotNull(ServerCacheManager.getNpc(guard))) { reach(it.target) }
         }
-        onPlayerQueue(BLOW) { knockOut() }
+        onPlayerQueueWithArgs<CoordGrid?>(BLOW) {
+            val struckAt = it.args
+            if (struckAt == null || struckAt == coords) knockOut()
+        }
     }
 
     private fun Npc.watchFloor() {
@@ -95,10 +101,12 @@ internal constructor(
             intruder == null -> if (awake) lieDown()
             currentMapClock >= nextCall -> {
                 nextCall = currentMapClock + GUARD_TICKS
-                for (guard in summon(intruder, intruder.coords)) {
+                val guards = summon(intruder, intruder.coords)
+                for (guard in guards) {
                     guard.currentMapClock = currentMapClock
                     guard.opPlayer2(intruder, interactions)
                 }
+                sendKaram(guards, intruder)
             }
             !awake -> getUp()
         }
@@ -116,6 +124,7 @@ internal constructor(
 
     private fun Npc.watchGarden() {
         if (currentMapClock < nextCall) return
+        // UNVERIFIED: she has to see him (nothing stood between them in the recordings)
         val intruder =
             hunt.findPlayers(coords, AUNT_RANGE, HuntVis.LineOfSight).firstOrNull {
                 !tolerance.isTolerant(this, it)
@@ -136,10 +145,17 @@ internal constructor(
 
     private fun answer(call: Call) {
         val intruder = call.intruder.resolve(playerList) ?: return
-        for (guard in summon(intruder, call.seenAt)) {
+        val guards = summon(intruder, call.seenAt)
+        for (guard in guards) {
             guard.noneMode()
-            guard.queue("queue.marim_guard_set_on", SET_ON_TICKS, call.intruder)
+            guard.queue(SET_ON, SET_ON_TICKS, call.intruder)
         }
+        sendKaram(guards, intruder)
+    }
+
+    private fun sendKaram(guards: List<Npc>, intruder: Player) {
+        val leader = guards.firstOrNull { !it.type.isType(MONKEY_GUARD) } ?: return
+        karam.setOn(leader, intruder)
     }
 
     private fun StandardNpcAccess.setOn(target: PlayerUid) {
@@ -191,7 +207,6 @@ internal constructor(
     private suspend fun ProtectedAccess.knockOut() {
         loseGrip()
         clearQueue(BLOW)
-        player.clearWeakQueue(BLOW)
         resetAnim()
         anim("seq.human_death")
         delay(FALL_TICKS)

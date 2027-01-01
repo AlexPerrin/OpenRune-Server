@@ -4,6 +4,7 @@ marim_guard_punch = 29186
 marim_guard_blow = 33539
 marim_guards_called = 33416
 marim_guard_set_on = 22471
+marim_guard_felled = 45395
 
 [gamevals.varp]
 ape_atoll_knocked_out = 32976
@@ -33,3 +34,4 @@ greegree_kruk = 43272
 marim_guard_leg_end = 43837
 marim_next_guard_call = 39291
 marim_sleeper_awake = 38772
+marim_karam_quarry = 44597
