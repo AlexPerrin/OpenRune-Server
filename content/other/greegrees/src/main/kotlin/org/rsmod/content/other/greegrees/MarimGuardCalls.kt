@@ -95,7 +95,10 @@ internal constructor(
             intruder == null -> if (awake) lieDown()
             currentMapClock >= nextCall -> {
                 nextCall = currentMapClock + GUARD_TICKS
-                summon(intruder, intruder.coords).forEach { it.opPlayer2(intruder, interactions) }
+                for (guard in summon(intruder, intruder.coords)) {
+                    guard.currentMapClock = currentMapClock
+                    guard.opPlayer2(intruder, interactions)
+                }
             }
             !awake -> getUp()
         }
@@ -193,6 +196,7 @@ internal constructor(
         anim("seq.human_death")
         delay(FALL_TICKS)
         carryToMarimCell(blackAfter = BLACK_TICKS)
+        walkTrigger(RISE_ON_WALKING)
         val seen = mapClock + FADE_IN_TICKS
         try {
             objbox("obj.steel_scimitar", "You are knocked unconscious<br>by a blow to the head!")

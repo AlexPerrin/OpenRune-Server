@@ -34,6 +34,7 @@ private const val CLEAR = 255
 private const val BLACK = 0
 private const val FADE_CYCLES = 50
 internal const val FADE_TICKS = 4
+internal const val RISE_ON_WALKING = "walktrigger.emote_cancelanim"
 
 internal var Player.knockedOut: Boolean by boolVarp("varp.ape_atoll_knocked_out")
 
@@ -96,6 +97,7 @@ constructor(
         anim("seq.human_death")
         delay(FALL_TICKS)
         carryToMarimCell()
+        walkTrigger(RISE_ON_WALKING)
         delay(FADE_TICKS)
         PlayerPoison.tryPoison(player, severity = ARROW_POISON)
         try {
