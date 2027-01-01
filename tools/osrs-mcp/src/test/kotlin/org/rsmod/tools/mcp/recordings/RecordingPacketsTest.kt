@@ -35,6 +35,9 @@ class RecordingPacketsTest {
         assertContains(grouped, "message 1")
         assertContains(grouped, "You swing your pick at the rock.")
         assertEquals("sequence", RecordingPackets.groupOf("sequence"))
+        assertEquals("projectile", RecordingPackets.groupOf("map_projanim_v2"))
+        assertEquals("spotanim", RecordingPackets.groupOf("npc_spotanim_specific"))
+        assertEquals("overhead", RecordingPackets.groupOf("say"))
         assertNull(RecordingPackets.groupOf("run"))
     }
 

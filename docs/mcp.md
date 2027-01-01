@@ -69,9 +69,17 @@ contact rsprox.com.
 `recording_search` finds dialogue and messages in the downloaded recordings of any
 revision, without asking the API. It reads them as plain text, so those hits have no tick
 until `recording_get` or `recording_dialogue`. If a downloaded file has the text, a search
-without `kind` does not ask the API; name the `kind` for anything else. Hits from special
+without `kind` does not ask the API; name the `kind` for anything else, or a `revision` to
+ask the API all the same. Hits from special
 worlds name their world type. Of the downloaded files, `evidence_compare` only counts
 normal worlds of the `game.yml` revision.
+
+On rsprox.com `recording_search` asks for the `game.yml` revision, and for every revision if
+that one has no hit; `revision` asks for one alone. `recording_conditions` asks for every
+revision. Each answer names the revisions, the kind, the page and the number of hits it
+covers. The search never has sequences, spotanims, projectiles, sounds, overhead text or
+interface text: find the first four with `recording_conditions` (`seq`, `spotanim`, `synth`),
+the last two only in `recording_packets`. The text of a box is a `mesbox`, not a `message`.
 
 ---
 
@@ -157,13 +165,13 @@ These run on both the game server MCP and stdio osrs-mcp.
 
 | Tool | What it does |
 | --- | --- |
-| `recording_search` | Search RSProx events. Optional `kind`: dialogue, message, quest_var, … |
+| `recording_search` | Search RSProx events. Optional `kind`: dialogue, message, mesbox, quest_var, …; optional `revision` |
 | `recording_list` | Normal-world recordings for this revision |
 | `recording_get` | One recording by id. `from`/`to` ticks (max 200) add packet lines |
-| `recording_packets` | Sequence, spotanim, projectile, sound, message and interface packets for a tick range |
+| `recording_packets` | Sequence, spotanim, projectile, sound, overhead text, message and interface packets for a tick range |
 | `recording_timing` | Ticks between two events in a capture |
 | `recording_dialogue` | Dialogue and conversation lines. Omit ticks for highlights |
-| `recording_conditions` | Recordings that contain an npc, obj, loc, varbit, … |
+| `recording_conditions` | Recordings of every revision that contain an npc, obj, loc, varbit, seq, spotanim, … |
 | `recording_download_all` | Download every sanitized recording bin. Large; optional |
 
 ### Cache dumps

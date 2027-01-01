@@ -63,12 +63,12 @@ If **`gameval_search`** finds nothing: set `RSPS_ROOT` to the repo root and ensu
 | Tool | Role |
 | --- | --- |
 | `evidence_status` | Revision, dump pin, recording cache, and any dump gap |
-| `recording_search` | RSProx event search for this revision |
+| `recording_search` | RSProx event search: this revision, then every revision if it has no hit |
 | `recording_list` | Normal-world recordings for this revision |
 | `recording_get` | One recording by id; optional `from`/`to` ticks |
-| `recording_packets` | Sequence, spotanim, projectile, sound, message and interface packets for a tick range |
+| `recording_packets` | Sequence, spotanim, projectile, sound, overhead text, message and interface packets for a tick range |
 | `recording_timing` | Tick interval between two events in a capture |
-| `recording_conditions` | Recordings that contain an npc/obj/loc/… |
+| `recording_conditions` | Recordings of every revision that contain an npc/obj/loc/seq/spotanim/… |
 | `recording_sync` | Refresh the weekly RSProx index |
 | `recording_download_all` | Download every sanitized recording bin |
 | `dumps_sync` | Download the osrs-dumps snapshot for the game.yml revision |

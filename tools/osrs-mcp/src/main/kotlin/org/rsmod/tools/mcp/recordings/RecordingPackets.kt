@@ -11,20 +11,23 @@ data class PacketLine(
 object RecordingPackets {
     private val PACKET = Regex("""\[([a-z0-9_]+)]""")
 
-    private val SEQUENCE = setOf("sequence", "loc_anim", "if_setanim")
-    private val SPOTANIM = setOf("spotanim", "spotanim_specific")
-    private val PROJECTILE = setOf("map_projanim", "map_projanim_v5", "projanim")
+    private val VARIANT = Regex("""(_specific)?(_v\d+)?$""")
+
+    private val SEQUENCE = setOf("sequence", "loc_anim", "npc_anim", "player_anim", "if_setanim")
+    private val SPOTANIM = setOf("spotanim", "map_anim", "npc_spotanim", "player_spotanim")
+    private val PROJECTILE = setOf("map_projanim", "projanim")
     private val SOUND =
         setOf(
             "sound_area",
-            "sound_area_v2",
             "synth_sound",
             "midi_song",
-            "midi_song_v2",
+            "midi_song_withsecondary",
+            "midi_jingle",
             "jingle",
             "ambient_sound",
             "ambientsound_stop",
         )
+    private val OVERHEAD = setOf("say")
     private val MESSAGE = setOf("message_game", "message_private", "mesbox")
     private val INTERFACE =
         setOf("if_opensub", "if_openmain", "if_settext", "if_setnpchead", "if_setobject")
@@ -42,18 +45,28 @@ object RecordingPackets {
     }
 
     fun groupOf(name: String): String? =
-        when (name) {
+        when (name.replaceFirst(VARIANT, "")) {
             in SEQUENCE -> "sequence"
             in SPOTANIM -> "spotanim"
             in PROJECTILE -> "projectile"
             in SOUND -> "sound"
+            in OVERHEAD -> "overhead"
             in MESSAGE -> "message"
             in INTERFACE -> "interface"
             else -> null
         }
 
     fun formatActionGroups(lines: List<PacketLine>): String = buildString {
-        val groups = listOf("sequence", "spotanim", "projectile", "sound", "message", "interface")
+        val groups =
+            listOf(
+                "sequence",
+                "spotanim",
+                "projectile",
+                "sound",
+                "overhead",
+                "message",
+                "interface",
+            )
         for (group in groups) {
             val hits = lines.filter { groupOf(it.name) == group }
             if (hits.isEmpty()) {
