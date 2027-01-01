@@ -11,6 +11,7 @@ id = "varn.marim_karam_quarry"
 id = "npc.mm_karam"
 inherit = "npc.mm_karam"
 timer = 1
+moveRestrict = "PassThru"
 
 [[npc]]
 id = "npc.mm_sleeping_monkey_guard"
