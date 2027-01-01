@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.fishing
 
+import com.google.inject.AbstractModule
+import com.google.inject.multibindings.Multibinder
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.ItemServerType
@@ -12,10 +14,12 @@ import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.interfaces.bank.BankHook
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
 import org.rsmod.content.skills.fishing.scripts.FishBarrelScript
 import org.rsmod.content.skills.fishing.scripts.TackleBoxScript
+import org.rsmod.events.EventBus
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 
@@ -151,7 +155,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a full bank keeps the barrel contents`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = fullBank()
 
@@ -163,7 +167,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank stack overflow keeps the remainder in the barrel`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(SHARK, Int.MAX_VALUE - 4)
@@ -176,7 +180,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a bank with room takes the whole barrel`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = smallBank(tabMain = 0)
 
@@ -191,7 +195,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a later fish type still stacks after an earlier one cannot be banked`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             player.clearInv()
             player.inv[0] = InvObj(BARREL, 1)
@@ -214,7 +218,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`the empty containers button leaves in the barrel what a full bank refuses`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = fullBank()
 
@@ -227,7 +231,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`the empty containers button fills a bank stack up to its limit and no further`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(SHARK, Int.MAX_VALUE - 9)
@@ -244,7 +248,7 @@ class FishingContainerConservationTest {
 
     @Test
     fun GameTestState.`a held and a worn barrel of one store bank it once into the selected tab`() =
-        runGameTest(FishBarrelScript::class, BankInvScript::class) {
+        bankTest {
             seedBarrel(10)
             val bank = smallBank(tabMain = 1)
             bank[0] = InvObj(HARPOON, 1)
@@ -435,6 +439,20 @@ class FishingContainerConservationTest {
         player.withProtectedAccess { publish(HeldObjEvents.Op4(0, barrel, type, inv)) }
         advance()
     }
+
+    private fun GameTestState.bankTest(body: GameTestScope.() -> Unit) =
+        runInjectedGameTest(
+            EventBus::class,
+            object : AbstractModule() {
+                override fun configure() {
+                    Multibinder.newSetBinder(binder(), BankHook::class.java)
+                }
+            },
+            FishBarrelScript::class,
+            BankInvScript::class,
+        ) {
+            body()
+        }
 
     private fun GameTestScope.emptyIntoBank() {
         player.inv[0] = InvObj(BARREL, 1)

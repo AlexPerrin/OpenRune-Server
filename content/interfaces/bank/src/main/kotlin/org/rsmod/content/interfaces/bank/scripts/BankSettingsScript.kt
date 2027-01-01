@@ -11,6 +11,7 @@ import org.rsmod.content.interfaces.bank.alwaysPlacehold
 import org.rsmod.content.interfaces.bank.bankFillerMode
 import org.rsmod.content.interfaces.bank.depositContainersButton
 import org.rsmod.content.interfaces.bank.depositInvButton
+import org.rsmod.content.interfaces.bank.depositToPotionStore
 import org.rsmod.content.interfaces.bank.depositWornButton
 import org.rsmod.content.interfaces.bank.incinerator
 import org.rsmod.content.interfaces.bank.insertMode
@@ -45,6 +46,9 @@ class BankSettingsScript @Inject constructor(private val bankScript: BankInvScri
         onIfModalButton("component.bankmain:depositworn_toggle") { depositWornButton = !depositWornButton }
         onIfModalButton("component.bankmain:depositcontainers_toggle") {
             depositContainersButton = !depositContainersButton
+        }
+        onIfModalButton("component.bankmain:depositpotion_toggle") {
+            depositToPotionStore = !depositToPotionStore
         }
         onIfModalButton("component.bankmain:release_placeholders") { selectReleasePlaceholders() }
         onIfModalButton("component.bankmain:bank_filler_1") { bankFillerMode = BankFillerMode.One }

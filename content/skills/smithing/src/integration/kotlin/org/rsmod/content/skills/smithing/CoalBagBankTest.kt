@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.smithing
 
+import com.google.inject.AbstractModule
+import com.google.inject.multibindings.Multibinder
 import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
@@ -9,9 +11,11 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.interfaces.bank.BankHook
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.content.interfaces.bank.scripts.BankInvScript
 import org.rsmod.content.skills.smithing.coalbag.CoalBagScript
+import org.rsmod.events.EventBus
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 
@@ -19,7 +23,7 @@ import org.rsmod.game.inv.Inventory
 class CoalBagBankTest {
     @Test
     fun GameTestState.`the bag takes its capacity out of the bank and puts it back with a full inventory`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        bankTest {
             val bank = openBankWith(coal = 100)
 
             click(times = 1)
@@ -39,7 +43,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank with less coal gives all of it once and keeps its placeholder`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        bankTest {
             val bank = openBankWith(coal = 21)
             player.setVarBit("varbit.bank_leaveplaceholders", 1)
 
@@ -57,7 +61,7 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank without coal fills nothing`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        bankTest {
             val bank = openBankWith(coal = 0)
 
             click(times = 2)
@@ -68,13 +72,27 @@ class CoalBagBankTest {
 
     @Test
     fun GameTestState.`a bank stack at its limit leaves the rest in the bag`() =
-        runGameTest(CoalBagScript::class, BankInvScript::class) {
+        bankTest {
             val bank = openBankWith(coal = Int.MAX_VALUE - 4)
             player.setVarBit(STORED, 10)
 
             click(times = 2)
             assertEquals(Int.MAX_VALUE, bank.count(COAL))
             assertEquals(6, stored())
+        }
+
+    private fun GameTestState.bankTest(body: GameTestScope.() -> Unit) =
+        runInjectedGameTest(
+            EventBus::class,
+            object : AbstractModule() {
+                override fun configure() {
+                    Multibinder.newSetBinder(binder(), BankHook::class.java)
+                }
+            },
+            CoalBagScript::class,
+            BankInvScript::class,
+        ) {
+            body()
         }
 
     private fun GameTestScope.openBankWith(coal: Int): Inventory {

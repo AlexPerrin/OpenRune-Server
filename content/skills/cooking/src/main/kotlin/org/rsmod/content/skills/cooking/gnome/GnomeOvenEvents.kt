@@ -18,9 +18,10 @@ import org.rsmod.content.skills.SkillMultiConfig
 import org.rsmod.content.skills.SkillMultiEntry
 import org.rsmod.content.skills.SkillingActionType
 import org.rsmod.content.skills.cooking.RangeType
+import org.rsmod.content.skills.cooking.bonus
 import org.rsmod.content.skills.cooking.canUseRange
 import org.rsmod.content.skills.cooking.hasCookingCape
-import org.rsmod.content.skills.cooking.rangeBonus
+import org.rsmod.content.skills.cooking.hasKourendElite
 import org.rsmod.content.skills.cooking.rangeTypeAt
 import org.rsmod.content.skills.cooking.rangeTypeByContent
 import org.rsmod.content.skills.openSkillMulti
@@ -151,8 +152,8 @@ constructor(
         hasCookingCape() ||
             player.skillSuccess(
                 "stat.cooking",
-                odds.low + rangeBonus(range),
-                odds.high + rangeBonus(range),
+                odds.low + range.bonus(hasKourendElite()),
+                odds.high + range.bonus(hasKourendElite()),
                 player.cookingLvl,
                 step.from.internalName,
             )

@@ -582,12 +582,6 @@ transmit = "Never"
 
 [[varp]]
 isServerOnly = true
-id = "varp.kc_amoxliatl"
-scope = "Perm"
-transmit = "Never"
-
-[[varp]]
-isServerOnly = true
 id = "varp.kc_earthen_nagua"
 scope = "Perm"
 transmit = "Never"
@@ -1000,6 +994,18 @@ transmit = "Never"
 
 [[varp]]
 isServerOnly = true
+id = "varp.mm_lab_temp"
+scope = "Temp"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
 id = "varp.stat_boost_elapsed"
 scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.mm_refine_origin"
+scope = "Temp"
 transmit = "Never"

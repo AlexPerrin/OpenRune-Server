@@ -32,7 +32,7 @@ class HunterPouchTest {
     private val areas = mockk<AreaChecker> { every { inArea(any(), any()) } answers { secondArg<Int>() == GUILD_TOP_FLOOR.packed } }
     private val pouch = checkNotNull(HunterPouch.of(MEAT))
     private val script = HunterPouchScript(mockk(relaxed = true), mockk(relaxed = true), areas)
-    private val bankScript = BankInvScript(EventBus(), mockk(), mockk())
+    private val bankScript = BankInvScript(EventBus(), mockk(), mockk(), emptySet())
 
     @Test
     fun `filling and emptying again and again keeps every meat`() {
