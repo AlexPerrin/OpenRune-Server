@@ -11,6 +11,7 @@ class GreegreesModule : PluginModule() {
     override fun bind() {
         addSetBinding<AggressionToleranceHook>(ApeAtollTolerance::class.java)
         addSetBinding<HeldEquipValidateHook>(GreegreeEquipHook::class.java)
+        addSetBinding<NpcAttackHook>(MarimGuardBlows::class.java)
         addSetBinding<NpcAttackHook>(RavineArcherArrows::class.java)
         addSetBinding<NpcAttackValidateHook>(GreegreeNpcAttackHook::class.java)
         addSetBinding<PvPAttackValidateHook>(GreegreePlayerAttackHook::class.java)

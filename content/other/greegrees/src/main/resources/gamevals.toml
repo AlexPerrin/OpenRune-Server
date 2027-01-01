@@ -1,9 +1,14 @@
 [gamevals.queue]
 ape_atoll_knock_out = -1
 marim_guard_punch = -1
+marim_guard_blow = -1
+marim_guards_called = -1
+marim_guard_set_on = -1
 
 [gamevals.varn]
 marim_guard_leg_end = -1
+marim_next_guard_call = -1
+marim_sleeper_awake = -1
 
 [gamevals.varp]
 ape_atoll_knocked_out = -1
@@ -13,6 +18,7 @@ ape_atoll_tolerance = -1
 
 [gamevals.area]
 greegree_reach = -1
+marim_light_floor = -1
 
 [gamevals.dbtable]
 greegrees = -1

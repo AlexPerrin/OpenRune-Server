@@ -1,0 +1,12 @@
+[[area]]
+name = "Light floor of the sleeping monkey's house"
+area_id = "area.marim_light_floor"
+levels = [0]
+
+[[area.polygons]]
+vertices = [
+    [2762, 2767],
+    [2768, 2767],
+    [2768, 2773],
+    [2762, 2773],
+]
