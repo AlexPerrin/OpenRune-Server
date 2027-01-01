@@ -75,23 +75,25 @@ class RecordingStore(
         return formatList(body, url)
     }
 
-    suspend fun search(query: String, kind: String?, page: Int): String =
-        search(query, kind, page, provingOnly = false)
+    suspend fun search(query: String, kind: String?, page: Int, revision: Int? = null): String =
+        search(query, kind?.ifBlank { null }, page, revision, provingOnly = false)
 
     /** Like [search], but local files only count if they prove normal-world behaviour. */
     suspend fun searchProof(query: String): String =
-        search(query, kind = null, page = 1, provingOnly = true)
+        search(query, kind = null, page = 1, asked = null, provingOnly = true)
 
     private suspend fun search(
         query: String,
         kind: String?,
         page: Int,
+        asked: Int?,
         provingOnly: Boolean,
     ): String {
-        val revision = RepoPaths.revision(root)
-        val isTextSearch = kind.isNullOrBlank() || kind in TEXT_KINDS
+        val revision = asked ?: RepoPaths.revision(root)
+        val localOnly = localOnly()
+        val isTextSearch = (kind == null || kind in TEXT_KINDS) && query.length >= MIN_TEXT_QUERY
         var localResult = ""
-        if (isTextSearch && query.length >= MIN_TEXT_QUERY) {
+        if (isTextSearch && (asked == null || localOnly)) {
             val found = local.search(query, revision)
             val matches =
                 when (kind) {
@@ -99,57 +101,102 @@ class RecordingStore(
                     "message", "mesbox" -> found.hits.filter { it.kind == "text" }
                     else -> found.hits
                 }
-            val hits = if (provingOnly) matches.mapNotNull { it.proving(revision) } else matches
+            val hits =
+                when {
+                    provingOnly -> matches.mapNotNull { hit -> hit.of { it.proves(revision) } }
+                    asked != null -> matches.mapNotNull { hit -> hit.of { it.revision == asked } }
+                    else -> matches
+                }
             if (hits.isNotEmpty()) {
-                return formatTextSearch(found, hits, page)
+                val revisions =
+                    when {
+                        provingOnly -> "normal worlds of revision $revision alone"
+                        asked != null -> "revision $asked alone"
+                        else -> "every revision"
+                    }
+                val kinds = if (kind == null) "any text" else "kind $kind alone"
+                return formatTextSearch(found, hits, page, "$revisions, $kinds", localOnly)
             }
-            localResult =
-                if (matches.isEmpty()) {
-                    " None of ${found.files()} has that text."
+            if (found.searched + found.unreadable > 0) {
+                localResult =
+                    if (matches.isEmpty()) {
+                        " None of ${found.files()} has that text."
+                    } else {
+                        " Local files have it only from other revisions or special worlds."
+                    }
+            }
+        }
+        if (localOnly) {
+            return NO_LOCAL_HITS + if (isTextSearch) localResult else " $LOCAL_NOT_SEARCHED"
+        }
+        val kindScope = if (kind == null) "every kind" else "kind $kind alone"
+        var body = searchSite(query, kind, page, revision, localResult)
+        var scope = "revision $revision alone"
+        if (asked == null && !provingOnly && body.hitCount() == 0) {
+            body = searchSite(query, kind, page, revision = null, localResult)
+            scope =
+                if (body.hitCount() == 0) {
+                    "every revision"
                 } else {
-                    " Local files have it only from other revisions or special worlds."
+                    "not of revision $revision, which has none, but of other revisions"
                 }
         }
-        if (localOnly()) {
-            return if (localResult.isBlank()) {
-                "No local recordings matched."
-            } else {
-                "source: local archive.$localResult"
-            }
+        if (body.hitCount() == 0) {
+            val otherKinds = if (kind == null) "" else " $OTHER_KINDS"
+            return "$NO_SITE_HITS Searched: $scope, $kindScope.$localResult$otherKinds " +
+                SEARCH_LACKS
         }
+        return formatSearch(body, "$scope, $kindScope", page)
+    }
+
+    private suspend fun searchSite(
+        query: String,
+        kind: String?,
+        page: Int,
+        revision: Int?,
+        localResult: String,
+    ): JsonNode {
         val url = buildString {
-            append("https://rsprox.com/search?format=json&revision=$revision")
-            append("&q=${encode(query)}&page=$page")
-            if (!kind.isNullOrBlank()) append("&kind=${encode(kind)}")
+            append("https://rsprox.com/search?format=json&q=${encode(query)}&page=$page")
+            if (revision != null) append("&revision=$revision")
+            if (kind != null) append("&kind=${encode(kind)}")
         }
-        val cacheKey = "$revision|$query|${kind.orEmpty()}|$page"
-        val body =
-            try {
-                readApiCache("search", cacheKey)
-                    ?: getJson(url).also { writeApiCache("search", cacheKey, it) }
-            } catch (e: IllegalStateException) {
-                error(e.message + localResult)
-            }
-        if (body.path("results").isEmpty) {
-            return NO_SEARCH_HITS + localResult
+        return try {
+            siteResults("search", url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException(e.message + localResult, e)
         }
-        return formatSearch(body)
     }
 
     suspend fun conditions(type: String, query: String, page: Int): String {
-        val revision = RepoPaths.revision(root)
         if (localOnly()) {
-            return localConditions(type, query, page, revision)
+            return localConditions(type, query, page, RepoPaths.revision(root))
         }
         val url =
             "https://rsprox.com/database?format=json&type=${encode(type)}&query=${encode(query)}" +
-                "&revision=$revision&page=$page"
-        val key = "$revision|$type|$query|$page"
-        val body =
-            readApiCache("conditions", key)
-                ?: getJson(url).also { writeApiCache("conditions", key, it) }
-        return formatConditions(body, type, query)
+                "&page=$page"
+        val body = siteResults("conditions", url)
+        if (body.total() == 0) {
+            return "$NO_SITE_HITS Searched: every revision, $type $query. $CONDITIONS_LACK"
+        }
+        return formatConditions(body, type, query, page)
     }
+
+    private suspend fun siteResults(kind: String, url: String): JsonNode {
+        readApiCache(kind, url)?.let { return it }
+        val body = getJson(url)
+        check(body.path("results").isArray) { "RSProx answered without results for $url." }
+        if (!body.path("results").isEmpty) {
+            writeApiCache(kind, url, body)
+        }
+        return body
+    }
+
+    private fun JsonNode.hitCount(): Int = path("count").asInt(path("results").size())
+
+    private fun JsonNode.total(): Int = path("total").asInt(path("results").size())
 
     suspend fun get(id: String, from: Int?, to: Int?): String =
         formatRecording(recording(id, from, to), from, to)
@@ -467,20 +514,24 @@ class RecordingStore(
         append(RecordingPackets.formatActionGroups(RecordingPackets.parseLines(body.path("context"))))
     }.trimEnd()
 
-    private fun TextHit.proving(revision: Int): TextHit? =
-        recordings.filter { it.proves(revision) }.takeIf { it.isNotEmpty() }?.let {
-            copy(recordings = it)
-        }
+    private fun TextHit.of(wanted: (RecordingRef) -> Boolean): TextHit? =
+        recordings.filter(wanted).takeIf { it.isNotEmpty() }?.let { copy(recordings = it) }
 
     private fun TextSearch.files(): String =
         "$searched local files" + if (unreadable > 0) " ($unreadable more unreadable)" else ""
 
-    private fun formatTextSearch(found: TextSearch, hits: List<TextHit>, page: Int): String =
+    private fun formatTextSearch(
+        found: TextSearch,
+        hits: List<TextHit>,
+        page: Int,
+        scope: String,
+        localOnly: Boolean,
+    ): String =
         buildString {
             appendLine(
-                "source: ${found.files()}, matched as plain text. " +
-                    "[nx] is the number of recordings with it. " +
-                    "No ticks: get them with recording_dialogue or recording_timing.",
+                "source: ${found.files()}, $scope, ${hits.size} texts, " +
+                    "page $page of ${(hits.size + TEXTS_PER_PAGE - 1) / TEXTS_PER_PAGE}" +
+                    if (found.capped) ", capped: use more words" else "",
             )
             val shown = hits.drop((page - 1).coerceAtLeast(0) * TEXTS_PER_PAGE).take(TEXTS_PER_PAGE)
             shown.forEach { hit ->
@@ -491,9 +542,12 @@ class RecordingStore(
                     }
                 appendLine("${hit.kind} ${hit.text} [${hit.recordings.size}x] $ids")
             }
-            append("page $page of ${(hits.size + TEXTS_PER_PAGE - 1) / TEXTS_PER_PAGE}")
-            if (found.capped) {
-                append(", capped: use more words")
+            append(
+                "[nx] is the number of recordings with it. " +
+                    "No ticks: get them with recording_dialogue or recording_timing.",
+            )
+            if (!localOnly) {
+                append(" rsprox.com was not searched: give a revision to search it.")
             }
         }
 
@@ -517,25 +571,38 @@ class RecordingStore(
         return dataDir.resolve("api-cache").resolve("$kind-$name.json")
     }
 
-    private fun formatSearch(body: JsonNode): String = buildString {
-        appendLine("source: rsprox.com")
+    private fun formatSearch(body: JsonNode, scope: String, page: Int): String = buildString {
+        val atLeast = if (body.path("count_capped").asBoolean(false)) "at least " else ""
+        appendLine(
+            "source: rsprox.com, $scope, " +
+                "${body.path("results").size()} of $atLeast${body.hitCount()} hits, " +
+                pages(body, page),
+        )
         body.path("results").forEach { hit ->
             appendLine(
                 "${hit.path("recording").asText()} t${hit.path("tick").asInt()} " +
                     "${hit.path("kind").asText()} ${hit.path("text").asText()}",
             )
         }
-        if (body.path("count_capped").asBoolean(false)) {
-            append("capped")
-        }
-    }.trimEnd()
+        append("A hit does not name its world type: recording_get does.")
+    }
+
+    private fun pages(body: JsonNode, page: Int): String =
+        "page $page" +
+            if (body.path("has_next").asBoolean(false)) ", more on page ${page + 1}" else ", the last"
 
     private fun formatConditions(
         body: JsonNode,
         type: String,
         query: String,
+        page: Int,
     ): String = buildString {
-        appendLine("$type $query total=${body.path("total").asInt(body.path("results").size())}")
+        val atLeast = if (body.path("capped").asBoolean(false)) "at least " else ""
+        appendLine(
+            "source: rsprox.com, every revision, $type $query, " +
+                "${body.path("results").size()} of $atLeast${body.total()} recordings, " +
+                pages(body, page),
+        )
         body.path("results").forEach { rec ->
             val id = rec.path("name").asText(rec.path("id").asText())
             val world = rec.path("world_type").asText("unknown")
@@ -551,9 +618,6 @@ class RecordingStore(
                 append(desc.take(80))
             }
             appendLine()
-        }
-        if (body.path("has_next").asBoolean(false)) {
-            append("more")
         }
     }.trimEnd()
 
@@ -634,21 +698,22 @@ class RecordingStore(
     ): String {
         val found = local.search(query, revision)
         val hits = found.hits
+        if (hits.isEmpty()) {
+            return "$NO_LOCAL_HITS None of ${found.files()} has $query as plain text. " +
+                LOCAL_CONDITIONS_LACK
+        }
         val pageHits = hits.drop((page - 1).coerceAtLeast(0) * TEXTS_PER_PAGE).take(TEXTS_PER_PAGE)
         return buildString {
             appendLine("source: local archive, $type $query")
-            if (pageHits.isEmpty()) {
-                append("No local recordings matched.")
-            } else {
-                pageHits.forEach { hit ->
-                    val ids =
-                        hit.recordings.take(RECORDINGS_PER_TEXT).joinToString("; ") {
-                            "${it.id} rev ${it.revision}"
-                        }
-                    appendLine("${hit.kind} ${hit.text} [${hit.recordings.size}x] $ids")
-                }
+            pageHits.forEach { hit ->
+                val ids =
+                    hit.recordings.take(RECORDINGS_PER_TEXT).joinToString("; ") {
+                        "${it.id} rev ${it.revision}"
+                    }
+                appendLine("${hit.kind} ${hit.text} [${hit.recordings.size}x] $ids")
             }
-        }.trimEnd()
+            append("page $page of ${(hits.size + TEXTS_PER_PAGE - 1) / TEXTS_PER_PAGE}")
+        }
     }
 
     private fun writeState(downloadedAll: Boolean = downloadedAll()) {
@@ -665,7 +730,23 @@ class RecordingStore(
         java.net.URLEncoder.encode(value, Charsets.UTF_8)
 
     companion object {
-        internal const val NO_SEARCH_HITS = "No hits on rsprox.com."
+        internal const val NO_SEARCH_HITS = "No hits"
+        private const val NO_SITE_HITS = "$NO_SEARCH_HITS on rsprox.com."
+        private const val NO_LOCAL_HITS = "$NO_SEARCH_HITS in the local archive."
+        private const val LOCAL_NOT_SEARCHED =
+            "Nothing was searched: it finds only dialogue, message and mesbox, " +
+                "from 3 characters on."
+        private const val LOCAL_CONDITIONS_LACK =
+            "Names and ids of npcs, sequences, sounds and other types are not in that text."
+        private const val OTHER_KINDS =
+            "Other kinds were not searched: the text of a box is a mesbox, not a message."
+        private const val SEARCH_LACKS =
+            "This search never has sequences, spotanims, projectiles, sounds, overhead text or " +
+                "interface text. recording_conditions finds the recordings with a seq, a " +
+                "spotanim (a projectile's too) or a synth; only recording_packets shows " +
+                "overhead and interface text."
+        private const val CONDITIONS_LACK =
+            "No type has overhead or interface text: only recording_packets shows it."
         private val ID = Regex("^[0-9a-fA-F]{16,64}$")
         private val HEADER = Regex("""^\S+ rev (\d+) (\S+)""")
         private val TEXT_KINDS = setOf("dialogue", "message", "mesbox")

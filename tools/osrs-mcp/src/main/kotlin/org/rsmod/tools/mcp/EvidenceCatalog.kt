@@ -74,29 +74,39 @@ fun evidenceTools(runtime: EvidenceRuntime): List<EvidenceTool> =
         EvidenceTool(
             name = "recording_search",
             description =
-                "Search RSProx. Dialogue, messages and searches without a kind are answered from " +
-                    "the downloaded recordings of any revision if one has the text. " +
-                    "With the full local archive the tools stay on disk; otherwise other kinds " +
-                    "come from rsprox.com for this revision, so name the kind to get it.",
+                "Search RSProx events. Dialogue, messages and searches without a kind are " +
+                    "answered from the downloaded recordings of any revision if one has the " +
+                    "text. Otherwise rsprox.com is searched for this revision, and for every " +
+                    "revision if this one has no hit. Each answer names what it covers. Never " +
+                    "has sequences, spotanims, projectiles, sounds (recording_conditions), " +
+                    "overhead or interface text (recording_packets).",
             fields =
                 listOf(
                     EvidenceField("query", "string", "Words to search.", true),
-                    EvidenceField("kind", "string", "dialogue, message, quest_var, …"),
+                    EvidenceField(
+                        "kind",
+                        "string",
+                        "dialogue, message, mesbox (a box's text), quest_var, … Default every kind.",
+                    ),
                     EvidenceField("page", "integer", "Page, default 1."),
+                    EvidenceField("revision", "integer", "Search this revision alone."),
                 ),
         ) { args ->
             runtime.recordings.search(
                 query = args.string("query"),
                 kind = args.stringOrNull("kind"),
                 page = args.intOrNull("page") ?: 1,
+                revision = args.intOrNull("revision"),
             )
         },
         EvidenceTool(
             name = "recording_conditions",
-            description = "Recordings that contain an npc, obj, loc, varbit, …",
+            description =
+                "Recordings of every revision that contain an npc, obj, loc, varbit, seq, " +
+                    "spotanim, synth, message, … Each names its revision and world type.",
             fields =
                 listOf(
-                    EvidenceField("type", "string", "npc, obj, loc, varbit, …", true),
+                    EvidenceField("type", "string", "npc, obj, loc, varbit, seq, spotanim, synth, …", true),
                     EvidenceField("query", "string", "Name, id, or prefix*.", true),
                     EvidenceField("page", "integer", "Page, default 1."),
                 ),
@@ -125,7 +135,8 @@ fun evidenceTools(runtime: EvidenceRuntime): List<EvidenceTool> =
         },
         EvidenceTool(
             name = "recording_packets",
-            description = "Grouped sequence, spotanim, projectile, sound, message, interface packets.",
+            description =
+                "Grouped sequence, spotanim, projectile, sound, overhead text, message, interface packets.",
             fields =
                 listOf(
                     EvidenceField("id", "string", "Recording id.", true),

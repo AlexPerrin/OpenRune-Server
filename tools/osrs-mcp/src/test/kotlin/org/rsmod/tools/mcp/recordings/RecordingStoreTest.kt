@@ -5,6 +5,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import java.nio.file.Files
 import kotlin.test.Test
@@ -98,6 +99,114 @@ class RecordingStoreTest {
             assertContains(output, "t12")
             assertContains(output, "dialogue")
             assertContains(output, "Hans: Hello.")
+        }
+    }
+
+    @Test
+    fun `a search without a hit in this revision finds the other revisions and says so`() =
+        withSite({ url ->
+            if ("revision" in url.parameters) NO_HITS else ATTACK_PLAYERS
+        }) { store, requests ->
+            val output = store.search("can't attack players", kind = "message", page = 1)
+            assertContains(output, "25ee7e2c938049d0ade9f3f30c1a6a88 t7219 message You can't attack")
+            assertContains(output, "not of revision 243, which has none, but of other revisions")
+            assertContains(output, "kind message alone, 1 of 1 hits, page 1, the last")
+            assertEquals(listOf("243", null), requests.map { it.parameters["revision"] })
+
+            val asked = store.search("can't attack players", "message", page = 1, revision = 242)
+            assertContains(asked, "No hits on rsprox.com. Searched: revision 242 alone")
+            assertEquals("242", requests.last().parameters["revision"])
+
+            val proof = store.searchProof("can't attack players")
+            assertContains(proof, "No hits on rsprox.com. Searched: revision 243 alone")
+        }
+
+    @Test
+    fun `a page past this revision's hits is not taken for no hit`() =
+        withSite({ """{"results":[],"count":4,"count_capped":false,"has_next":false}""" }) {
+            store,
+            requests ->
+            val output = store.search("hans", kind = null, page = 2)
+            assertContains(output, "revision 243 alone, every kind, 0 of 4 hits, page 2")
+            assertEquals(1, requests.size)
+        }
+
+    @Test
+    fun `a full page names the next one`() =
+        withSite({ """{"results":[$ATTACK_HIT],"count":100,"count_capped":true,"has_next":true}""" }) {
+            store,
+            _ ->
+            val output = store.search("attack", kind = null, page = 1)
+            assertContains(output, "1 of at least 100 hits, page 1, more on page 2")
+        }
+
+    @Test
+    fun `an empty answer names what was searched and is asked again`() =
+        withSite({ if (it.encodedPath == "/search") NO_HITS else """{"results":[],"total":0}""" }) {
+            store,
+            requests ->
+            val search = store.search("take 28 steel bars", kind = "message", page = 1)
+            assertContains(search, "Searched: every revision, kind message alone.")
+            assertContains(search, "the text of a box is a mesbox")
+            assertContains(search, "never has sequences")
+            assertEquals(false, "local files" in search)
+            store.search("take 28 steel bars", kind = "message", page = 1)
+            assertEquals(4, requests.size)
+
+            val conditions = store.conditions("text", "quack!", 1)
+            assertContains(conditions, "Searched: every revision, text quack!.")
+            assertContains(conditions, "overhead or interface text")
+        }
+
+    @Test
+    fun `conditions are of every revision`() =
+        withSite({
+            """{"results":[{"name":"25ee7e2c938049d0ade9f3f30c1a6a88","revision":241,"world":335,
+                "world_type":"normal","matches":2,"first_tick":7219}],"total":3,"has_next":true}"""
+        }) { store, requests ->
+            val output = store.conditions("message", "can't attack players", 1)
+            assertContains(output, "every revision, message can't attack players, 1 of 3 recordings")
+            assertContains(output, "more on page 2")
+            assertContains(output, "25ee7e2c938049d0ade9f3f30c1a6a88 rev 241")
+            assertEquals(null, requests.single().parameters["revision"])
+        }
+
+    @Test
+    fun `a search that took too long is an error and not an empty answer`() {
+        var busy = true
+        withSite(
+            { if ("revision" in it.parameters) NO_HITS else ATTACK_PLAYERS },
+            status = {
+                if (busy && "revision" !in it.parameters) {
+                    HttpStatusCode.ServiceUnavailable
+                } else {
+                    HttpStatusCode.OK
+                }
+            },
+        ) { store, _ ->
+            val refused =
+                assertFailsWith<IllegalStateException> { store.search("attack", null, page = 1) }
+            assertContains(refused.message.orEmpty(), "503")
+            busy = false
+            assertContains(store.search("attack", null, page = 1), "t7219")
+        }
+    }
+
+    private fun withSite(
+        body: (Url) -> String,
+        status: (Url) -> HttpStatusCode = { HttpStatusCode.OK },
+        test: suspend (RecordingStore, List<Url>) -> Unit,
+    ) = runBlocking {
+        val root = Files.createTempDirectory("rsprox-site-root")
+        Files.writeString(root.resolve("game.yml"), "revision: 243\n")
+        val requests = mutableListOf<Url>()
+        val engine =
+            MockEngine { request ->
+                requests += request.url
+                respond(content = body(request.url), status = status(request.url))
+            }
+        HttpClient(engine).use { client ->
+            test(RecordingStore(client, Files.createTempDirectory("rsprox-site"), root), requests)
         }
     }
 
@@ -292,5 +401,15 @@ class RecordingStoreTest {
             assertContains(output, "Talked to Hans.")
             assertContains(output, "first t12")
         }
+    }
+
+    private companion object {
+        private const val NO_HITS =
+            """{"results":[],"count":0,"count_capped":false,"has_next":false}"""
+        private const val ATTACK_HIT =
+            """{"recording":"25ee7e2c938049d0ade9f3f30c1a6a88","tick":7219,"kind":"message",
+                "text":"You can't attack players when you're not in the Wilderness."}"""
+        private const val ATTACK_PLAYERS =
+            """{"results":[$ATTACK_HIT],"count":1,"count_capped":false,"has_next":false}"""
     }
 }
