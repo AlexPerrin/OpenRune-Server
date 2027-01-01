@@ -27,9 +27,10 @@ import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.script.onOpContentNpc1
+import org.rsmod.api.script.onOpContentNpc2
 import org.rsmod.api.script.onOpContentNpc3
+import org.rsmod.api.script.onOpContentNpc4
 import org.rsmod.api.script.onOpHeldU
-import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.stats.levelmod.InvisibleLevels
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.api.table.InfernalToolsRow
@@ -49,7 +50,6 @@ import org.rsmod.content.skills.fishing.rollExtraFish
 import org.rsmod.content.skills.infernal.InfernalToolCharges
 import org.rsmod.content.skills.infernal.InfernalToolCharges.Companion.INFERNAL_HARPOON
 import org.rsmod.game.entity.Npc
-import org.rsmod.game.entity.npc.NpcUid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -119,14 +119,15 @@ constructor(
     override fun ScriptContext.startup() {
         for (spot in FishingSpotDefRow.all()) {
             spot.op1.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc1(spot.content) { fish(it.npc, spot, method(m)) }
+                onOpContentNpc1(spot.content) { if (startFishing(spot, method(m))) opNpc2(it.npc) }
+                onOpContentNpc2(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc2(it.npc) }
             }
             spot.op3.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc3(spot.content) { fish(it.npc, spot, method(m)) }
+                onOpContentNpc3(spot.content) { if (startFishing(spot, method(m))) opNpc4(it.npc) }
+                onOpContentNpc4(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc4(it.npc) }
             }
         }
         onOpHeldU("obj.hammer", "obj.infernal_eel") { crushInfernalEel() }
-        onPlayerQueueWithArgs<FishTask>(CATCH_QUEUE) { attemptCatch(it.args) }
     }
 
     private fun ProtectedAccess.crushInfernalEel() {
@@ -143,20 +144,12 @@ constructor(
         spam("You smash the infernal eel apart.")
     }
 
-    /**
-     * Op entry point. Validates the attempt, plays the animation, and hands the catch cycle over to
-     * a weak queue so that anything which interrupts the player also stops the fishing.
-     */
-    private suspend fun ProtectedAccess.fish(
-        npc: Npc,
-        spot: FishingSpotDefRow,
-        method: FishingMethodRow,
-    ) {
+    private suspend fun ProtectedAccess.startFishing(spot: FishingSpotDefRow, method: FishingMethodRow): Boolean {
         if (method.tool == HARPOON && !hasMethodTool(method) && carrying(DRAGON_HARPOON)) {
             mes("You need a Fishing level of $DRAGON_HARPOON_LEVEL to use the dragon harpoon.")
         }
 
-        val attempt = prepare(spot, method, verbose = true) ?: return
+        val attempt = prepare(spot, method, started = false) ?: return false
 
         val active = attempt.active
         if (active.startDelay > 0) {
@@ -164,58 +157,48 @@ constructor(
         }
         anim(active.animStart ?: active.anim)
         active.startMessage?.let { spam(it) }
+        skillAnimDelay = mapClock
+        actionDelay = mapClock + player.skillCycles("stat.fishing", active.firstRoll)
+        return true
+    }
 
-        clearWeakQueue(CATCH_QUEUE)
-        val sameTick = if (active.startDelay > 0) SAME_TICK else 0
-        val firstRoll = player.skillCycles("stat.fishing", active.firstRoll)
-        val task = FishTask(npc, npc.uid, spot, method)
+    private suspend fun ProtectedAccess.keepFishing(
+        npc: Npc,
+        spot: FishingSpotDefRow,
+        method: FishingMethodRow,
+    ): Boolean {
+        val attempt = prepare(spot, method, started = true) ?: return false
+        if (actionDelay > mapClock) {
+            if (attempt.bareHanded && skillAnimDelay < mapClock) {
+                anim(attempt.active.anim)
+            }
+            return true
+        }
+        val subject = npc.visType.internalName
         if (attempt.bareHanded) {
-            weakQueue(CATCH_QUEUE, 1 + sameTick, task.copy(readyTicks = firstRoll - 1))
+            fishBareHanded(attempt, subject)
         } else {
-            weakQueue(CATCH_QUEUE, firstRoll + sameTick, task)
-        }
-    }
-
-    private suspend fun ProtectedAccess.attemptCatch(task: FishTask) {
-        // The spot can despawn or hop to another tile while the cycle is running.
-        if (task.npc.uid != task.uid || !isWithinDistance(task.npc, 1)) {
-            return
-        }
-        val attempt = prepare(task.spot, task.method, verbose = false) ?: return
-        if (attempt.bareHanded) {
-            fishBareHanded(task, attempt)
-            return
-        }
-        anim(attempt.active.anim)
-        rollAndAward(attempt, task.npc.visType.internalName)
-        weakQueue(CATCH_QUEUE, rollDelay(attempt) + SAME_TICK, task.copy(readyTicks = 0))
-    }
-
-    private suspend fun ProtectedAccess.fishBareHanded(task: FishTask, attempt: FishAttempt) {
-        if (task.readyTicks > 0) {
             anim(attempt.active.anim)
-            weakQueue(CATCH_QUEUE, 1 + SAME_TICK, task.copy(readyTicks = task.readyTicks - 1))
-            return
+            rollAndAward(attempt, subject)
         }
-        val caught = rollAndAward(attempt, task.npc.visType.internalName).firstOrNull()
+        actionDelay = mapClock + rollDelay(attempt)
+        return true
+    }
+
+    private fun ProtectedAccess.fishBareHanded(attempt: FishAttempt, subject: String) {
+        val caught = rollAndAward(attempt, subject).firstOrNull()
         if (caught != null) {
             anim(random.pick(caught.catchAnims))
             soundArea(worldRepo, player.coords, PULL_OUT_SOUND, radius = 1)
         } else {
             attempt.active.animMiss?.let { anim(it) }
         }
-        weakQueue(CATCH_QUEUE, 1 + SAME_TICK, task.copy(readyTicks = rollDelay(attempt) - 1))
     }
 
-    /**
-     * Resolves the method actually in use along with the bait and the rows the player can catch.
-     * Returns `null` when the attempt cannot go ahead; [verbose] controls whether the reason is
-     * reported, since the queue re-checks every cycle and should stay silent.
-     */
     private suspend fun ProtectedAccess.prepare(
         spot: FishingSpotDefRow,
         method: FishingMethodRow,
-        verbose: Boolean,
+        started: Boolean,
     ): FishAttempt? {
         val rows = rows()
         val bareHandFallback = method.fallback.takeIf { it >= 0 }
@@ -233,18 +216,16 @@ constructor(
 
         when (FishingCatchLogic.attemptGate(active.bait, hasMethodTool(active), hasBait, unlocked)) {
             Gate.NoTool -> {
-                if (verbose) mesbox(active.msg)
+                mesbox(active.msg)
                 return null
             }
             Gate.NoBait -> {
-                if (verbose) mes("You don't have any bait left.")
+                if (started) noBaitLeft(bait) else mes("You don't have any bait left.")
                 return null
             }
             Gate.LevelTooLow -> {
-                if (verbose) {
-                    val min = FishingCatchLogic.minLevel(spot.spotId, active.methodId, rows)
-                    mes("You need a Fishing level of $min to fish here.")
-                }
+                val min = FishingCatchLogic.minLevel(spot.spotId, active.methodId, rows)
+                mes("You need a Fishing level of $min to fish here.")
                 return null
             }
             Gate.Ok -> {}
@@ -257,13 +238,11 @@ constructor(
                     (it.baitOverride == null || invTotal(inv, it.baitOverride) > 0)
             }
         if (eligible.isEmpty()) {
-            if (verbose) {
-                val top = unlocked.first()
-                if (top.strReq > 0) {
-                    mes("You need a Strength and Agility level of ${top.strReq} to catch these fish.")
-                } else {
-                    mes("You don't have the correct bait to catch these fish.")
-                }
+            val top = unlocked.first()
+            if (top.strReq > 0) {
+                mes("You need a Strength and Agility level of ${top.strReq} to catch these fish.")
+            } else {
+                mes("You don't have the correct bait to catch these fish.")
             }
             return null
         }
@@ -275,14 +254,26 @@ constructor(
                 eligible
             }
         if (fitting.isEmpty()) {
-            if (verbose) {
+            if (started) {
+                resetAnim()
+                mesbox("You can't carry any more fish.", synth = FULL_SOUND)
+            } else {
                 mes("Your inventory is too full to hold any more fish.")
-                soundSynth("synth.pillory_wrong")
+                soundSynth(FULL_SOUND)
             }
             return null
         }
 
         return FishAttempt(active, bait, fitting)
+    }
+
+    private suspend fun ProtectedAccess.noBaitLeft(bait: String?) {
+        if (bait == FEATHER) {
+            resetAnim()
+            mesbox("You don't have any suitable feathers left.")
+        } else {
+            mesbox("You don't have any suitable bait left.")
+        }
     }
 
     private fun ProtectedAccess.rollAndAward(attempt: FishAttempt, subject: String): List<FishRow> {
@@ -409,14 +400,6 @@ constructor(
         val cycle = attempt.active.cycle - if (sooner) 1 else 0
         return player.skillCycles("stat.fishing", cycle)
     }
-
-    private data class FishTask(
-        val npc: Npc,
-        val uid: NpcUid,
-        val spot: FishingSpotDefRow,
-        val method: FishingMethodRow,
-        val readyTicks: Int = 0,
-    )
 
     private class FishAttempt(
         val active: FishingMethodRow,
@@ -595,9 +578,7 @@ constructor(
                 .also { cachedCookingXp = it }
 
     private companion object {
-        private const val CATCH_QUEUE = "queue.fishing_catch"
-
-        private const val SAME_TICK = 1
+        private const val FULL_SOUND = "synth.pillory_wrong"
         private const val PULL_OUT_SOUND = "synth.brutal_pulloutfish"
         private const val CASKET = "obj.casket"
         private const val SPENT_SKILLS_NECKLACE = "obj.jewl_necklace_of_skills"
@@ -615,6 +596,7 @@ constructor(
         private const val SONG_OF_THE_ELVES = "quest_songoftheelves"
 
         private const val BARBARIAN_ROD = "obj.brut_fishing_rod"
+        private const val FEATHER = "obj.feather"
         private const val SANDWORMS = "obj.piscarilius_sandworms"
         private const val SHARK_LURE = "obj.shark_lure"
         private const val DIABOLIC_WORMS = "obj.diabolic_worms"
