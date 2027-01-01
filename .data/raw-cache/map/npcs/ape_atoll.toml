@@ -216,10 +216,6 @@ coords = "0_42_42_61_22"
 
 [[spawn]]
 npc = "npc.mm_karam"
-coords = "0_43_43_13_21"
-
-[[spawn]]
-npc = "npc.mm_karam"
 coords = "0_43_43_6_37"
 
 [[spawn]]
@@ -393,6 +389,10 @@ coords = "0_43_43_53_34"
 [[spawn]]
 npc = "npc.mm_sleeping_monkey_guard"
 coords = "0_43_43_8_19"
+
+[[spawn]]
+npc = "npc.mm_karam"
+coords = "0_43_43_13_21"
 
 [[spawn]]
 npc = "npc.mm_solihib"

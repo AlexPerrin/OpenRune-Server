@@ -98,10 +98,12 @@ internal constructor(
             intruder == null -> if (awake) lieDown()
             currentMapClock >= nextCall -> {
                 nextCall = currentMapClock + GUARD_TICKS
-                for (guard in summon(intruder, intruder.coords)) {
+                val guards = summon(intruder, intruder.coords)
+                for (guard in guards) {
                     guard.currentMapClock = currentMapClock
                     guard.opPlayer2(intruder, interactions)
                 }
+                sendKaram(guards, intruder)
             }
             !awake -> getUp()
         }
@@ -140,10 +142,17 @@ internal constructor(
 
     private fun answer(call: Call) {
         val intruder = call.intruder.resolve(playerList) ?: return
-        for (guard in summon(intruder, call.seenAt)) {
+        val guards = summon(intruder, call.seenAt)
+        for (guard in guards) {
             guard.noneMode()
             guard.queue(SET_ON, SET_ON_TICKS, call.intruder)
         }
+        sendKaram(guards, intruder)
+    }
+
+    private fun sendKaram(guards: List<Npc>, intruder: Player) {
+        val leader = guards.firstOrNull { !it.type.isType(MONKEY_GUARD) } ?: return
+        karam.setOn(leader, intruder)
     }
 
     private fun StandardNpcAccess.setOn(target: PlayerUid) {
@@ -159,7 +168,6 @@ internal constructor(
             val guard = Npc(type, freeTile(meetingPoint, 0, 1) ?: return@mapNotNull null)
             npcRepo.add(guard, GUARD_TICKS + 1)
             puff(guard, intruder)
-            if (type != MONKEY_GUARD) karam.setOn(guard, intruder)
             guard
         }
     }
