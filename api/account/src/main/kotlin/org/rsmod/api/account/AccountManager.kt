@@ -53,6 +53,12 @@ constructor(
         }
     }
 
+    public fun saveExchange(player: Player, records: Map<Int, CharacterDataStage.Save>) {
+        if (player.characterId > 0) {
+            saver.queueTogether(listOf(capture(player, AccountSaveCallback.None)), records)
+        }
+    }
+
     /** Exchanges should not be started or committed while this is `true`. */
     public fun isSaverRejectingExchanges(): Boolean = saver.isRejectingExchanges()
 

@@ -319,6 +319,34 @@ class AccountSaveCoherenceTest {
     }
 
     @Test
+    fun `an exchange with someone away keeps its newest records through failed saves`() = runBlocking {
+        val database = mockk<GameDatabase>()
+        val config = mockk<ServerConfig> { every { world } returns 1 }
+        var available = false
+        val stored = mutableMapOf<Int, String>()
+        val written = mutableMapOf<Int, String>()
+        coEvery { database.withSchemaTransaction<Unit>(any(), any()) } coAnswers {
+            written.clear()
+            secondArg<(DatabaseConnection) -> Unit>()(SqlWrites().connection)
+            if (!available) error("database unavailable")
+            stored += written
+        }
+        val service = AccountSavingService(database, repository, config)
+        every { saver.queueTogether(any(), any()) } answers {
+            service.queueTogether(firstArg(), secondArg())
+        }
+        fun record(text: String) =
+            CharacterDataStage.Save { _, characterId -> written[characterId] = text }
+        manager.saveExchange(player(characterId = 2), mapOf(2 to record("first"), 9 to record("first")))
+        service.run()
+        manager.saveExchange(player(characterId = 3), mapOf(3 to record("second"), 9 to record("second")))
+
+        available = true
+        service.shutdown()
+        assertEquals(mapOf(2 to "first", 9 to "second", 3 to "second"), stored)
+    }
+
+    @Test
     fun `exchanges are refused while too many are unsaved, and older snapshots are dropped`() = runBlocking {
         val database = mockk<GameDatabase>()
         val config = mockk<ServerConfig> { every { world } returns 1 }
