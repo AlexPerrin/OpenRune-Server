@@ -4,6 +4,6 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.content.other.savedAppearance)
+    implementation(projects.content.interfaces.makeover)
     integrationImplementation(projects.engine.coroutine)
 }
