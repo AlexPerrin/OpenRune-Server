@@ -54,10 +54,13 @@ public object FriendChatRank {
     public const val GUEST: Int = -1
     public const val FRIEND: Int = 0
     public const val RECRUIT: Int = 1
+    public const val CAPTAIN: Int = 5
     public const val GENERAL: Int = 6
     public const val OWNER: Int = 7
     public const val JMOD: Int = 127
 }
+
+public data class FriendChatMembership(val channel: String, val rank: Int)
 
 public fun Player.friendChatRankOf(name: String): Int = attr[FRIEND_CHAT_RANKS]?.get(nameKey(name)) ?: 0
 
@@ -95,6 +98,9 @@ constructor(
     private val channels = HashMap<String, Channel>()
     private val joined = HashMap<Player, Channel>()
     private val joining = HashSet<Player>()
+
+    public fun membershipOf(player: Player): FriendChatMembership? =
+        joined[player]?.let { FriendChatMembership(it.ownerKey, it.rankOf(player)) }
 
     public fun joinOrLeave(player: Player, ownerName: String?) {
         if (ownerName.isNullOrBlank()) {
