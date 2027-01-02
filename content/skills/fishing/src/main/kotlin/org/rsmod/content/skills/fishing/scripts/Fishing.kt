@@ -119,11 +119,11 @@ constructor(
     override fun ScriptContext.startup() {
         for (spot in FishingSpotDefRow.all()) {
             spot.op1.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc1(spot.content) { if (startFishing(spot, method(m))) opNpc2(it.npc) }
+                onOpContentNpc1(spot.content) { if (startFishing(it.npc, spot, method(m))) opNpc2(it.npc) }
                 onOpContentNpc2(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc2(it.npc) }
             }
             spot.op3.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc3(spot.content) { if (startFishing(spot, method(m))) opNpc4(it.npc) }
+                onOpContentNpc3(spot.content) { if (startFishing(it.npc, spot, method(m))) opNpc4(it.npc) }
                 onOpContentNpc4(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc4(it.npc) }
             }
         }
@@ -144,7 +144,11 @@ constructor(
         spam("You smash the infernal eel apart.")
     }
 
-    private suspend fun ProtectedAccess.startFishing(spot: FishingSpotDefRow, method: FishingMethodRow): Boolean {
+    private suspend fun ProtectedAccess.startFishing(
+        npc: Npc,
+        spot: FishingSpotDefRow,
+        method: FishingMethodRow,
+    ): Boolean {
         if (method.tool == HARPOON && !hasMethodTool(method) && carrying(DRAGON_HARPOON)) {
             mes("You need a Fishing level of $DRAGON_HARPOON_LEVEL to use the dragon harpoon.")
         }
@@ -153,7 +157,11 @@ constructor(
 
         val active = attempt.active
         if (active.startDelay > 0) {
+            val tile = npc.coords
             delay(active.startDelay)
+            if (npc.coords != tile) {
+                return false
+            }
         }
         anim(active.animStart ?: active.anim)
         active.startMessage?.let { spam(it) }

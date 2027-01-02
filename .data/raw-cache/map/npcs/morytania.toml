@@ -4,7 +4,7 @@ coords = "0_53_51_47_12"
 
 [[spawn]]
 npc = "npc.0_53_51_slimey_eel"
-coords = "0_53_51_47_12"
+coords = "0_53_51_45_8"
 
 [[spawn]]
 npc = "npc.0_53_51_slimey_eel"
@@ -16,11 +16,11 @@ coords = "0_53_51_48_14"
 
 [[spawn]]
 npc = "npc.0_53_51_slimey_eel"
-coords = "0_53_51_48_14"
+coords = "0_53_51_51_18"
 
 [[spawn]]
 npc = "npc.0_53_51_slimey_eel"
-coords = "0_53_51_48_14"
+coords = "0_53_51_48_18"
 
 [[spawn]]
 npc = "npc.0_53_53_slimey_eel"
@@ -32,19 +32,19 @@ coords = "0_53_53_33_15"
 
 [[spawn]]
 npc = "npc.0_53_53_slimey_eel"
-coords = "0_53_53_39_23"
+coords = "0_53_53_35_14"
 
 [[spawn]]
 npc = "npc.0_53_53_slimey_eel"
-coords = "0_53_53_39_23"
+coords = "0_53_53_32_17"
 
 [[spawn]]
 npc = "npc.0_53_53_slimey_eel"
-coords = "0_53_53_39_23"
+coords = "0_53_53_33_18"
 
 [[spawn]]
 npc = "npc.0_53_53_slimey_eel"
-coords = "0_53_53_39_23"
+coords = "0_53_53_42_25"
 
 [[spawn]]
 npc = "npc.0_54_53_slimey_eel"

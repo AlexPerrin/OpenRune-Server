@@ -6428,7 +6428,7 @@ coords = "0_19_57_57_59"
 
 [[spawn]]
 npc = "npc.0_23_53_memberfish"
-coords = "0_23_53_13_41"
+coords = "0_23_53_13_40"
 
 [[spawn]]
 npc = "npc.0_23_53_rarefish"
