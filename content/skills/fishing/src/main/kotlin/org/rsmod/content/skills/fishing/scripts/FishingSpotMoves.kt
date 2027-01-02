@@ -61,7 +61,6 @@ constructor(
             }
         }
         repeat(area.sounds) { worldRepo.soundArea(spot.coords, "synth.fish_swim") }
-        // An npc idle away from its spawn tile is returned to it.
         spot.spawnCoords = dest
         if (area.leaps) spot.telejump(collision, dest) else spot.teleport(collision, dest)
     }
