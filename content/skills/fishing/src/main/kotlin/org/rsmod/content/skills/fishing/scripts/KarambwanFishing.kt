@@ -50,9 +50,11 @@ constructor(
         mes("You fill the karambwan vessel with karambwanji.")
     }
 
-    private fun ProtectedAccess.fish(spot: Npc) {
+    private suspend fun ProtectedAccess.fish(spot: Npc) {
         if (player.fishingLvl < 65) {
-            mes("You need a Fishing level of 65 to fish here.")
+            resetAnim()
+            // UNVERIFIED: the line of a level too low (that of the nets; no recording has the karambwan's)
+            mesbox("You need at least level 65 Fishing to catch these fish.")
             return
         }
 
@@ -71,8 +73,8 @@ constructor(
 
         val barrelTakes = FishBarrel.takesIncoming(player, RAW_KARAMBWAN)
         if (inv.isFull() && !barrelTakes && player.skillNeedsSpace("stat.fishing")) {
-            mes("Your inventory is too full to hold any more fish.")
-            soundSynth("synth.pillory_wrong")
+            resetAnim()
+            mesbox("You can't carry any more fish.", synth = "synth.pillory_wrong")
             return
         }
 
