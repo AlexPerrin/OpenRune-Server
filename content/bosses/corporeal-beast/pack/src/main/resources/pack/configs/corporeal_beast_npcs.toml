@@ -1,0 +1,25 @@
+[[npc]]
+id = "npc.corp_beast"
+inherit = "npc.corp_beast"
+huntMode = 8
+huntRange = 30
+# UNVERIFIED: how far its magic reaches (the wiki says only "outside of melee range").
+attackRange = 15
+maxRange = 30
+
+[npc.params]
+"param.killcount_varp" = "varp.total_corp_kills"
+"param.npc_attack_type" = "category.attacktype_crush"
+"param.attack_anim" = "seq.corpbeast_swiping_attack"
+"param.defend_anim" = "seq.corpbeast_defend"
+"param.death_anim" = "seq.corpbeast_death"
+
+[[npc]]
+id = "npc.dark_core"
+inherit = "npc.dark_core"
+
+[npc.params]
+# UNVERIFIED: how it dies; the cache has no death animation of its own for it.
+"param.defend_anim" = "seq.darkcore_idle"
+"param.death_anim" = "seq.darkcore_idle"
+"param.deathanim_delay" = 1

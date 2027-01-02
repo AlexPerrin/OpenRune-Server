@@ -1,0 +1,10 @@
+[gamevals.area]
+corporeal_beast_lair = 24268
+
+[gamevals.projanim]
+corporeal_beast_magic = 41437
+corporeal_beast_shard = 27410
+dark_core_leap = 44944
+
+[gamevals.varn]
+dark_core_steadied = 17676
