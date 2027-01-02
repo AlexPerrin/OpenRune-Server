@@ -62,8 +62,7 @@ constructor(
     }
 
     private fun ProtectedAccess.drop(slot: Int, cat: CatForm) {
-        if (followers.hasFollower(player)) {
-            mes("You already have a follower.")
+        if (!followers.canDrop(this)) {
             return
         }
         if (!invDel(inv, cat.obj, count = 1, slot = slot).success) {
