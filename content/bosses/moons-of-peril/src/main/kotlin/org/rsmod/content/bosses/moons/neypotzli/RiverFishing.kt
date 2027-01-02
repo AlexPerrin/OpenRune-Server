@@ -59,14 +59,17 @@ constructor(
         val river = RIVERS.firstOrNull { it.isSpot(clicked) } ?: return
         if (!neypotzliOpen(hooks)) return
         if (statBase("stat.fishing") < FISHING_LEVEL) {
+            // UNVERIFIED: the wording without the level (in no recording found)
             mes("You need a Fishing level of $FISHING_LEVEL to fish here.")
             return
         }
         if (inv.count("obj.big_net") == 0) {
+            // UNVERIFIED: the wording without the net (in no recording found)
             mes("You need a big fishing net to fish here.")
             return
         }
         if (inv.freeSpace() == 0) {
+            // UNVERIFIED: the wording with the inventory already full (in no recording found)
             mes("Your inventory is too full to hold any more fish.")
             return
         }
@@ -137,6 +140,7 @@ constructor(
             val space = inv.freeSpace()
             if (space == 0) {
                 stop(player)
+                // UNVERIFIED: the wording with the inventory already full (in no recording found)
                 mes("Your inventory is too full to hold any more fish.")
                 return@launch
             }
@@ -153,7 +157,7 @@ constructor(
             }
             if (inv.freeSpace() == 0) {
                 stop(player)
-                mes("Your inventory is too full to hold any more fish.")
+                mes("You don't have enough inventory space to keep fishing.")
             }
         }
     }
