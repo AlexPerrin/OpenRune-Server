@@ -8,6 +8,7 @@ import kotlin.math.max
 import kotlin.math.min
 import org.rsmod.api.player.hook.SpadeDigHook
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onPlayerLogin
@@ -134,10 +135,13 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
         player.veosLumbridgeVis = if (stage >= STAGE_COMPLETE) 0 else VEOS_LUMBRIDGE_VISIBLE
         player.veosSarimVis =
             when {
-                QuestRequirements.hasCompleted(player, QUEST_KEY) -> VEOS_SARIM_TRAVEL
+                stage >= STAGE_COMPLETE -> VEOS_SARIM_TRAVEL
                 stage >= STAGE_ACCEPTED -> VEOS_SARIM_VISIBLE
                 else -> 0
             }
+        if (QuestRequirements.hasCompleted(player, QUEST_KEY)) {
+            player.showVarBit("varbit.veos_sarim_vis", VEOS_SARIM_TRAVEL)
+        }
     }
 
     fun ProtectedAccess.setStage(stage: Int) {

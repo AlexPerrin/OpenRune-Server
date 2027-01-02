@@ -3,6 +3,7 @@ package org.rsmod.content.minigames.giantsfoundry
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import org.rsmod.api.table.QuestRow
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Player
 
 /**
@@ -45,7 +46,15 @@ internal object SleepingGiants {
 }
 
 internal fun Player.makingQuestSword(): Boolean =
-    sleepingGiants in SleepingGiants.REPAIRED until SleepingGiants.COMPLETE
+    sleepingGiants >= SleepingGiants.REPAIRED &&
+        !QuestRequirements.hasCompleted(this, SleepingGiants.QUEST)
+
+internal fun Player.restartQuestSword() {
+    val notHandedIn = sleepingGiantsTutorial < SleepingGiants.TUTORIAL_HANDED_IN
+    if (sleepingGiants < SleepingGiants.COMPLETE && notHandedIn) {
+        sleepingGiantsTutorial = 0
+    }
+}
 
 internal fun Player.advanceTutorial(value: Int) {
     if (sleepingGiantsTutorial < value) {

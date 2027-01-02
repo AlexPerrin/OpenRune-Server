@@ -6,7 +6,11 @@ import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.player.vars.typeCoordVarp
 import org.rsmod.game.entity.Player
 
-internal var Player.sleepingGiants by intVarBit("varbit.sleeping_giants")
+internal const val SLEEPING_GIANTS_VARBIT = "varbit.sleeping_giants"
+
+internal var Player.sleepingGiants by intVarBit(SLEEPING_GIANTS_VARBIT)
+
+internal val Player.questsCompleted by intVarBit("varbit.quests_completed_count")
 
 internal var Player.sleepingGiantsTutorial by intVarBit("varbit.sleeping_giants_tutorial")
 

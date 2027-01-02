@@ -6,6 +6,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.forcedWalk
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.script.onOpLoc1
@@ -15,6 +16,7 @@ import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.interfaces.bank.openCollectionBox
 import org.rsmod.content.interfaces.bank.tryOpenBank
+import org.rsmod.content.quest.manager.Quest
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -31,10 +33,10 @@ constructor(private val locRepo: LocRepository, private val worldRepo: WorldRepo
     private var Player.zarosEssence by intVarBit("varbit.godwars_counter_zaros")
     private var Player.storyNpc by intVarBit("varbit.nex_story_npc")
     private var Player.skipDoorWarning by boolVarBit("varbit.nex_prison_door_warning_hidden")
-    private var Player.frozenDoor by intVarBit("varbit.frozen_door")
+    private var Player.frozenDoor by intVarBit(FROZEN_DOOR_VARBIT)
 
     override fun ScriptContext.startup() {
-        onPlayerLogin { syncFrozenDoor(player) }
+        onPlayerLogin { player.openFrozenDoor() }
         onOpLoc1("loc.nex_outer_prison_door") { outerDoor(it.loc) }
         onOpLoc1("loc.nex_inner_prison_door") { innerDoor(it.loc) }
         onOpNpc1("npc.nex_story_npc_1op") { meetAshuelot(it.npc) }
@@ -280,14 +282,15 @@ constructor(private val locRepo: LocRepository, private val worldRepo: WorldRepo
         chatPlayer(neutral, "Of course.")
     }
 
-    private fun syncFrozenDoor(player: Player) {
-        if (player.frozenDoor >= FROZEN_DOOR_COMPLETE) return
-        if (QuestRequirements.hasCompleted(player, FROZEN_DOOR_QUEST)) {
-            player.frozenDoor = FROZEN_DOOR_COMPLETE
+    private fun Player.openFrozenDoor() {
+        if (Quest.get(FROZEN_DOOR_QUEST) == null) frozenDoor = 0
+        if (QuestRequirements.hasCompleted(this, FROZEN_DOOR_QUEST)) {
+            showVarBit(FROZEN_DOOR_VARBIT, FROZEN_DOOR_COMPLETE)
         }
     }
 
     private companion object {
+        const val FROZEN_DOOR_VARBIT = "varbit.frozen_door"
         const val FROZEN_DOOR_QUEST = "miniquest_frozendoor"
         const val FROZEN_DOOR_COMPLETE = 10
         const val ESSENCE_REQUIRED = 40
