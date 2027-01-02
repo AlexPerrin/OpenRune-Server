@@ -13,6 +13,7 @@ import org.rsmod.api.instances.InstanceScript
 import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Player
@@ -71,27 +72,22 @@ constructor(
         }
     }
 
-    /**
-     * With quests treated as complete (game.yml `quest-requirements`) this varbit must read finished
-     * too: Torfinn, his boat and the crater's northern way out only offer their ops from there. The
-     * player's own stage is kept aside and put back once the quest no longer counts as complete.
-     */
     private fun openUngael(player: Player) {
         if (player.realStagePlusOne > 0) {
             player.ungaelStage = player.realStagePlusOne - 1
             player.realStagePlusOne = 0
         }
-        if (QuestRequirements.hasCompleted(player, QUEST) && player.ungaelStage < UNGAEL_OPEN) {
-            player.realStagePlusOne = player.ungaelStage + 1
-            player.ungaelStage = UNGAEL_OPEN
+        if (QuestRequirements.hasCompleted(player, QUEST)) {
+            player.showVarBit(UNGAEL_VARBIT, UNGAEL_OPEN)
         }
     }
 
     private companion object {
-        private var Player.ungaelStage by intVarBit("varbit.ds2_frem")
+        private var Player.ungaelStage by intVarBit(UNGAEL_VARBIT)
         private var Player.realStagePlusOne by intVarp("varp.vorkath_real_quest_stage")
 
         private const val QUEST = "quest_dragonslayer2"
+        private const val UNGAEL_VARBIT = "varbit.ds2_frem"
         private const val UNGAEL_OPEN = 45
         private const val RIM_WIDTH = 2
         private const val CLIMB_CLIENT_CYCLES = 60
