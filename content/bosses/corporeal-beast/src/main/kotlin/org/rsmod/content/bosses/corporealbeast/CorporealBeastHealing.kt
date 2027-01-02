@@ -6,6 +6,7 @@ import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.bosses.runtime.encounter
 import org.rsmod.api.npc.heal
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.Player
 
 class CorporealBeastHealing
 @Inject
@@ -23,18 +24,20 @@ constructor(private val deps: BossDeps, private val areas: AreaChecker) {
     }
 
     fun isLeftAlone(beast: Npc): Boolean {
-        val lastAttacked = beast.vars[LAST_COMBAT]
-        if (lastAttacked == 0) return false
-        val lastAttack = maxOf(lastAttacked, deps.encounter(beast).lastAbilityTick)
+        val lastAttack = maxOf(beast.vars[LAST_COMBAT], deps.encounter(beast).lastAbilityTick)
+        if (lastAttack == 0) return false
         return deps.mapClock.cycle - lastAttack >= RESET_TICKS
     }
 
-    private fun countPlayers(beast: Npc): Int =
-        deps.playerList.count {
-            it.coords.level == beast.coords.level &&
-                it.coords.chebyshevDistance(beast.spawnCoords) <= ROOM_REACH &&
-                areas.inArea(DarkEnergyCore.LAIR, it.coords)
-        }
+    fun isBeforeAnother(beast: Npc, player: Player): Boolean =
+        areas.inArea(DarkEnergyCore.LAIR, player.coords) && !isInRoom(beast, player)
+
+    private fun countPlayers(beast: Npc): Int = deps.playerList.count { isInRoom(beast, it) }
+
+    private fun isInRoom(beast: Npc, player: Player): Boolean =
+        player.coords.level == beast.coords.level &&
+            player.coords.chebyshevDistance(beast.spawnCoords) <= ROOM_REACH &&
+            areas.inArea(DarkEnergyCore.LAIR, player.coords)
 
     private companion object {
         private const val EMPTY_PULSES = "varn.corporeal_beast_empty_pulses"

@@ -36,6 +36,7 @@ constructor(
     private val eventBus: EventBus,
     private val core: DarkEnergyCore,
     private val healing: CorporealBeastHealing,
+    private val ironmanRoom: CorporealBeastIronmanRoom,
 ) : BossPluginScript(deps) {
 
     private var Player.damageDealt by intVarBit("varbit.corp_beast_damage")
@@ -56,10 +57,13 @@ constructor(
                 )
             val rollCoreWhenWeak = whenever(HpBelow(WEAK_HP), run(rollCore))
 
-            val melee = ability("melee", sequence(melee(), rollCoreWhenWeak))
-            val strong = ability("strong", sequence(strongMagic(), rollCoreWhenWeak))
-            val drain = ability("drain", sequence(drainingMagic(), rollCoreWhenWeak))
-            val splash = ability("splash", sequence(splashingMagic(), rollCoreWhenWeak))
+            fun attack(name: String, effect: Effect) =
+                ability(name, sequence(external(JOIN_FIGHT), effect, rollCoreWhenWeak))
+
+            val melee = attack("melee", melee())
+            val strong = attack("strong", strongMagic())
+            val drain = attack("drain", drainingMagic())
+            val splash = attack("splash", splashingMagic())
 
             phase("fight") {
                 weightedSelectorRandom {
@@ -77,6 +81,9 @@ constructor(
     override fun ScriptContext.startup() {
         BossCombat.register(this, spec, deps, onHit = { onBeastHit() })
         deps.extensionRegistry.register(SEND_CORE) { context -> core.send(context.npc) }
+        deps.extensionRegistry.register(JOIN_FIGHT) { context ->
+            if (context.npc.hitpoints > 0) ironmanRoom.joinFight(context.npc, context.target)
+        }
 
         onAiTimer("npc.corp_beast") { if (npc.isAliveInWorld()) npc.pulse() }
 
@@ -100,6 +107,7 @@ constructor(
     @OptIn(InternalApi::class)
     private fun Npc.reset() {
         clearCounts(this)
+        ironmanRoom.endFight(this)
         deps.startEncounter(this, spec)
         setRespawnValues()
     }
@@ -199,7 +207,10 @@ constructor(
     private fun burst(direct: Int, beside: Int): Effect =
         onEach(
             TargetExpr.AllInRadius(1, ImpactTile),
-            whenever(targetWithin(0, of = ImpactTile), magicHit(direct), magicHit(beside)),
+            parallel(
+                external(JOIN_FIGHT),
+                whenever(targetWithin(0, of = ImpactTile), magicHit(direct), magicHit(beside)),
+            ),
         )
 
     private fun magicHit(max: Int): Effect = hit {
@@ -214,16 +225,24 @@ constructor(
             spotanim("spotanim.corp_ground_stomp"),
             onEach(
                 TargetExpr.AllInRadius(0),
-                hit {
-                    damage(STOMP_DAMAGE).roll()
-                    type(Typeless)
-                },
+                parallel(
+                    external(JOIN_FIGHT),
+                    hit {
+                        damage(STOMP_DAMAGE).roll()
+                        type(Typeless)
+                    },
+                ),
             ),
         )
 
     private fun NpcHitEvents.Impact.onBeastHit() {
         val player = if (hit.isFromPlayer) hit.resolvePlayerSource(deps.playerList) else null
-        if (player != null && hit.type != EngineHitType.Typeless) {
+        if (player != null && hit.damage > 0) ironmanRoom.joinFight(npc, player)
+        if (
+            player != null &&
+                hit.type != EngineHitType.Typeless &&
+                !healing.isBeforeAnother(npc, player)
+        ) {
             player.damageDealt = (player.damageDealt + hit.damage).coerceAtMost(MAX_COUNT)
         }
         if (npc.hitpoints > 0) return
@@ -233,7 +252,9 @@ constructor(
     }
 
     private fun clearCounts(beast: Npc) {
-        deps.playerList.filter { it.hasHurt(beast) }.forEach { it.damageDealt = 0 }
+        deps.playerList
+            .filter { it.hasHurt(beast) && !healing.isBeforeAnother(beast, it) }
+            .forEach { it.damageDealt = 0 }
     }
 
     private fun Player.isFightingBeast(): Boolean =
@@ -253,6 +274,7 @@ constructor(
         private const val SPLASH = "spotanim.corp_magic_splash"
 
         private const val SEND_CORE = "corporeal_beast.send_core"
+        private const val JOIN_FIGHT = "corporeal_beast.join_fight"
 
         private const val ATTACK_RATE = 4
         private const val MELEE_WEIGHT = 2

@@ -26,3 +26,5 @@ player.markNextDeathSafe()
 - UIM: no bank / deposit box; death keeps 0 items
 - HCIM: unsafe death demotes
 - Ironman: no combat XP (and ironman-blocked hitmark) on NPCs already damaged by another player
+- Corporeal Beast: from combat level 90 a room of their own, where a kill two players fought for is
+  nobody's

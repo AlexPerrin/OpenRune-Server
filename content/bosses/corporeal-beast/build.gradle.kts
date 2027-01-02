@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     implementation(projects.api.areaChecker)
+    implementation(projects.content.travel.mapTransports)
     implementation(projects.api.bosses)
     implementation(projects.api.combat.combatCommons)
     implementation(projects.api.config)
@@ -17,6 +18,7 @@ dependencies {
     implementation(projects.api.repo)
     implementation(projects.content.other.pets)
     integrationImplementation(projects.api.bosses)
+    integrationImplementation(projects.api.hitPlugin)
     integrationImplementation(projects.api.death)
     integrationImplementation(projects.api.player)
 }
