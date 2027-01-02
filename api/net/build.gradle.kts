@@ -50,6 +50,7 @@ dependencies {
     implementation(projects.engine.routefinder)
     implementation(projects.engine.plugin)
     implementation(projects.server.services)
+    testImplementation(projects.api.random)
     testImplementation(projects.api.repo)
     testImplementation(projects.api.testing.testCapture)
     testImplementation(projects.api.utils.utilsLogging)

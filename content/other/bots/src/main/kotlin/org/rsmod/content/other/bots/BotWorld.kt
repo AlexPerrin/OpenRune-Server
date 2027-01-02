@@ -7,6 +7,7 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.game.process.player.PlayerBuildAreaProcessor
+import org.rsmod.api.game.process.player.PlayerFaceEntityProcessor
 import org.rsmod.api.game.process.player.PlayerFaceSquareProcessor
 import org.rsmod.api.game.process.player.PlayerMovementProcessor
 import org.rsmod.api.net.rsprot.HeadlessAvatars
@@ -47,6 +48,7 @@ constructor(
     private val random: GameRandom,
     private val collision: CollisionFlagMap,
     private val worldRepo: WorldRepository,
+    private val facedEntity: PlayerFaceEntityProcessor,
 ) {
     private val bots = ArrayList<Bot>()
     private val facing = PlayerFaceSquareProcessor()
@@ -192,6 +194,7 @@ constructor(
         val newLevel = brain.tick(bot)
         movement.process(player)
         facing.process(player)
+        facedEntity.process(player)
         buildAreas.process(player)
         if (newLevel != null) celebrateLevelUp(bot, newLevel)
         replyToLevelUp(bot)
