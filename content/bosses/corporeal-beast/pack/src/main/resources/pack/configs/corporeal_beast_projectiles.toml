@@ -1,0 +1,33 @@
+# UNVERIFIED: every flight's heights and timing.
+[[projectile]]
+isServerOnly = true
+id = "projanim.corporeal_beast_magic"
+startHeight = 240
+endHeight = 92
+delay = 46
+angle = 16
+lengthAdjustment = 10
+progress = 64
+stepMultiplier = 5
+
+[[projectile]]
+isServerOnly = true
+id = "projanim.corporeal_beast_shard"
+startHeight = 0
+endHeight = 0
+delay = 0
+angle = 30
+lengthAdjustment = 60
+progress = 0
+stepMultiplier = 0
+
+[[projectile]]
+isServerOnly = true
+id = "projanim.dark_core_leap"
+startHeight = 0
+endHeight = 0
+delay = 0
+angle = 45
+lengthAdjustment = 60
+progress = 0
+stepMultiplier = 0

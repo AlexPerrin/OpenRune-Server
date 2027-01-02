@@ -1,0 +1,10 @@
+[gamevals.area]
+corporeal_beast_lair = -1
+
+[gamevals.projanim]
+corporeal_beast_magic = -1
+corporeal_beast_shard = -1
+dark_core_leap = -1
+
+[gamevals.varn]
+dark_core_steadied = -1
