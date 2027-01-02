@@ -74,7 +74,6 @@ constructor(
         cross(circles.centre(player.circleEntered) ?: wayIn.origin, MinimapState.Normal)
     }
 
-    // UNVERIFIED: the way in on a normal world: ticks, animation, spotanim, sound and minimap (Leagues capture only)
     private suspend fun ProtectedAccess.cross(dest: CoordGrid, minimap: MinimapState) {
         anim("seq.ii_human_teleport")
         spotanim("spotanim.ii_portal_spotanim")

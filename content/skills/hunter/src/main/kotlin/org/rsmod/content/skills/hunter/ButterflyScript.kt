@@ -89,7 +89,7 @@ constructor(
         anim(catchSeq(net))
         // UNVERIFIED: that no barehanded swing has the net's sound (Leagues captures of moths only)
         if (net != null) soundSynth(SWING_SYNTH)
-        // UNVERIFIED: a moth's and a black warlock's miss: sound, flight and next swing (guess: those of the other butterflies)
+        // UNVERIFIED: a moth's miss: sound, flight and next swing (guess: those of the butterflies)
         if (!rollCatch(row, net)) {
             soundSynth(MISS_SYNTH)
             npcPlayerEscape(npc)
@@ -102,17 +102,17 @@ constructor(
             if (npc.respawns) npcRepo.despawn(npc, row.respawnTicks) else npcRepo.del(npc, Int.MAX_VALUE)
         }
         statAdvance(HUNTER, row.xp.toDouble())
-        // UNVERIFIED: for moths, the black warlock and a catch into a jar (guess from the other jarless butterflies)
+        // UNVERIFIED: for moths (guess from the butterflies)
         lootTracker.track(player, LOOT_SOURCE, listOf(row.jar.internalName to 1))
         if (BUTTERFLY_JAR in inv && invReplace(inv, BUTTERFLY_JAR, 1, row.jar.internalName).success) {
-            // UNVERIFIED: the words, and that a catch into a jar shows and sounds as the swing alone (guess)
-            mes("You manage to catch the ${row.name}.", ChatType.Spam)
+            // UNVERIFIED: a moth's words (guess from a butterfly's)
+            mes("You manage to catch the ${row.kind} and place it in a jar.")
             return
         }
         player.applyEffect(row)
         restoreRunEnergy(row.runPercent)
         spotanim(row.caughtSpotanim, RELEASE_DELAY, RELEASE_HEIGHT)
-        // UNVERIFIED: the sound of a moth (Leagues captures only) and of the black warlock (guess)
+        // UNVERIFIED: the sound of a moth (Leagues captures only)
         soundSynth(RELEASE_SYNTH, delay = RELEASE_DELAY)
         mes(row.caughtText, ChatType.Spam)
     }

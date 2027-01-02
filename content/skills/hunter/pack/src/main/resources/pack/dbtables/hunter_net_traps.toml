@@ -13,11 +13,10 @@ high = "INT"
 bait = "OBJ"
 smokable = { type = "BOOLEAN", default = true }
 young_text = "STRING"
-# UNVERIFIED: the line (Leagues captures only; a guess for the red and black salamanders)
+# UNVERIFIED: the line for the red and the black salamander (guess; normal worlds have it for the orange one)
 release_text = { type = "STRING", default = "You release the salamander and it darts away." }
 
 [[dbrow.hunter_net_trap_swamp]]
-# UNVERIFIED: its sounds and its ticks (Leagues captures only; normal worlds have the same for three others)
 name = "swamp lizard"
 npc = "npc.salamander_green"
 level = 29

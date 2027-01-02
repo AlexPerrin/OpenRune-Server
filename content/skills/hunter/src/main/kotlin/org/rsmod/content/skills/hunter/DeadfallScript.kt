@@ -419,7 +419,7 @@ constructor(
         // UNVERIFIED: 49 is the deadfall (the names in enum 4976)
         const val LOOT_SOURCE = 49
 
-        // UNVERIFIED: 12 ticks for each creature (normal worlds have them for the sabre-toothed kebbit)
+        // UNVERIFIED: 12 ticks for each creature (normal worlds have them for the wild and the sabre-toothed kebbit)
         const val FIRST_LURE_TICKS = 12
 
         // UNVERIFIED: the range (guess)

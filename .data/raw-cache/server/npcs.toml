@@ -21536,6 +21536,7 @@ timer = 80
 id = "npc.ii_impling_type_4_maze"
 inherit = "npc.ii_impling_type_4_maze"
 wanderRange = 10
+timer = 80
 
 [[npc]]
 id = "npc.ii_impling_type_5_maze"

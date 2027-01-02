@@ -14,14 +14,14 @@ class Aleck @Inject constructor(private val shops: Shops) : PluginScript() {
     }
 
     private suspend fun Dialogue.aleck(npc: Npc) {
-        chatPlayer(happy, "Hello.")
+        chatPlayer(neutral, "Hello.")
         chatNpc(
             happy,
             "Hello, hello, and a most warm welcome to my Hunter Emporium. We have everything the " +
                 "discerning Hunter could need.",
         )
         chatNpc(
-            quiz,
+            happy,
             "Would you like me to show you our range of equipment? Or was there something specific " +
                 "you were after?",
         )

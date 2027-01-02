@@ -95,7 +95,7 @@ constructor(
     private fun spell(obj: String): MagicSpell =
         checkNotNull(spells.getObjSpell(checkNotNull(ServerCacheManager.getItem(obj))))
 
-    // UNVERIFIED: every expression in Geoff's talk (guess; the wiki has the lines)
+    // UNVERIFIED: the expressions of every talk but the first with a shepherd (guess; the wiki has the lines)
     private suspend fun Dialogue.geoff() {
         when {
             vars[INTRODUCTION] == INTRO_NONE && vars[TRAPPED] == 0 -> geoffFirst()
@@ -136,7 +136,7 @@ constructor(
 
     private suspend fun Dialogue.geoffFirst() {
         chatNpc(sad, "Ah, what'm'ah gonna do with these damn goats...")
-        chatPlayer(quiz, "Is there anything I can do to help?")
+        chatPlayer(neutral, "Is there anything I can do to help?")
         chatNpc(
             quiz,
             "Hrm... ye are an outsider... but ye do have a look about ye. Tell me, d'y'ave experience herdin' goats?",
@@ -153,8 +153,8 @@ constructor(
         }
         chatPlayer(neutral, "I have experience herding sheep, if that counts for anything?")
         chatNpc(neutral, "Aye? Well, I s'pose I should take what I can get. Feel like helpin' out with the goat problem?")
-        chatPlayer(confused, "How can goats be a problem?")
-        chatNpc(angry, "When there's too bleedin' many of 'em!")
+        chatPlayer(quiz, "How can goats be a problem?")
+        chatNpc(laugh, "When there's too bleedin' many of 'em!")
         chatNpc(
             neutral,
             "As yer can see, on this hill, there's a... large goat herd. We think the wyrms used to eat 'em and " +
@@ -166,7 +166,7 @@ constructor(
             "Best plan o' action we came up with is the goat pit. It ain't pretty, but the goats are dumb enough " +
                 "for it t'work.",
         )
-        chatPlayer(quiz, "So how does goat herding come into this?")
+        chatPlayer(neutral, "So how does goat herding come into this?")
         chatNpc(neutral, "You herd the goats into the pit and they're dumb enough t' jump right in.")
         chatNpc(
             neutral,
@@ -179,13 +179,13 @@ constructor(
                 "of them mages, me pal Jeff reckons ye might be able to pull 'em around wit' a spell or two.",
         )
         chatNpc(
-            confused,
+            shifty,
             "Telly knee rectric grab? Dark le hure? I don't remember. If those names mean anything to ye, don't " +
                 "tell me. I'm better off not knowing.",
         )
-        chatPlayer(quiz, "So I just prod the goats into the pit?")
+        chatPlayer(neutral, "So I just prod the goats into the pit?")
         chatNpc(
-            neutral,
+            sad,
             "Aye, but the pit can only hold so many goats at a time. I reckon ye could fit more in if ye get " +
                 "better at animal handlin', but ye'd need to inspect the pit to tell, I reckon.",
         )
@@ -194,13 +194,13 @@ constructor(
             "Once ye've got goats in t'pit, ye'll need t'sort out the carcasses. Feel free t'keep any horns or fur " +
                 "ye can salvage. Just remember t'line the pit with spikes again once yer done.",
         )
+        VarPlayerIntMapSetter.set(player, INTRODUCTION, INTRO_DONE)
         chatPlayer(
             happy,
             "So, line the pit with spikes, herd the goats into the pit, sort the carcasses and repeat. Got it, " +
                 "thank you!",
         )
         chatNpc(angry, "Aye, ye could reduce me speech into a single line, ye bloody outsider...")
-        VarPlayerIntMapSetter.set(player, INTRODUCTION, INTRO_DONE)
     }
 
     private fun ProtectedAccess.questDone(): Boolean {
@@ -211,7 +211,13 @@ constructor(
 
     private fun ProtectedAccess.takeSpikes(count: Int) {
         if (count <= 0 || !questDone()) return
-        invAdd(inv, SPIKES, count)
+        val free = inv.freeSpace()
+        if (free == 0 || invAdd(inv, SPIKES, count, strict = false).failure) return
+        val taken = minOf(count, free)
+        anim(TAKE_SEQ)
+        soundSynth(TAKE_SYNTH)
+        // UNVERIFIED: the line for one set (recorded for five)
+        mes(if (taken == 1) "You take a set of wooden spikes." else "You take $taken sets of wooden spikes.")
     }
 
     private suspend fun ProtectedAccess.takeProd() {
@@ -221,6 +227,8 @@ constructor(
             inv.freeSpace() == 0 -> objbox(PROD, "You don't have room to take a cattleprod.")
             else -> {
                 invAdd(inv, PROD)
+                anim(TAKE_SEQ)
+                soundSynth(TAKE_SYNTH)
                 mes("You take a cattleprod.")
             }
         }
@@ -229,7 +237,7 @@ constructor(
     private suspend fun ProtectedAccess.pitOp() {
         when (vars[STATE]) {
             EMPTY -> line()
-            SPIKED -> inspect()
+            SPIKED -> mes("There are no goat remains in the pit.")
             else -> clear()
         }
     }
@@ -246,13 +254,13 @@ constructor(
             mes("You need some wooden spikes to line the pit.")
             return
         }
+        mes("You line the pit with wooden spikes.", ChatType.Spam)
         anim(LAY_SEQ)
-        // UNVERIFIED: the tick lining takes (guess; the animation lasts three)
-        delay(1)
+        delay(LINE_TICKS)
         if (vars[STATE] != EMPTY || invDel(inv, SPIKES).failure) return
         VarPlayerIntMapSetter.set(player, SPIKES_VARBIT, 1)
         VarPlayerIntMapSetter.set(player, STATE, SPIKED)
-        mes("You line the pit with wooden spikes.")
+        soundSynth(LINE_SYNTH)
     }
 
     private fun ProtectedAccess.inspect() {
@@ -267,6 +275,12 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.clear() {
+        if (inv.freeSpace() == 0) {
+            // UNVERIFIED: refusal wording (the line of other activities)
+            mes("You don't have enough inventory space.")
+            return
+        }
+        mes("You start sorting through the goat remains, breaking the spikes in the process.")
         VarPlayerIntMapSetter.set(player, SPIKES_VARBIT, 0)
         while (vars[IN_PIT] > 0) {
             if (inv.freeSpace() == 0) {
@@ -275,8 +289,7 @@ constructor(
                 return
             }
             anim(CLEAR_SEQ)
-            delay(1)
-            if (vars[IN_PIT] <= 0) return
+            soundSynth(TAKE_SYNTH)
             val loot = GoatPitDropTables.goat.roll(player, ArgMap()).toDropList().single().obj
             if (!pouchHunted(loot) && invAdd(inv, loot).failure) {
                 // UNVERIFIED: refusal wording (the line of other activities)
@@ -288,8 +301,10 @@ constructor(
             // UNVERIFIED: the pet is rolled for each goat cleared (guess; the wiki has the rate alone)
             pets.rollSkillingPet(player, PET, HUNTER, PET_BASE)
             player.setInPit(vars[IN_PIT] - 1)
+            if (vars[IN_PIT] > 0) delay(1)
         }
         VarPlayerIntMapSetter.set(player, STATE, EMPTY)
+        mesbox("There are no more goat remains in the pit.")
     }
 
     private fun ProtectedAccess.prod(goat: Npc) {
@@ -305,11 +320,9 @@ constructor(
         if (!canHerd()) return
         faceEntitySquare(goat)
         anim(PROD_SEQ)
-        // UNVERIFIED: the prod's sound (recorded on a sheep of Sheep Herder)
-        worldRepo.soundArea(goat.coords, PROD_SYNTH)
+        soundSynth(BLEAT_SYNTH)
         val dx = (goat.coords.x - player.coords.x).sign
         val dz = (goat.coords.z - player.coords.z).sign
-        // UNVERIFIED: the player may prod again at once, a goat on its way too (recorded on a sheep of Sheep Herder, two ticks apart)
         drive(goat, (1..PUSH_TILES).map { goat.coords.translate(dx * it, dz * it) }, JUMP_SEQ, PROD_XP)
     }
 
@@ -397,7 +410,8 @@ constructor(
         // UNVERIFIED: a goat falls for a player who has walked or teleported away, not for one who has logged out (guess)
         val player = fall.player.resolve(players)
         if (player == null || !player.canTakeGoat()) {
-            // UNVERIFIED: a goat whose pit is full or cleared when it gets there stays at the edge and wanders again (guess)
+            // UNVERIFIED: a goat whose pit is full when it gets there stays at the edge and wanders again (recorded for a pit without spikes)
+            if (player != null && player.vars[SPIKES_VARBIT] == 0) player.mes("You need to replace the spikes in the pit.")
             goat.queue(DRIVEN_QUEUE, DRIVEN_REST_TICKS)
             return
         }
@@ -407,7 +421,7 @@ constructor(
         player.setInPit(player.vars[IN_PIT] + 1)
         VarPlayerIntMapSetter.set(player, TRAPPED, 1)
         player.statAdvance(HUNTER, fall.xp)
-        if (player.vars[STATE] == FULL) player.mes("The pit is now filled with goats.", ChatType.Spam)
+        if (player.vars[STATE] == FULL) player.mes("The pit is now filled with goats.")
     }
 
     private fun Player.canTakeGoat(): Boolean =
@@ -458,15 +472,14 @@ constructor(
         const val IN_PIT = "varbit.goat_pit_inpit"
         const val SPIKES_VARBIT = "varbit.goat_pit_spikes"
 
-        // UNVERIFIED: the animation of lining the pit (its name in the cache)
         const val LAY_SEQ = "seq.goat_hunting_lay_spikes"
-        const val PROD_SEQ = "seq.cattleprod"
-        const val PROD_SYNTH = "synth.cattleprod"
-
-        // UNVERIFIED: the goat's jump when prodded, and that it is gone as it starts (its name in the cache)
+        const val LINE_TICKS = 2
+        const val LINE_SYNTH = "synth.ffg_goat_hunting_spawn_spikes_01"
+        const val TAKE_SEQ = "seq.human_pickuptable"
+        const val TAKE_SYNTH = "synth.pick2"
+        const val PROD_SEQ = "seq.cattleprod_walkmerge"
+        const val BLEAT_SYNTH = "synth.ffg_goat_hunting_goat_bleat_01"
         const val JUMP_SEQ = "seq.goat_hunting_jump_death"
-
-        // UNVERIFIED: the animation of clearing the pit, with no sound (guess)
         const val CLEAR_SEQ = "seq.human_pickupfloor"
         const val EMPTY = 0
         const val SPIKED = 1
@@ -481,8 +494,6 @@ constructor(
         const val FALL_QUEUE = "queue.generic_queue2"
         const val MAGIC = "stat.magic"
         val LURE_XP: Double get() = RULES.lureXpTenths / 10.0
-
-        // UNVERIFIED: the goat's end when lured (its name in the cache, where it has the sounds of the prodded goat's)
         const val LURE_DEATH_SEQ = "seq.goat_hunting_telegrab_death"
         const val TELEGRAB_PROJANIM = "projanim.goat_lure_telegrab"
         const val TELEGRAB_IMPACT_HEIGHT = 100

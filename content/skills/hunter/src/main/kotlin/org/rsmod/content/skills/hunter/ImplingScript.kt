@@ -91,7 +91,7 @@ constructor(
             return
         }
         if (!canCatch(net, jarRequired)) return
-        // UNVERIFIED: a crystal impling's catch, miss and flight (guess: any other's), and those of the maze's implings on a normal world (Leagues captures only)
+        // UNVERIFIED: a crystal impling's catch, miss and flight (guess: any other's)
         actionDelay = mapClock + SWING_TICKS
         faceEntitySquare(npc)
         anim(catchSeq(net))
@@ -115,7 +115,6 @@ constructor(
         statAdvance(HUNTER, xp.toDouble())
         val slot = inv.indexOfFirst { it?.id == jarId }
         if (slot >= 0) {
-            // UNVERIFIED: the words on a normal world (Leagues capture only)
             mes("You manage to catch the impling and squeeze it into a jar.", ChatType.Spam)
             invReplaceSlot(inv, slot, 1, ServerCacheManager.getItem(jar.asRSCM(RSCMType.OBJ))!!)
         } else {
@@ -128,7 +127,7 @@ constructor(
         if (IMPLING_JAR in inv) return true
         if (inv.freeSpace() == 0) {
             val how = if (net == null) "barehanded" else "without a jar"
-            // UNVERIFIED: the words with a net on a normal world (Leagues capture only)
+            // UNVERIFIED: the words with a net on a normal world (Leagues capture only; without a net it has them)
             mes("You'll need to clear some space in your pack to catch this impling $how.")
             return false
         }

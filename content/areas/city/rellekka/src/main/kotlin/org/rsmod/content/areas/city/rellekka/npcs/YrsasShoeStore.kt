@@ -41,9 +41,9 @@ class YrsasShoeStore @Inject constructor(private val shops: Shops) : PluginScrip
 
     private suspend fun Dialogue.yrsa(npc: Npc) {
         if (!player.isFremennik()) {
-            chatPlayer(happy, "Hello!")
+            chatPlayer(neutral, "Hello!")
             chatNpc(
-                sad,
+                neutral,
                 "I'm sorry outerlander, I cannot sell you any clothes. Our customs forbid it.",
             )
             return

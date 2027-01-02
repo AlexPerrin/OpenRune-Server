@@ -66,9 +66,8 @@ constructor(private val followers: PetFollowers, private val collision: Collisio
             return
         }
         if (!leaveFollower()) return
-        // UNVERIFIED: the movement on a normal world, on the far side from the first tick (Leagues captures only)
         val push = TIERS.first { statRandom(STRENGTH, it.low, it.high, invisibleBoost = 0) }
-        // UNVERIFIED: a push with Farmer's Affinity on a normal world, and any but the efficient one (Leagues capture only)
+        // UNVERIFIED: a push with Farmer's Affinity on a normal world (Leagues capture of the efficient one only)
         val affinity = player.affinityLeft > 0
         val ticks = if (affinity) push.ticks - AFFINITY_TICKS else push.ticks
         exactMove(coords, end, delay1 = 0, delay2 = ticks * CLIENT_CYCLES, dir = facing(dx, dz))

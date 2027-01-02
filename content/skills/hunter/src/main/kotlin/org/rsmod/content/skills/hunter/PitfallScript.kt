@@ -7,12 +7,14 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcMode
 import dev.openrune.types.ObjectServerType
 import dtx.core.ArgMap
+import dtx.rs.RSWeightedTable
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlin.math.sign
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.area.checker.AreaChecker
 import org.rsmod.api.combat.commons.player.combatPlayDefendAnim
+import org.rsmod.api.droptable.DropRollItem
 import org.rsmod.api.droptable.rollCount
 import org.rsmod.api.droptable.toDropList
 import org.rsmod.api.player.hit.modifier.StandardPlayerHitModifier
@@ -125,13 +127,10 @@ constructor(
         }
         // UNVERIFIED: the line at the trap limit (guess: that of the snares and the box trap)
         if (!limits.canLay(player, areas)) return
-        // UNVERIFIED: the animation of a pit being set (Leagues captures only)
         anim(SET_SEQ)
         if (invDel(inv, log).failure) return
-        // UNVERIFIED: the tick (Leagues captures only)
         delay(1)
         player.setPit(pit, bound.coords, STATE_SPIKED)
-        // UNVERIFIED: the sound (Leagues captures only)
         soundSynth(SET_SYNTH)
         val hunt = hunt(player)
         hunt.pits[pit.index] = PitTimer(PitState.Spiked, clock.cycle, bound.coords)
@@ -155,6 +154,7 @@ constructor(
         resetAnim()
         anim(JUMP_SEQ, delay = JUMP_SEQ_DELAY)
         worldRepo.soundArea(start, JUMP_SYNTH)
+        val spent = hunt(player).chases.filter { lastLeapt[it.npc] == pit.index }.map { it.creature }
         for (chase in hunt(player).chases) {
             if (lastLeapt[chase.npc] == pit.index || (chase.crossing?.stage ?: CrossStage.Approach) != CrossStage.Approach) continue
             val npc = chase.npc.resolve(npcList) ?: continue
@@ -162,6 +162,8 @@ constructor(
             chase.crossing = Crossing(pit, bound.coords, dir, dir.angle != bound.angleId * QUARTER_TURN, npc.size, clock.cycle)
         }
         delay(JUMP_TICKS)
+        // UNVERIFIED: the line for each creature (normal worlds have it for the larupia)
+        for (creature in spent) mes("The ${creature.name.substringAfter(' ')} won't jump the same pit twice in a row.")
     }
 
     private suspend fun ProtectedAccess.dismantle(pit: Pit) {
@@ -186,11 +188,8 @@ constructor(
             mes("You don't have enough inventory space.")
             return
         }
-        // UNVERIFIED: the line, and that it comes before the tick (Leagues captures only)
         mes("You dismantle the trap.", ChatType.Spam)
-        // UNVERIFIED: the animation (Leagues captures only)
         anim(SET_SEQ)
-        // UNVERIFIED: the tick (Leagues captures only)
         delay(1)
         val pits = hunt(player).pits
         if (pits[pit.index] !== timer || player.vars[pit.varbit] != state || !hasRoomForHunted(loot)) return
@@ -203,27 +202,24 @@ constructor(
             pits[pit.index] = next
         }
         for ((obj, count) in loot) if (!pouchHunted(obj, count)) invAdd(inv, obj, count)
-        // UNVERIFIED: a pit sends the loot tracker its catch (inferred from the recorded snares and falconry)
         lootTracker.track(player, LOOT_SOURCE, loot)
         statAdvance(HUNTER, creature.xp.toDouble())
-        // UNVERIFIED: the sound (Leagues captures only)
         soundSynth(DISMANTLE_SYNTH)
-        // UNVERIFIED: the line (Leagues captures only; a guess for the larupia and the moonlight antelope)
+        // UNVERIFIED: the line for each creature (normal worlds have it for the larupia)
         mes("You've caught ${creature.article} ${creature.name}!", ChatType.Spam)
     }
 
     private fun ProtectedAccess.rollLoot(creature: Creature): List<Pair<String, Int>> {
-        val loot = creature.loot.map { it to 1 }.toMutableList()
-        val rolled =
-            listOfNotNull(
-                creature.furs.takeIf { it.size == 2 }?.let { (perfect, tatty) ->
-                    PitfallDropTables.fur(perfect, tatty, catchChance256(FUR_LOW, FUR_HIGH, stat(HUNTER)))
-                },
-                creature.extra?.let { (obj, min, max) -> PitfallDropTables.extra(obj, min..max) },
-            )
-        for (table in rolled) loot += table.roll(player, ArgMap()).toDropList().map { it.obj to it.rollCount(random) }
-        return loot
+        val fur =
+            creature.furs.takeIf { it.size == 2 }?.let { (perfect, tatty) ->
+                PitfallDropTables.fur(perfect, tatty, catchChance256(FUR_LOW, FUR_HIGH, stat(HUNTER)))
+            }
+        val extra = creature.extra?.let { (obj, min, max) -> PitfallDropTables.extra(obj, min..max) }
+        return rolled(fur) + creature.loot.map { it to 1 } + rolled(extra)
     }
+
+    private fun ProtectedAccess.rolled(table: RSWeightedTable<Player, DropRollItem>?): List<Pair<String, Int>> =
+        table?.roll(player, ArgMap())?.toDropList().orEmpty().map { it.obj to it.rollCount(random) }
 
     private fun ProtectedAccess.tease(npc: Npc, creature: Creature) {
         if (stat(HUNTER) < creature.level) {
@@ -242,7 +238,6 @@ constructor(
                 chase.crossing == null && chasing != null && chasing !== npc && chasing.isSlotAssigned && chasing.isVisible
             }
         if (attacked) {
-            // UNVERIFIED: the line (Leagues captures only)
             mes("I'm already under attack!", ChatType.Spam)
             return
         }
@@ -250,7 +245,6 @@ constructor(
         if (hunts.values.any { (it !== hunt && it.chases.any { chase -> chase.npc == npc.uid }) || it.holds(npc.uid) }) return
         faceEntitySquare(npc)
         anim(TEASE_SEQ)
-        // UNVERIFIED: the sound (Leagues captures only)
         soundSynth(TEASE_SYNTH)
         npc.mode = NpcMode.None
         npc.facePlayer(player)
@@ -301,7 +295,6 @@ constructor(
 
     private fun Player.setPit(pit: Pit, coords: CoordGrid, state: Int, kept: Boolean = false) {
         VarPlayerIntMapSetter.set(this, pit.varbit, state)
-        // UNVERIFIED: the overlay timers of a pit (Leagues captures only)
         runClientScript(REMOVE_TIMER.asRSCM(RSCMType.CLIENTSCRIPT), coords.packed)
         // UNVERIFIED: a pit with a second creature, which does not collapse, has no timer (guess)
         if (kept) return
@@ -416,7 +409,6 @@ constructor(
             CrossStage.Leaping -> {
                 if (age < LEAP_TICKS) return
                 npc.telejump(collision, crossing.landing)
-                // UNVERIFIED: it attacks 4 ticks after it lands (seen once, Leagues capture)
                 chase.nextAttack = now + ATTACK_TICKS
                 chase.crossing = null
             }
@@ -609,7 +601,6 @@ constructor(
         const val ADD_TIMER = "clientscript.[clientscript,add_overlaytimer_coord]"
         const val REMOVE_TIMER = "clientscript.[clientscript,script6678]"
 
-        // UNVERIFIED: the line (Leagues captures only)
         const val COLLAPSE_TEXT = "The pitfall trap that you constructed has collapsed."
         const val PIT_SIZE = 2
         const val PIT_ROOM = 2
@@ -627,10 +618,10 @@ constructor(
         const val LEAP_PROJ_START = 53
         const val LEAP_PROJ_END = 90
 
-        // UNVERIFIED: 3 ticks for each creature (normal worlds have them for the kyatt alone)
+        // UNVERIFIED: 3 ticks for each creature (normal worlds have them for the larupia and the kyatt)
         const val FIRST_ATTACK_TICKS = 3
 
-        // UNVERIFIED: 4 ticks for the antelopes too (Leagues captures only; recorded for the kyatt, the wiki has the other two)
+        // UNVERIFIED: 4 ticks for the antelopes too (Leagues captures only; recorded for the larupia and the kyatt, the wiki has the graahk)
         const val ATTACK_TICKS = 4
 
         // UNVERIFIED: the range (guess)
@@ -642,7 +633,6 @@ constructor(
         const val FALL_TICKS = 3
         const val LEAP_TICKS = 2
 
-        // UNVERIFIED: 53 is the pitfall (the names in enum 4976)
         const val LOOT_SOURCE = 53
         private val RULES = HunterPitfallRulesRow.getRow("dbrow.hunter_pitfall_rules")
         val SPIKED_COLLAPSE_TICKS: Int = RULES.spikedCollapseTicks
