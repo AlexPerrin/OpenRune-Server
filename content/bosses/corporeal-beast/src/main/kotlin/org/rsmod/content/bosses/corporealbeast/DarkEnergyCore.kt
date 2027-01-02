@@ -80,7 +80,7 @@ constructor(deps: BossDeps, private val areas: AreaChecker, private val death: N
         )
         deps.extensionRegistry.register(LEECH) { context -> leech(context.npc, context.target) }
         deps.extensionRegistry.register(LEAP) { context -> leap(context.npc) }
-        onNpcQueue(CORE, "queue.death") {
+        onNpcQueue(checkNotNull(ServerCacheManager.getNpc(CORE)), "queue.death") {
             death.deathWithDrops(this)
             deps.ownerOf(npc)?.let(deps::clearOwnedNpcs)
         }
