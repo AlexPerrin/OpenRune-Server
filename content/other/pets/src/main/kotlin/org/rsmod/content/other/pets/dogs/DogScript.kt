@@ -37,8 +37,7 @@ constructor(private val followers: PetFollowers, private val care: DogCare) : Pl
     }
 
     private fun ProtectedAccess.drop(slot: Int, dog: DogForm) {
-        if (followers.hasFollower(player)) {
-            mes("You already have a follower.")
+        if (!followers.canDrop(this)) {
             return
         }
         if (!invDel(inv, dog.obj, count = 1, slot = slot).success) {

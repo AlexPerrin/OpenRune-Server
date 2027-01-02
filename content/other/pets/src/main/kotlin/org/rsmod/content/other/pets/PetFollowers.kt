@@ -65,6 +65,18 @@ constructor(
         return false
     }
 
+    fun canDrop(access: ProtectedAccess): Boolean {
+        val refusal =
+            when {
+                hasFollower(access.player) -> "You already have a follower."
+                access.inArea(FEARED_LAIR, access.player.coords) ->
+                    "Your follower hides in fear and won't come out."
+                else -> return true
+            }
+        access.mes(refusal)
+        return false
+    }
+
     fun spawn(player: Player, form: PetForm) {
         val previous = follower(player)
         val coords = previous?.coords ?: besideTile(player)
@@ -248,6 +260,7 @@ constructor(
         const val STUCK_TELEPORT_CYCLES = 5
         const val TELEPORT_DISTANCE = 12
         const val NO_FOLLOWER = 0
+        const val FEARED_LAIR = "area.corporeal_beast_lair"
         const val BLOCKED_FLAGS =
             CollisionFlag.BLOCK_WALK or CollisionFlag.BLOCK_PLAYERS or CollisionFlag.LOC
 

@@ -13,4 +13,5 @@ dependencies {
     implementation(projects.api.player)
     implementation(projects.api.random)
     implementation(projects.api.repo)
+    implementation(projects.content.other.pets)
 }
