@@ -3,6 +3,8 @@ id = "npc.corp_beast"
 inherit = "npc.corp_beast"
 huntMode = 8
 huntRange = 30
+timer = 7
+regenRate = 20
 # UNVERIFIED: how far its magic reaches (the wiki says only "outside of melee range").
 attackRange = 15
 maxRange = 30
