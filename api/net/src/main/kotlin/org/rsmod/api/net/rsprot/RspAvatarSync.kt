@@ -10,6 +10,7 @@ import org.rsmod.api.player.righthand
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.player.WornObjCustomisation
 import org.rsmod.game.entity.util.EntityFaceAngle
+import org.rsmod.game.entity.util.EntityFaceTarget
 import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.hit.Hitmark
 import org.rsmod.game.movement.MoveSpeed
@@ -23,7 +24,9 @@ class RspAvatarSync(private val infos: Infos) {
 
     private var knownCachedSpeed: MoveSpeed = MoveSpeed.Stationary
 
-    private var knownFaceEntity: Int? = -1
+    private var knownFaceEntity: EntityFaceTarget = EntityFaceTarget.NULL
+
+    private var knownFaceAngle: EntityFaceAngle = EntityFaceAngle.NULL
 
     private var knownNpcViewDistance: Int? = null
 
@@ -117,10 +120,17 @@ class RspAvatarSync(private val infos: Infos) {
     }
 
     private fun Player.applyFacePathingEntity() {
-        if (knownFaceEntity != faceEntity.entitySlot) {
-            playerExtendedInfo.setFaceTarget(faceEntity)
-            knownFaceEntity = faceEntity.entitySlot
+        val heldAngle = if (isFacingEntity) EntityFaceAngle.NULL else faceEntityAngle
+        if (knownFaceEntity == faceEntity && knownFaceAngle == heldAngle) {
+            return
         }
+        if (heldAngle != EntityFaceAngle.NULL) {
+            playerExtendedInfo.setFaceAngle(heldAngle.intValue)
+        } else {
+            playerExtendedInfo.setFaceTarget(faceEntity, faceEntityAngle)
+        }
+        knownFaceEntity = faceEntity
+        knownFaceAngle = heldAngle
     }
 
     private fun Player.applyFaceAngle() {

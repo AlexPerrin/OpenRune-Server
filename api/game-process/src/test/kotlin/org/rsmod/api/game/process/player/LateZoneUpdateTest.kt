@@ -108,7 +108,7 @@ class LateZoneUpdateTest {
             process = PlayerPostTickProcess(
                 events, players, zones, PlayerBuildAreaProcessor(),
                 PlayerRegionProcessor(regions, events), mockk(relaxed = true), mockk(relaxed = true),
-                mockk(relaxed = true), PlayerInvUpdateProcessor(players, exceptionHandler, emptySet()),
+                mockk(relaxed = true), mockk(relaxed = true), PlayerInvUpdateProcessor(players, exceptionHandler, emptySet()),
                 mockk(relaxed = true), exceptionHandler,
                 mockk<PlayerAutosaveOrchestrator>(relaxed = true),
                 hook?.let { setOf(PlayerPostTickHook { player -> it(player, updates) }) } ?: emptySet(),

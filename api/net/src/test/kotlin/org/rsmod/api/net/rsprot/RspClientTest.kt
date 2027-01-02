@@ -105,6 +105,7 @@ class RspClientTest {
             buildAreas = mockk(relaxed = true),
             regions = mockk(relaxed = true),
             facing = mockk(relaxed = true),
+            facedEntity = mockk(relaxed = true),
             mapUpdates = mockk(relaxed = true),
             runUpdates = mockk(relaxed = true),
             invUpdates = mockk(relaxed = true),

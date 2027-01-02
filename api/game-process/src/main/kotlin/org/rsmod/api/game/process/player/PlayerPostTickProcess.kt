@@ -23,6 +23,7 @@ constructor(
     private val buildAreas: PlayerBuildAreaProcessor,
     private val regions: PlayerRegionProcessor,
     private val facing: PlayerFaceSquareProcessor,
+    private val facedEntity: PlayerFaceEntityProcessor,
     private val mapUpdates: PlayerMapUpdateProcessor,
     private val runUpdates: PlayerRunUpdateProcessor,
     private val invUpdates: PlayerInvUpdateProcessor,
@@ -48,6 +49,7 @@ constructor(
         for (player in playerList) {
             player.tryOrDisconnect {
                 facing.process(this)
+                facedEntity.process(this)
                 regions.process(this)
                 buildAreas.process(this)
                 clientCycle.update(this)
