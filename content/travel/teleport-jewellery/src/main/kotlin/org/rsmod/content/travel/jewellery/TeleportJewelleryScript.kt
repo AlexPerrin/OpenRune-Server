@@ -9,6 +9,7 @@ import org.rsmod.api.area.checker.wildernessLevel
 import org.rsmod.api.death.PlayerRespawnPoint
 import org.rsmod.api.player.hook.ItemTeleportCaster
 import org.rsmod.api.player.hook.TeleportType
+import org.rsmod.api.player.ironman.isAnyIronman
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onOpHeld2
@@ -158,7 +159,7 @@ constructor(
             mesbox(LOCKED_DESTINATION)
             return null
         }
-        return landing(row)
+        return ironmanLanding(row) ?: landing(row)
     }
 
     private fun ProtectedAccess.isUnlocked(row: TeleportJewelleryDestinationsRow): Boolean {
@@ -168,6 +169,11 @@ constructor(
         }
         val varbit = row.unlockVarbit?.let { ServerCacheManager.getVarbit(it) }
         return varbit == null || player.vars[varbit] != 0
+    }
+
+    private fun ProtectedAccess.ironmanLanding(row: TeleportJewelleryDestinationsRow): CoordGrid? {
+        val level = row.ironmanLevel ?: return null
+        return row.ironmanCoords.takeIf { player.isAnyIronman && player.combatLevel >= level }
     }
 
     private fun ProtectedAccess.landing(row: TeleportJewelleryDestinationsRow): CoordGrid {

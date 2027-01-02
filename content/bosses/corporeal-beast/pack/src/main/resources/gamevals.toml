@@ -2,7 +2,7 @@
 corporeal_beast_lair = 24268
 
 [gamevals.dbrow]
-instance_corporeal_beast = -1
+instance_corporeal_beast = 52825
 
 [gamevals.projanim]
 corporeal_beast_magic = 41437
@@ -10,8 +10,9 @@ corporeal_beast_shard = 27410
 dark_core_leap = 44944
 
 [gamevals.queue]
-corporeal_beast_eject = -1
+corporeal_beast_eject = 24808
 
 [gamevals.varn]
 corporeal_beast_empty_pulses = 43220
+corporeal_beast_fighter = 24657
 dark_core_steadied = 17676

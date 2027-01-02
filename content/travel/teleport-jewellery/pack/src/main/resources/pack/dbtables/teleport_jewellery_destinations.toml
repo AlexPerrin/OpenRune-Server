@@ -9,6 +9,8 @@ unlock_varbit = "VARBIT"
 boost_stat = "STAT"
 boost_level = "INT"
 boost_coords = "COORDGRID"
+ironman_level = "INT"
+ironman_coords = "COORDGRID"
 
 [[dbrow.teleport_jewellery_glory_edgeville]]
 label = "Edgeville"
@@ -37,6 +39,9 @@ coords = [2519, 3572, 0]
 [[dbrow.teleport_jewellery_games_corporeal_beast]]
 label = "Corporeal Beast"
 coords = [2967, 4381, 2]
+ironman_level = 90
+# UNVERIFIED: the tile (the other lobby's, in the ironmen's copy of it).
+ironman_coords = [2967, 4253, 2]
 
 [[dbrow.teleport_jewellery_games_tears_of_guthix]]
 label = "Tears of Guthix"
