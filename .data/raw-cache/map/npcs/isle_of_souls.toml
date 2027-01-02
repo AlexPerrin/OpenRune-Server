@@ -209,12 +209,28 @@ npc = "npc.0_35_44_memberfish"
 coords = "0_35_44_48_31"
 
 [[spawn]]
+npc = "npc.0_35_44_memberfish"
+coords = "0_35_44_40_23"
+
+[[spawn]]
+npc = "npc.0_35_44_memberfish"
+coords = "0_35_44_48_32"
+
+[[spawn]]
 npc = "npc.0_35_46_rarefish"
 coords = "0_35_46_38_32"
 
 [[spawn]]
 npc = "npc.0_35_46_rarefish"
 coords = "0_35_46_46_30"
+
+[[spawn]]
+npc = "npc.0_35_46_rarefish"
+coords = "0_35_46_36_32"
+
+[[spawn]]
+npc = "npc.0_35_46_rarefish"
+coords = "0_35_46_47_30"
 
 [[spawn]]
 npc = "npc.butterfly_viceroy"

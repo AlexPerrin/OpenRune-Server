@@ -48,7 +48,7 @@ coords = "0_53_53_42_25"
 
 [[spawn]]
 npc = "npc.0_54_53_slimey_eel"
-coords = "0_54_53_23_42"
+coords = "0_54_53_22_39"
 
 [[spawn]]
 npc = "npc.0_54_53_slimey_eel"
@@ -60,7 +60,7 @@ coords = "0_54_53_26_38"
 
 [[spawn]]
 npc = "npc.0_54_53_slimey_eel"
-coords = "0_54_53_27_57"
+coords = "0_54_53_31_54"
 
 [[spawn]]
 npc = "npc.0_54_53_slimey_eel"
@@ -3886,15 +3886,15 @@ coords = "0_54_49_33_48"
 
 [[spawn]]
 npc = "npc.0_54_49_memberfish"
-coords = "0_54_49_34_47"
+coords = "0_54_49_53_44"
 
 [[spawn]]
 npc = "npc.0_54_49_memberfish"
-coords = "0_54_49_36_45"
+coords = "0_54_49_59_44"
 
 [[spawn]]
 npc = "npc.0_54_49_memberfish"
-coords = "0_54_49_38_42"
+coords = "0_54_49_62_41"
 
 [[spawn]]
 npc = "npc.0_55_49_memberfish"

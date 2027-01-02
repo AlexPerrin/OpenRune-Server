@@ -1,4 +1,16 @@
 [[spawn]]
+npc = "npc.0_49_37_memberfish"
+coords = "0_49_37_30_19"
+
+[[spawn]]
+npc = "npc.0_49_37_memberfish"
+coords = "0_49_37_44_13"
+
+[[spawn]]
+npc = "npc.0_49_37_memberfish"
+coords = "0_49_37_51_10"
+
+[[spawn]]
 npc = "npc.farming_gardener_calquat_3"
 coords = "0_48_37_52_36"
 

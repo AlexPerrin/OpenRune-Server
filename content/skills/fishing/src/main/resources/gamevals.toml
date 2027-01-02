@@ -138,6 +138,25 @@ fishing_area_53_53_slimey_eel = 29434
 fishing_area_55_49_memberfish = 51100
 fishing_area_minnow_west = 47293
 fishing_area_minnow_east = 31700
+fishing_area_19_48_freshfish = 34227
+fishing_area_20_52_freshfish = 43898
+fishing_area_21_51_freshfish = 37339
+fishing_area_22_52_freshfish = 51404
+fishing_area_24_49_freshfish = 32820
+fishing_area_24_51_memberfish = 34452
+fishing_area_24_51_saltfish = 49842
+fishing_area_25_50_freshfish = 35121
+fishing_area_26_54_rarefish = 35602
+fishing_area_29_53_memberfish = 31087
+fishing_area_38_42_memberfish = 48632
+fishing_area_38_42_rarefish = 30415
+fishing_area_42_42_memberfish = 38717
+fishing_area_47_41_memberfish = 35718
+fishing_area_47_46_saltfish = 44379
+fishing_area_49_37_memberfish = 44817
+fishing_area_54_49_memberfish = 42509
+fishing_area_54_53_slimey_eel = 36859
+fishing_area_swan_fishingspot = 43713
 
 [gamevals.content]
 net_bait_fishing_spot =65533
