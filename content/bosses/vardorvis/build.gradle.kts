@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.api.player)
     implementation(projects.api.playerOutput)
     implementation(projects.api.route)
+    implementation(projects.content.quest)
     implementation(projects.engine.game)
     implementation(projects.engine.plugin)
     testImplementation(libs.rsprot.api)
