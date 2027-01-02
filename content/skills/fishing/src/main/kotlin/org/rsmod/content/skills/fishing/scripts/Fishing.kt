@@ -176,6 +176,10 @@ constructor(
         method: FishingMethodRow,
     ): Boolean {
         val attempt = prepare(spot, method, started = true) ?: return false
+        if (npc.hasFlyingFish) {
+            feedFlyingFish(npc, attempt.active.anim)
+            return true
+        }
         if (actionDelay > mapClock) {
             if (attempt.bareHanded && skillAnimDelay < mapClock) {
                 anim(attempt.active.anim)

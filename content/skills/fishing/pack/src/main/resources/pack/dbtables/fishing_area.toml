@@ -9,6 +9,7 @@ max_stay = { type = "INT", default = 530 }
 leaps = { type = "BOOLEAN", default = true }
 sounds = { type = "INT", default = 2 }
 any_spot = { type = "BOOLEAN", default = false }
+flying_fish_rate = { type = "INT", default = 0 }
 # UNVERIFIED: how often a spot goes on to the next tile (counted over the 16 to 380 moves recorded of each area)
 next_chance = { type = "INT", default = 0 }
 
@@ -719,6 +720,7 @@ sounds = 1
 next_chance = 100
 min_stay = 25
 max_stay = 25
+flying_fish_rate = 10
 
 [[dbrow.fishing_area_minnow_east]]
 npcs = ["npc.minnow_fishingspot3", "npc.minnow_fishingspot4"]
@@ -737,3 +739,4 @@ sounds = 1
 next_chance = 100
 min_stay = 25
 max_stay = 25
+flying_fish_rate = 10

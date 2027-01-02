@@ -63,6 +63,9 @@ constructor(
         repeat(area.sounds) { worldRepo.soundArea(spot.coords, "synth.fish_swim") }
         spot.spawnCoords = dest
         if (area.leaps) spot.telejump(collision, dest) else spot.teleport(collision, dest)
+        if (area.flyingFishRate > 0) {
+            spot.hasFlyingFish = random.of(area.flyingFishRate) == 0
+        }
     }
 
     private fun pickTile(area: FishingAreaRow, from: CoordGrid, free: List<CoordGrid>): CoordGrid? {
