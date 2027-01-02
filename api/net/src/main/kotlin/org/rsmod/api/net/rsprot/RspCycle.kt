@@ -22,6 +22,7 @@ import net.rsprot.protocol.game.outgoing.zone.header.UpdateZonePartialFollowsV2
 import net.rsprot.protocol.message.OutgoingGameMessage
 import net.rsprot.protocol.message.ZoneProt
 import org.rsmod.api.registry.region.RegionRegistry
+import org.rsmod.api.utils.map.BuildAreaUtils
 import org.rsmod.game.client.ClientCycle
 import org.rsmod.game.entity.Player
 import org.rsmod.game.region.Region
@@ -58,6 +59,9 @@ class RspCycle(
 
     fun init(player: Player) {
         avatar.updateCoords(player)
+        player.buildArea = BuildAreaUtils.calculateBuildArea(ZoneKey.from(player.coords))
+        knownBuildArea = player.buildArea
+        updateRootBuildArea(player)
         player.queueRebuildLogin()
         infos.worldEntityInfo.updateRenderDistance(0)
     }
@@ -71,7 +75,6 @@ class RspCycle(
     }
 
     override fun forceSceneRebuild() {
-        // A flag, not a cleared `knownBuildArea`: `NULL` there means "login rebuild already sent".
         pendingSceneRebuild = true
         knownRegionUid = null
         cachedRegionZoneProvider = null
@@ -226,17 +229,20 @@ class RspCycle(
         result.getOrThrow().safeRelease()
     }
 
+    private fun updateRootBuildArea(player: Player) {
+        val zone = ZoneKey.from(player.buildArea)
+        infos.updateRootBuildArea(BuildArea(zone.x, zone.z))
+    }
+
     private fun Player.rebuildArea() {
         val staleBuildArea = pendingSceneRebuild || knownBuildArea != buildArea
         val recalcBuildArea = staleBuildArea && buildArea != CoordGrid.NULL
         if (recalcBuildArea) {
-            val zone = ZoneKey.from(buildArea)
-            val area = BuildArea(zone.x, zone.z)
-            infos.updateRootBuildArea(area)
+            updateRootBuildArea(this)
         }
 
         val forceRegionRebuild =
-            regionRebuildPending && regionUid != null && knownBuildArea != CoordGrid.NULL
+            regionUid != null && (regionRebuildPending || knownRegionUid == null)
         if (forceRegionRebuild) {
             knownRegionUid = null
             cachedRegionZoneProvider = null
@@ -246,15 +252,6 @@ class RspCycle(
             return
         }
         pendingSceneRebuild = false
-
-        // Skip log-in rebuild as RebuildLogin is already sent, unless a login script moved the
-        // player into a region: the client then needs the region's rebuild on the same tick.
-        if (knownBuildArea == CoordGrid.NULL) {
-            knownBuildArea = buildArea
-            if (regionUid == null) {
-                return
-            }
-        }
 
         val scene = sceneBuildArea
         if (scene != null) {
