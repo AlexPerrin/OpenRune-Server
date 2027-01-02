@@ -176,7 +176,8 @@ class GrandExchangeScriptTest {
         val lawRune = checkNotNull(ServerCacheManager.getItem("obj.lawrune"))
         val offer = Offer(lawRune, sell = true, price = 200, count = 5)
         val owner = OfferOwner(other.worldType, other.characterId)
-        book.load(listOf(StoredOffer(owner, 0, offer), StoredOffer(owner, 1, null)), emptyList())
+        val offers = listOf(StoredOffer(owner, 0, offer), StoredOffer(owner, 1, null))
+        book.load(StoredExchange(offers, emptyList(), emptyList()))
         assertFalse(book.isOpenTo(other))
         assertTrue(book.isOpenTo(player))
         assertTrue(book[other].slots.all { it == null })
@@ -249,11 +250,14 @@ class GrandExchangeScriptTest {
                 val account = book[trader]
                 account.purchases.values.map { StoredPurchases(account.owner, it) }
             }
-        val restarted = OfferBook().apply { load(offers, purchases) }
+        val trades = traders.flatMap { trader -> book[trader].trades.map { StoredTrade(book[trader].owner, it) } }
+        val restarted = OfferBook().apply { load(StoredExchange(offers, purchases, trades)) }
         assertTrue(restarted.resume(first + 4 * hour - 1).isEmpty())
         val changed = restarted.resume(first + 4 * hour)
         assertEquals(setOf(restarted[player], restarted[other]), changed)
         assertTrue(restarted.resume(first + 5 * hour).isEmpty())
+        assertEquals(listOf(60, 50), restarted[player].trades.map { it.count })
+        assertEquals(listOf(100, 40), restarted[other].trades.map { it.count })
 
         val after = traders.flatMap { restarted[it].slots.mapNotNull { slot -> slot?.offer } }
         val (sold, bought) = after.partition { it.sell }
@@ -272,7 +276,7 @@ class GrandExchangeScriptTest {
         runInjectedGameTest(OfferBook::class, null, GrandExchangeScript::class) { injected ->
             scope = this
             book = injected
-            book.load(emptyList(), emptyList())
+            book.load(StoredExchange(emptyList(), emptyList(), emptyList()))
             player.placeAt(CoordGrid(0, 50, 50, 21, 18))
             open(player)
             other = trader(CoordGrid(0, 50, 50, 25, 18))

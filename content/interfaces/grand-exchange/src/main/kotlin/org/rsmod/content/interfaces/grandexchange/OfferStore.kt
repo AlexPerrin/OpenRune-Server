@@ -21,6 +21,14 @@ data class StoredOffer(val owner: OfferOwner, val slot: Int, val offer: Offer?)
 
 data class StoredPurchases(val owner: OfferOwner, val purchases: Purchases)
 
+data class StoredTrade(val owner: OfferOwner, val trade: Trade)
+
+data class StoredExchange(
+    val offers: List<StoredOffer>,
+    val purchases: List<StoredPurchases>,
+    val trades: List<StoredTrade>,
+)
+
 class OfferStore
 @Inject
 constructor(
@@ -33,18 +41,19 @@ constructor(
 
     fun isRejecting(): Boolean = accountManager.isSaverRejectingExchanges()
 
-    fun load(onLoaded: (List<StoredOffer>, List<StoredPurchases>) -> Unit) {
+    fun load(onLoaded: (StoredExchange) -> Unit) {
         val world = serverConfig.world
         val worldTypes = WorldType.supportedFrom(serverConfig.worldTypes)
         db.request(
             request = { connection ->
                 val offers = worldTypes.flatMap { select(connection, world, it) }
                 val purchases = worldTypes.flatMap { selectPurchases(connection, world, it) }
-                GameDbResult.Ok(offers to purchases)
+                val trades = worldTypes.flatMap { selectTrades(connection, world, it) }
+                GameDbResult.Ok(StoredExchange(offers, purchases, trades))
             },
             response = { result ->
                 when {
-                    result.isOk() -> onLoaded(result.value.first, result.value.second)
+                    result.isOk() -> onLoaded(result.value)
                     result == GameDbResult.Err.InternalShutdownError -> Unit
                     else -> {
                         logger.error { "Could not load the Grand Exchange offers: $result" }
@@ -75,10 +84,12 @@ constructor(
                     slot?.offer?.let { if (account.owner in online) it.told() else it }
                 }
             val purchases = account.purchases.values.map { Purchases(it.obj, it.since, it.bought) }
+            val trades = account.trades.toList()
             account.owner.characterId to
                 CharacterDataStage.Save { connection, characterId ->
                     replace(connection, schema, world, characterId, offers)
                     replacePurchases(connection, schema, world, characterId, purchases)
+                    replaceTrades(connection, schema, world, characterId, trades)
                 }
         }
     }
@@ -127,6 +138,37 @@ constructor(
                                 bought = rows.getInt("bought"),
                             )
                         add(StoredPurchases(owner, purchases))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun selectTrades(
+        connection: DatabaseConnection,
+        world: Int,
+        worldType: WorldType,
+    ): List<StoredTrade> {
+        val table = "${worldType.key}.ge_trades"
+        connection.prepareStatement("CREATE TABLE IF NOT EXISTS $table $TRADE_COLUMNS").use {
+            it.executeUpdate()
+        }
+        val select = "SELECT * FROM $table WHERE world = ? ORDER BY character_id, place"
+        return connection.prepareStatement(select).use { statement ->
+            statement.setInt(1, world)
+            statement.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        val owner = OfferOwner(worldType, rows.getInt("character_id"))
+                        val trade =
+                            Trade(
+                                obj = rows.getString("obj"),
+                                sell = rows.getBoolean("sell"),
+                                count = rows.getInt("count"),
+                                gold = rows.getLong("gold"),
+                                fee = rows.getLong("fee"),
+                            )
+                        add(StoredTrade(owner, trade))
                     }
                 }
             }
@@ -221,6 +263,36 @@ constructor(
         }
     }
 
+    private fun replaceTrades(
+        connection: DatabaseConnection,
+        schema: String,
+        world: Int,
+        characterId: Int,
+        trades: List<Trade>,
+    ) {
+        val delete = "DELETE FROM $schema.ge_trades WHERE world = ? AND character_id = ?"
+        connection.prepareStatement(delete).use {
+            it.setInt(1, world)
+            it.setInt(2, characterId)
+            it.executeUpdate()
+        }
+        val insert = "INSERT INTO $schema.ge_trades VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        connection.prepareStatement(insert).use {
+            for ((place, trade) in trades.withIndex()) {
+                it.setInt(1, world)
+                it.setInt(2, characterId)
+                it.setInt(3, place)
+                it.setString(4, trade.obj)
+                it.setBoolean(5, trade.sell)
+                it.setInt(6, trade.count)
+                it.setLong(7, trade.gold)
+                it.setLong(8, trade.fee)
+                it.addBatch()
+            }
+            it.executeBatch()
+        }
+    }
+
     private companion object {
         private const val COLUMNS =
             "(world INT NOT NULL, " +
@@ -248,5 +320,16 @@ constructor(
                 "since BIGINT NOT NULL, " +
                 "bought INT NOT NULL, " +
                 "PRIMARY KEY (world, character_id, obj))"
+
+        private const val TRADE_COLUMNS =
+            "(world INT NOT NULL, " +
+                "character_id INT NOT NULL, " +
+                "place INT NOT NULL, " +
+                "obj TEXT NOT NULL, " +
+                "sell BOOLEAN NOT NULL, " +
+                "count INT NOT NULL, " +
+                "gold BIGINT NOT NULL, " +
+                "fee BIGINT NOT NULL, " +
+                "PRIMARY KEY (world, character_id, place))"
     }
 }
