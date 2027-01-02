@@ -703,7 +703,6 @@ constructor(
         val item: String = itemType.internalName
         val failTicks: Int = if (snare) 1 else SETTLE_TICKS
 
-        // UNVERIFIED: a box trap's 100 ticks once broken or full (Leagues captures only)
         val brokenTicks: Int = if (snare) COLLAPSE_TICKS - failTicks else COLLAPSE_TICKS
         val trappingSynth: String = if (snare) SNARE_TRAPPING_SYNTH else BOX_TRAPPING_SYNTH
 

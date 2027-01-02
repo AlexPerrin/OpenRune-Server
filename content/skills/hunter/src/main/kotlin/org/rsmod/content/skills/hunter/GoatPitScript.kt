@@ -275,27 +275,18 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.clear() {
-        if (inv.freeSpace() == 0) {
-            // UNVERIFIED: refusal wording (the line of other activities)
-            mes("You don't have enough inventory space.")
-            return
+        // UNVERIFIED: a clearing that starts with a full inventory leaves the spikes whole (guess; recorded halfway)
+        if (inv.freeSpace() == 0) return noSpace()
+        if (vars[SPIKES_VARBIT] != 0) {
+            mes("You start sorting through the goat remains, breaking the spikes in the process.")
+            VarPlayerIntMapSetter.set(player, SPIKES_VARBIT, 0)
         }
-        mes("You start sorting through the goat remains, breaking the spikes in the process.")
-        VarPlayerIntMapSetter.set(player, SPIKES_VARBIT, 0)
         while (vars[IN_PIT] > 0) {
-            if (inv.freeSpace() == 0) {
-                // UNVERIFIED: refusal wording (the line of other activities)
-                mes("You don't have enough inventory space.")
-                return
-            }
+            if (inv.freeSpace() == 0) return noSpace()
             anim(CLEAR_SEQ)
             soundSynth(TAKE_SYNTH)
             val loot = GoatPitDropTables.goat.roll(player, ArgMap()).toDropList().single().obj
-            if (!pouchHunted(loot) && invAdd(inv, loot).failure) {
-                // UNVERIFIED: refusal wording (the line of other activities)
-                mes("You don't have enough inventory space.")
-                return
-            }
+            if (!pouchHunted(loot) && invAdd(inv, loot).failure) return noSpace()
             lootTracker.track(player, RULES.lootSource, listOf(loot to 1))
             statAdvance(HUNTER, harvestXp(statBase(HUNTER)).toDouble())
             // UNVERIFIED: the pet is rolled for each goat cleared (guess; the wiki has the rate alone)
@@ -305,6 +296,10 @@ constructor(
         }
         VarPlayerIntMapSetter.set(player, STATE, EMPTY)
         mesbox("There are no more goat remains in the pit.")
+    }
+
+    private suspend fun ProtectedAccess.noSpace() {
+        mesbox("You don't have enough space to sort through the goat remains.")
     }
 
     private fun ProtectedAccess.prod(goat: Npc) {
