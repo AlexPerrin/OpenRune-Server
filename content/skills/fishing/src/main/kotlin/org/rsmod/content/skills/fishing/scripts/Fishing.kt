@@ -201,31 +201,30 @@ constructor(
         started: Boolean,
     ): FishAttempt? {
         val rows = rows()
-        val bareHandFallback = method.fallback.takeIf { it >= 0 }
-        val active =
-            if (!hasMethodTool(method) && bareHandFallback != null) {
-                method(bareHandFallback)
-            } else {
-                method
-            }
+        fun unlockedBy(by: FishingMethodRow) =
+            FishingCatchLogic.unlocked(spot.spotId, by.methodId, player.fishingLvl, rows)
+        val bareHands = method.fallback.takeIf { it >= 0 && !hasMethodTool(method) }?.let { method(it) }
+        val active = bareHands?.takeIf { unlockedBy(it).isNotEmpty() } ?: method
 
-        val unlocked = FishingCatchLogic.unlocked(spot.spotId, active.methodId, player.fishingLvl, rows)
+        val unlocked = unlockedBy(active)
         val bait = resolveBait(active)
         val hasBait =
             bait == null || invTotal(inv, bait) > 0 || !player.skillNeedsBait("stat.fishing")
 
         when (FishingCatchLogic.attemptGate(active.bait, hasMethodTool(active), hasBait, unlocked)) {
             Gate.NoTool -> {
+                resetAnim()
                 mesbox(active.msg)
                 return null
             }
             Gate.NoBait -> {
-                if (started) noBaitLeft(bait) else mes("You don't have any bait left.")
+                if (started) noBaitLeft(bait) else noBait(active)
                 return null
             }
             Gate.LevelTooLow -> {
                 val min = FishingCatchLogic.minLevel(spot.spotId, active.methodId, rows)
-                mes("You need a Fishing level of $min to fish here.")
+                resetAnim()
+                mesbox(active.levelMsg.format(min))
                 return null
             }
             Gate.Ok -> {}
@@ -254,17 +253,20 @@ constructor(
                 eligible
             }
         if (fitting.isEmpty()) {
-            if (started) {
-                resetAnim()
-                mesbox("You can't carry any more fish.", synth = FULL_SOUND)
-            } else {
-                mes("Your inventory is too full to hold any more fish.")
-                soundSynth(FULL_SOUND)
-            }
+            resetAnim()
+            // UNVERIFIED: a click with a full inventory is told what ends the fishing (no recording has one)
+            mesbox(active.fullMsg, synth = FULL_SOUND)
             return null
         }
 
         return FishAttempt(active, bait, fitting)
+    }
+
+    private suspend fun ProtectedAccess.noBait(method: FishingMethodRow) {
+        if (method.bait != FEATHER) {
+            resetAnim()
+        }
+        mesbox(method.noBaitMsg)
     }
 
     private suspend fun ProtectedAccess.noBaitLeft(bait: String?) {

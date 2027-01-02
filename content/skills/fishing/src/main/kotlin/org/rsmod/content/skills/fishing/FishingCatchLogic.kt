@@ -38,9 +38,9 @@ object FishingCatchLogic {
         hasBait: Boolean,
         unlocked: List<FishRow>,
     ): Gate = when {
+        unlocked.isEmpty() -> Gate.LevelTooLow
         !hasTool -> Gate.NoTool
         bait != null && !hasBait -> Gate.NoBait
-        unlocked.isEmpty() -> Gate.LevelTooLow
         else -> Gate.Ok
     }
 
