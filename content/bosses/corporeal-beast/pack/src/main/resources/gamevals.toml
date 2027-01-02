@@ -7,4 +7,5 @@ corporeal_beast_shard = 27410
 dark_core_leap = 44944
 
 [gamevals.varn]
+corporeal_beast_empty_pulses = -1
 dark_core_steadied = 17676

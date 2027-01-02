@@ -13,13 +13,12 @@ public class NpcRegenProcessor {
             return
         }
 
-        if (regenClock == 0) {
-            regenClock = regenRate
-            regenStats()
+        if (++regenClock < regenRate) {
             return
         }
 
-        regenClock--
+        regenClock = 0
+        regenStats()
     }
 
     private fun Npc.regenStats() {

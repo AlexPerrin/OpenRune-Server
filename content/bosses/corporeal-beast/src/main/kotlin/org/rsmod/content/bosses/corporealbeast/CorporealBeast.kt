@@ -1,20 +1,25 @@
 package org.rsmod.content.bosses.corporealbeast
 
 import jakarta.inject.Inject
+import org.rsmod.annotations.InternalApi
 import org.rsmod.api.bosses.dsl.*
 import org.rsmod.api.bosses.runtime.BossCombat
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.bosses.runtime.BossPluginScript
 import org.rsmod.api.bosses.runtime.clearOwnedNpcs
+import org.rsmod.api.bosses.runtime.runAbility
+import org.rsmod.api.bosses.runtime.startEncounter
 import org.rsmod.api.bosses.spec.Condition
 import org.rsmod.api.bosses.spec.Effect
 import org.rsmod.api.bosses.spec.TargetExpr
 import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.npc.events.NpcHitEvents
+import org.rsmod.api.npc.isAliveInWorld
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.ui.ifCloseOverlay
 import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.script.onAiTimer
 import org.rsmod.api.script.onArea
 import org.rsmod.api.script.onAreaExit
 import org.rsmod.events.EventBus
@@ -26,16 +31,14 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 class CorporealBeast
 @Inject
-constructor(deps: BossDeps, private val eventBus: EventBus, private val core: DarkEnergyCore) :
-    BossPluginScript(deps) {
+constructor(
+    deps: BossDeps,
+    private val eventBus: EventBus,
+    private val core: DarkEnergyCore,
+    private val healing: CorporealBeastHealing,
+) : BossPluginScript(deps) {
 
     private var Player.damageDealt by intVarBit("varbit.corp_beast_damage")
-
-    private val isStoodUnder = Condition.Custom { beast, _ ->
-        deps.playerList.any {
-            it.isValidTarget() && it.level == beast.level && beast.isWithinDistance(it, 0)
-        }
-    }
 
     private val hasNoCore = Condition.Custom { beast, _ -> !core.isOut(beast) }
 
@@ -67,7 +70,7 @@ constructor(deps: BossDeps, private val eventBus: EventBus, private val core: Da
                 }
             }
 
-            every(STOMP_INTERVAL, whenever(isStoodUnder, stomp()))
+            ability(STOMP, stomp())
             onIncomingHit(rollCore, requires = hitDamageAtLeast(CORE_HIT))
         }
 
@@ -75,11 +78,30 @@ constructor(deps: BossDeps, private val eventBus: EventBus, private val core: Da
         BossCombat.register(this, spec, deps, onHit = { onBeastHit() })
         deps.extensionRegistry.register(SEND_CORE) { context -> core.send(context.npc) }
 
+        onAiTimer("npc.corp_beast") { if (npc.isAliveInWorld()) npc.pulse() }
+
         onArea(DarkEnergyCore.LAIR) {
             if (!player.isFightingBeast()) player.damageDealt = 0
             player.ifOpenOverlay(DAMAGE_COUNT, DAMAGE_COUNT_TARGET, eventBus)
         }
         onAreaExit(DarkEnergyCore.LAIR) { player.ifCloseOverlay(DAMAGE_COUNT, eventBus) }
+    }
+
+    private fun Npc.pulse() {
+        val under =
+            deps.playerList.firstOrNull {
+                it.isValidTarget() && it.level == level && isWithinDistance(it, 0)
+            }
+        if (under != null) deps.runAbility(this, under, STOMP)
+        if (healing.isLeftAlone(this)) reset() else healing.heal(this)
+    }
+
+    // UNVERIFIED: that the counts go with the reset (the news says only "in full").
+    @OptIn(InternalApi::class)
+    private fun Npc.reset() {
+        clearCounts(this)
+        deps.startEncounter(this, spec)
+        setRespawnValues()
     }
 
     // UNVERIFIED: which of the two attack animations it plays when.
@@ -207,9 +229,11 @@ constructor(deps: BossDeps, private val eventBus: EventBus, private val core: Da
         if (npc.hitpoints > 0) return
         deps.clearOwnedNpcs(npc)
         // UNVERIFIED: the tick the counts go back to 0; RuneLite sees it before the beast is gone.
-        deps.worldQueues.add(1) {
-            deps.playerList.filter { it.hasHurt(npc) }.forEach { it.damageDealt = 0 }
-        }
+        deps.worldQueues.add(1) { clearCounts(npc) }
+    }
+
+    private fun clearCounts(beast: Npc) {
+        deps.playerList.filter { it.hasHurt(beast) }.forEach { it.damageDealt = 0 }
     }
 
     private fun Player.isFightingBeast(): Boolean =
@@ -245,7 +269,7 @@ constructor(deps: BossDeps, private val eventBus: EventBus, private val core: Da
         private const val SHARD_REACH = 3
         private const val MAGIC_PENETRATION = 67
 
-        private const val STOMP_INTERVAL = 7
+        private const val STOMP = "stomp"
         private val STOMP_DAMAGE = 30..51
 
         private const val CORE_ODDS = 8
