@@ -148,7 +148,6 @@ name = "black warlock"
 mix_two_dose = "obj.hunter_mix_warlock_2dose"
 mix_effect_constant = 4
 mix_one_dose = "obj.hunter_mix_warlock_1dose"
-# UNVERIFIED: its line (guess from those of the ruby harvest and the snowy knight)
 caught_text = "You catch and release the black warlock butterfly."
 caught_spotanim = "spotanim.hunting_butterfly_warlock_out_spot_anim"
 release_spotanim = "spotanim.hunting_butterfly_warlock_out_spot_anim_no_trail"
@@ -178,7 +177,6 @@ mix_one_dose = "obj.hunter_mix_sunmoth_1dose"
 # UNVERIFIED: its line (Leagues capture only)
 caught_text = "You release the sunlight moth."
 caught_spotanim = "spotanim.hunting_moth_sunlight_out_spot_anim"
-# UNVERIFIED: its spotanim from a jar (guess by name)
 release_spotanim = "spotanim.hunting_moth_sunlight_out_spot_anim_no_trail"
 # UNVERIFIED: its respawn (one capture, of the moonlight moth that wanders little)
 respawn_ticks = 11

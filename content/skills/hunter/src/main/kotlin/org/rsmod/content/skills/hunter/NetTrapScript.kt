@@ -162,7 +162,6 @@ constructor(
         traps[original.coords] = trap
         trap.treeLoc = replaceTree(trap, tree.setting)
         arriveDelay()
-        // UNVERIFIED: the line (Leagues captures only)
         mes("You begin setting up a trap.", ChatType.Spam)
         anim(SET_SEQ)
         worldRepo.locAnim(trap.treeLoc!!, SETTING_LOC_SEQ)
@@ -176,7 +175,6 @@ constructor(
         trap.treeLoc = replaceTree(trap, tree.set)
         val netLoc = locRepo.add(net, tree.netSet, Int.MAX_VALUE, original.angle, original.shape)
         trap.netLoc = netLoc
-        // UNVERIFIED: the timer over a set net (Leagues captures only)
         HunterTrapScript.overlayTimer(player, netLoc, HunterTrapScript.SET_COLOUR)
         enter(trap, State.Set)
         player.softTimer(TIMER, 1)
@@ -189,16 +187,18 @@ constructor(
             mes("You don't have enough inventory space.")
             return
         }
-        // UNVERIFIED: a net that caught nothing is dismantled with the animation of a full one (Leagues captures only)
-        anim(CHECK_SEQ)
-        // UNVERIFIED: the sound (Leagues captures only; a guess for a net that failed)
-        soundSynth(HunterTrapScript.DISMANTLE_SYNTH)
-        // UNVERIFIED: and in the ticks of a full one (Leagues captures only)
-        delay(CHECK_TICKS)
+        if (trap.state == State.Set) {
+            anim(CHECK_SEQ)
+            soundSynth(HunterTrapScript.DISMANTLE_SYNTH)
+            delay(CHECK_TICKS)
+        } else {
+            anim(RESET_SEQ)
+            soundSynth(HunterTrapScript.DISMANTLE_SYNTH, delay = FULL_SYNTH_DELAY)
+            delay(1)
+        }
         if (traps[trap.tree.coords] !== trap || (trap.state != State.Set && trap.state != State.Reset)) return
         if (invAdd(inv, NET_TRAP).failure) return
         clear(trap)
-        // UNVERIFIED: the line (Leagues captures only; normal worlds have it for a snare)
         mes("You dismantle the trap.", ChatType.Spam)
     }
 
@@ -246,7 +246,6 @@ constructor(
             return false
         }
         anim(CHECK_SEQ)
-        // UNVERIFIED: the sound and its delay (Leagues captures only)
         soundSynth(HunterTrapScript.DISMANTLE_SYNTH, delay = FULL_SYNTH_DELAY)
         delay(CHECK_TICKS)
         if (traps[trap.tree.coords] !== trap || trap.state != State.Full) return false
@@ -254,7 +253,6 @@ constructor(
         clear(trap)
         // UNVERIFIED: a salamander falls to the ground when only the net trap fits (guess)
         invAddOrDrop(objRepo, loot)
-        // UNVERIFIED: a net trap sends the loot tracker its catch (inferred from the recorded snares and falconry)
         lootTracker.track(player, LOOT_SOURCE, listOf(loot to 1))
         statAdvance(HUNTER, trap.def.xp)
         // UNVERIFIED: a salamander that falls to the ground is a catch of Sherlock's challenge too (guess)
@@ -264,7 +262,7 @@ constructor(
                 SkillingActionContext.Product(HUNTER, loot, 1, trap.def.xp, SkillingProductSource.Hunting),
             )
         )
-        // UNVERIFIED: the lines and their order (Leagues captures only, normal worlds have the second for a snare; a guess for the red and black salamanders)
+        // UNVERIFIED: the lines and their order for each salamander (normal worlds have them for the swamp lizard and the orange salamander)
         trap.def.youngText?.let { mes(it, ChatType.Spam) }
         mes("You dismantle the trap.", ChatType.Spam)
         if (trap.def.youngText == null) mes("You've caught ${trap.def.article} ${trap.def.name}.", ChatType.Spam)
@@ -279,6 +277,8 @@ constructor(
             else -> return
         }
         if (traps.containsKey(trap.tree.coords) || NET_TRAP !in inv) return
+        // UNVERIFIED: a full net is relaid as one that failed (guess)
+        walk(trap.net)
         delay(RELAY_TICKS)
         if (traps.containsKey(trap.tree.coords)) return
         set(trap.def, trap.tree)
@@ -301,13 +301,11 @@ constructor(
                 State.Setting -> {}
                 State.Set -> {
                     if (age == STEP_OFF_TICKS && coords == trap.net && !isBusy && !isBusy2) {
-                        // UNVERIFIED: the hunter steps off the net, to the west first (Leagues captures only)
                         tilesBeside(trap.net).firstOrNull()?.let { walk(it) }
                     }
                     val lured = trap.lured
                     when {
                         lured != null -> approach(trap, lured)
-                        // UNVERIFIED: the ticks until a set net collapses (Leagues captures only; the wiki has about a minute)
                         age > HunterTrapScript.COLLAPSE_TICKS -> collapse(trap)
                         age >= FIRST_LURE_TICKS -> {
                             if ((age - FIRST_LURE_TICKS) % HunterTrapScript.ATTEMPT_TICKS == 0) trap.near = around(trap)
@@ -317,14 +315,13 @@ constructor(
                 }
                 State.Catching -> if (age >= SETTLE_TICKS) {
                     trap.treeLoc = replaceCaught(trap, trap.def.full)
-                    // UNVERIFIED: the timer over a full net (Leagues captures only)
                     HunterTrapScript.overlayTimer(this, trap.treeLoc!!, HunterTrapScript.FULL_COLOUR, HunterTrapScript.COLLAPSE_TICKS)
                     enter(trap, State.Full)
                 }
                 State.Failing -> if (age >= SETTLE_TICKS) toReset(trap)
-                // UNVERIFIED: the ticks until a full or an empty net collapses (Leagues captures only; the wiki has about a minute)
-                State.Full,
-                State.Reset -> if (age >= HunterTrapScript.COLLAPSE_TICKS) collapse(trap)
+                // UNVERIFIED: a full or a failed net collapses as its timer ends (the timers alone are recorded)
+                State.Full -> if (age >= HunterTrapScript.COLLAPSE_TICKS) collapse(trap)
+                State.Reset -> if (age >= FAILED_COLLAPSE_TICKS) collapse(trap)
             }
         }
     }
@@ -412,19 +409,17 @@ constructor(
         }
     }
 
-    private fun toReset(trap: NetTrap) {
+    private fun Player.toReset(trap: NetTrap) {
         restoreTree(trap)
         trap.treeLoc = replaceTree(trap, trap.def.upReset)
         trap.netLoc = locRepo.add(trap.net, trap.def.netReset, Int.MAX_VALUE, trap.tree.angle, trap.tree.shape)
-        // UNVERIFIED: no timer over a net that failed (guess)
+        HunterTrapScript.overlayTimer(this, trap.netLoc!!, HunterTrapScript.BROKEN_COLOUR, FAILED_COLLAPSE_TICKS)
         enter(trap, State.Reset)
     }
 
     private fun Player.collapse(trap: NetTrap) {
         clear(trap)
-        // UNVERIFIED: a collapsed net trap lies where the net was, for its owner alone (Leagues captures only)
         lay(trap.net)
-        // UNVERIFIED: the line (Leagues captures only)
         mes("The net trap that you set has collapsed.", ChatType.Spam)
     }
 
@@ -438,7 +433,6 @@ constructor(
     }
 
     private fun Player.lay(net: CoordGrid) {
-        // UNVERIFIED: the ticks on the ground (Leagues captures only; the wiki has about a minute)
         val ticks = HunterTrapScript.OBJ_DURATION
         objRepo.add(NET_TRAP, net, ticks, receiver = this, reveal = ticks)
     }
@@ -554,7 +548,6 @@ constructor(
         const val TIMER = "timer.hunter_net_traps"
         private val RULES = HunterNetTrapRow.getRow("dbrow.hunter_net_trap")
 
-        // UNVERIFIED: the tick (Leagues captures only)
         const val STEP_OFF_TICKS = 1
         const val ROPE = "obj.rope"
         const val SMALL_NET = "obj.net"
@@ -562,18 +555,17 @@ constructor(
         const val SET_SEQ = "seq.hunting_setting_sapling_trap"
         const val SETTING_LOC_SEQ = "seq.hunting_sapling_setting"
         const val CHECK_SEQ = "seq.human_hunting_dismantle_net"
+        const val RESET_SEQ = "seq.human_pickupfloor"
         const val SET_SYNTH = "synth.hunting_set_twitchnet"
         const val CATCH_SYNTH = "synth.salamander_hit"
         const val SPRING_SYNTH = "synth.hunting_twitchnet"
 
-        // UNVERIFIED: 56 is the net trap (the names in enum 4976)
         const val LOOT_SOURCE = 56
         val NET_TRAP_LEVEL: Int = RULES.level
 
-        // UNVERIFIED: 19 ticks, and 3 from the jump to the roll, for each salamander (normal worlds have them for the orange and the tecu one)
+        // UNVERIFIED: 19 ticks, and 3 from the jump to the roll, for each salamander (normal worlds have the 3 for the swamp, the orange and the tecu one, the 19 for the last two)
         const val FIRST_LURE_TICKS = 19
 
-        // UNVERIFIED: the range (Leagues captures only)
         const val LURE_RANGE = 2
 
         // UNVERIFIED: the ticks (the rule of the bird snare)
@@ -583,15 +575,15 @@ constructor(
         const val STILL_ROLL_DELAY = 1
         const val ROLL_DELAY = 3
         const val SETTLE_TICKS = 2
+        val FAILED_COLLAPSE_TICKS: Int get() = HunterTrapScript.COLLAPSE_TICKS - SETTLE_TICKS
 
-        // UNVERIFIED: 2 ticks for each salamander, and the animation (normal worlds have them for the orange one)
+        // UNVERIFIED: 2 ticks for each salamander, and the animation (normal worlds have them for the swamp and the orange one)
         const val CHECK_TICKS = 2
         const val FULL_SYNTH_DELAY = 25
 
-        // UNVERIFIED: the ticks (Leagues captures only)
         const val RELAY_TICKS = 4
 
-        // UNVERIFIED: 6 ticks for each salamander (recorded for the orange one alone)
+        // UNVERIFIED: 6 ticks for each salamander (recorded for the swamp and the orange one)
         const val RESPAWN_TICKS = 6
     }
 }

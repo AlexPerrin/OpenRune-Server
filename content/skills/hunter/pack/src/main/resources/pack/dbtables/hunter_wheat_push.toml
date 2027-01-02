@@ -10,7 +10,7 @@ seq = "SEQ"
 message = "STRING"
 affinity_seq = "SEQ"
 
-# UNVERIFIED: the lines and animations of the three on a normal world (Leagues captures only)
+# UNVERIFIED: the animations with Farmer's Affinity on a normal world (Leagues capture of the efficient one only)
 [[dbrow.hunter_wheat_push_efficient]]
 low = 0
 high = 100

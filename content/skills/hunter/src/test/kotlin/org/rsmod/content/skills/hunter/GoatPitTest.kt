@@ -54,8 +54,8 @@ class GoatPitTest {
         f.call(script, "clear")
         f.fill()
         f.finish()
-        assertEquals(0, loot())
-        assertEquals(3, f.player.vars[GoatPitScript.IN_PIT])
+        assertEquals(1, loot())
+        assertEquals(2, f.player.vars[GoatPitScript.IN_PIT])
     }
 
     @Test

@@ -483,8 +483,7 @@ constructor(
     private suspend fun ProtectedAccess.retrieve(falcon: Npc) {
         val flight = flightOn(player, falcon)
         if (flight == null) {
-            // UNVERIFIED: the words at another player's falcon (guess)
-            mes("This isn't your falcon.")
+            mes("This isn't your bird.")
             return
         }
         anim(RETRIEVE_SEQ)

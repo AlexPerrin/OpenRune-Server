@@ -184,8 +184,10 @@ constructor(
         anim(PICKUP_SEQ)
         soundSynth(PLACE_SYNTH)
         if (held < rules.seedsNeeded) {
-            // UNVERIFIED: a partly filled house is its tier's second loc, and nothing is said (cache only)
             setState(player, space, house.tier.bareState + PARTLY_SEEDED)
+            val added = "You add $count x ${used.name.lowercase()} to the birdhouse."
+            mes(added, ChatType.Spam)
+            mesbox(added)
             return
         }
         VarPlayerIntMapSetter.set(player, space.seededVarp, nowMinutes())
@@ -314,20 +316,17 @@ constructor(
 
     internal suspend fun ProtectedAccess.reset(space: Space) {
         if (!empty(space)) return
-        delay(1)
+        delay(2)
         val carried = carriedHouse()
         if (carried != null) {
-            // UNVERIFIED: a carried house is placed two ticks after the emptying (guess from the wiki)
-            delay(1)
+            // UNVERIFIED: a carried house is placed two ticks after the emptying (guess: one is made from logs then)
             build(space, carried)
             return
         }
         if (tiers.none { it.logs.internalName in inv }) {
-            delay(1)
             mes("You need logs to make a birdhouse.")
             return
         }
-        // UNVERIFIED: building from logs starts one tick after the emptying (guess from the wiki)
         // UNVERIFIED: nothing is said when a tool or a level is lacking (guess)
         buildFromLogs(space)
     }
@@ -341,7 +340,6 @@ constructor(
             }
         if (buildable.isEmpty() || !canCraft()) return false
         val tier = if (buildable.size == 1) buildable.single() else chooseLogs(buildable) ?: return true
-        // UNVERIFIED: the Imcando hammer's animation (cache name only)
         anim(if (holdsImcandoHammer()) CraftingConstants.ANIM_BIRDHOUSE_IMCANDO else CraftingConstants.ANIM_BIRDHOUSE)
         soundSynth(MAKE_SYNTH)
         delay(2)

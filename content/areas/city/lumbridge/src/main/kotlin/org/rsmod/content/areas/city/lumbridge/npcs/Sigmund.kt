@@ -11,7 +11,7 @@ class Sigmund : PluginScript() {
     }
 
     private suspend fun Dialogue.sigmundDialogue() {
-        chatNpc(quiz, "Can I help you?")
+        chatNpc(neutral, "Can I help you?")
         when (choice2("Do you have any quests for me?", 1, "Who are you?", 2)) {
             1 -> {
                 chatPlayer(quiz, "Do you have any quests for me?")

@@ -7,7 +7,7 @@ npc = "NPC"
 level = "INT"
 xp = "INT"
 full_locs = "LOC"
-# UNVERIFIED: the order of the loot, fur and splinters last (Leagues captures only)
+# UNVERIFIED: the order of the loot for each creature (normal worlds have it for the larupia, fur first)
 loot = "OBJ"
 furs = "OBJ"
 max_hit = "INT"
@@ -30,12 +30,10 @@ full_locs = ["loc.hunter_pitfall_full_larupia", "loc.hunter_pitfall_full_larupia
 loot = ["obj.big_bones", "obj.hunting_larupia_meat"]
 furs = ["obj.hunting_fur_jaguar_perfect", "obj.hunting_fur_jaguar_shabby"]
 max_hit = 5
-# UNVERIFIED: the attack, its sound and how the fall looks are those of the kyatt (no capture shows a larupia at either)
 attack_seq = "seq.hunter_big_cat_bite"
-attack_synth = "synth.tiger_attack"
+attack_synth = "synth.panther_attack"
 fall_seq = "seq.hunter_bigcat_fall_in_pit"
 caught_synth = "synth.panther_death"
-# UNVERIFIED: the leap is that of the other two, its spotanims by their names (guess)
 leap_spotanims = ["spotanim.hunter_larupia_leaptrap_proj1", "spotanim.hunter_larupia_leaptrap_proj2"]
 respawn_ticks = 6
 # UNVERIFIED: the curve 120 to 380 (guess)

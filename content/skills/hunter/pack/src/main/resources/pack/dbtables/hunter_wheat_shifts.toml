@@ -6,7 +6,6 @@ surround = "LOC"
 grown = { type = "COORDGRID", count = 2 }
 wilted = { type = "COORDGRID", count = 2 }
 
-# UNVERIFIED: the stretches and their order on a normal world (Leagues capture only)
 [[dbrow.hunter_wheat_shifts_rings]]
 surround = "loc.ii_maze_wheat_surround_gate"
 grown = [

@@ -16,7 +16,7 @@ spear_bonus = 13
 # UNVERIFIED: a perfect fur by the Hunter level, from 96 to 320 of 256 (guess)
 fur_low = 96
 fur_high = 320
-# UNVERIFIED: 300 ticks for a spiked pit and 142 for a full one (Leagues captures only)
+# UNVERIFIED: 300 ticks for a spiked pit (its timer; the one normal-world pit seen to collapse took 324)
 spiked_collapse_ticks = 300
 full_collapse_ticks = 142
 pit_locs = [

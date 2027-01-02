@@ -255,8 +255,7 @@ xp = 1200
 low = 48
 high = 90
 loot_source = 108
-# UNVERIFIED: the line of this catch (no recording and no wiki page has it)
-message = "You catch a monkfish."
+message = "You catch a fresh monkfish."
 
 [[dbrow.fishing_raw_rainbow_fish]]
 fish = "obj.hunting_raw_fish_special"
