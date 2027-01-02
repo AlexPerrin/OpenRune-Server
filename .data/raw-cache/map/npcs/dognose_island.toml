@@ -1,4 +1,8 @@
 [[spawn]]
+npc = "npc.0_47_41_memberfish"
+coords = "0_47_41_45_8"
+
+[[spawn]]
 npc = "npc.hunting_bird_jungle"
 coords = "0_47_41_40_24"
 

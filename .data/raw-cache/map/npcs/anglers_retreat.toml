@@ -1,4 +1,20 @@
 [[spawn]]
+npc = "npc.0_38_42_memberfish"
+coords = "0_38_42_42_7"
+
+[[spawn]]
+npc = "npc.0_38_42_memberfish"
+coords = "0_38_42_44_7"
+
+[[spawn]]
+npc = "npc.0_38_42_rarefish"
+coords = "0_38_42_32_24"
+
+[[spawn]]
+npc = "npc.0_38_42_rarefish"
+coords = "0_38_42_33_14"
+
+[[spawn]]
 npc = "npc.butterfly_ruby"
 coords = "0_38_42_39_20"
 

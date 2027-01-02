@@ -6571,6 +6571,10 @@ npc = "npc.0_28_56_saltfish"
 coords = "0_28_56_48_11"
 
 [[spawn]]
+npc = "npc.0_29_53_memberfish"
+coords = "0_29_53_33_45"
+
+[[spawn]]
 npc = "npc.akd_barbarian_1"
 coords = "0_24_53_48_41"
 

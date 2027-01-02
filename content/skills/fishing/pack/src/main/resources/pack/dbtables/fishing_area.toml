@@ -23,6 +23,14 @@ tiles = [
     [1209, 3753, 0],
 ]
 
+[[dbrow.fishing_area_19_48_freshfish]]
+npcs = ["npc.0_19_48_freshfish"]
+tiles = [
+    [1263, 3131, 0],
+    [1266, 3132, 0],
+    [1267, 3132, 0],
+]
+
 [[dbrow.fishing_area_19_55_brut_fishing_spot]]
 npcs = ["npc.0_19_55_brut_fishing_spot"]
 tiles = [
@@ -47,6 +55,43 @@ npcs = ["npc.0_19_58_memberfish"]
 tiles = [
     [1221, 3713, 0],
     [1221, 3714, 0],
+]
+
+# UNVERIFIED: 1293,3382 (the wiki's pin; the recordings show the other five)
+[[dbrow.fishing_area_20_52_freshfish]]
+npcs = ["npc.0_20_52_freshfish"]
+tiles = [
+    [1285, 3381, 0],
+    [1288, 3382, 0],
+    [1290, 3382, 0],
+    [1292, 3382, 0],
+    [1293, 3382, 0],
+    [1295, 3382, 0],
+]
+
+[[dbrow.fishing_area_21_51_freshfish]]
+npcs = ["npc.0_21_51_freshfish"]
+tiles = [
+    [1394, 3311, 0],
+    [1394, 3313, 0],
+    [1394, 3314, 0],
+    [1396, 3301, 0],
+    [1397, 3304, 0],
+    [1397, 3305, 0],
+    [1398, 3311, 0],
+]
+
+[[dbrow.fishing_area_22_52_freshfish]]
+npcs = ["npc.0_22_52_freshfish"]
+tiles = [
+    [1447, 3331, 0],
+    [1449, 3330, 0],
+    [1450, 3330, 0],
+    [1456, 3330, 0],
+    [1459, 3330, 0],
+    [1461, 3331, 0],
+    [1462, 3331, 0],
+    [1464, 3332, 0],
 ]
 
 [[dbrow.fishing_area_23_53_saltfish]]
@@ -76,6 +121,33 @@ tiles = [
     [1494, 3443, 0],
 ]
 
+[[dbrow.fishing_area_24_49_freshfish]]
+npcs = ["npc.0_24_49_freshfish"]
+tiles = [
+    [1542, 3184, 0],
+    [1550, 3186, 0],
+    [1552, 3188, 0],
+    [1553, 3188, 0],
+]
+
+[[dbrow.fishing_area_24_51_memberfish]]
+npcs = ["npc.0_24_51_memberfish"]
+tiles = [
+    [1582, 3303, 0],
+    [1584, 3299, 0],
+    [1588, 3300, 0],
+    [1594, 3296, 0],
+]
+
+[[dbrow.fishing_area_24_51_saltfish]]
+npcs = ["npc.0_24_51_saltfish"]
+tiles = [
+    [1562, 3329, 0],
+    [1565, 3327, 0],
+    [1570, 3325, 0],
+    [1573, 3322, 0],
+]
+
 [[dbrow.fishing_area_24_53_saltfish]]
 npcs = ["npc.0_24_53_saltfish"]
 tiles = [
@@ -84,6 +156,14 @@ tiles = [
     [1536, 3414, 0],
     [1539, 3415, 0],
     [1542, 3417, 0],
+]
+
+[[dbrow.fishing_area_25_50_freshfish]]
+npcs = ["npc.0_25_50_freshfish"]
+tiles = [
+    [1623, 3233, 0],
+    [1625, 3237, 0],
+    [1625, 3238, 0],
 ]
 
 [[dbrow.fishing_area_25_55_freshfish]]
@@ -101,6 +181,14 @@ tiles = [
     [1676, 3489, 0],
     [1676, 3490, 0],
     [1678, 3492, 0],
+]
+
+[[dbrow.fishing_area_26_54_rarefish]]
+npcs = ["npc.0_26_54_rarefish"]
+tiles = [
+    [1668, 3473, 0],
+    [1668, 3475, 0],
+    [1672, 3469, 0],
 ]
 
 [[dbrow.fishing_area_26_56_freshfish]]
@@ -158,6 +246,15 @@ tiles = [
     [1841, 3627, 0],
     [1842, 3619, 0],
     [1843, 3633, 0],
+]
+
+[[dbrow.fishing_area_29_53_memberfish]]
+npcs = ["npc.0_29_53_memberfish"]
+tiles = [
+    [1888, 3440, 0],
+    [1889, 3437, 0],
+    [1891, 3433, 0],
+    [1891, 3434, 0],
 ]
 
 [[dbrow.fishing_area_34_50_freshfish]]
@@ -234,6 +331,27 @@ tiles = [
 leaps = false
 sounds = 0
 any_spot = true
+
+[[dbrow.fishing_area_38_42_memberfish]]
+npcs = ["npc.0_38_42_memberfish"]
+tiles = [
+    [2472, 2694, 0],
+    [2474, 2695, 0],
+    [2475, 2695, 0],
+    [2476, 2695, 0],
+    [2477, 2695, 0],
+]
+
+# UNVERIFIED: 2465,2701 and 2465,2703 (the wiki's pins; the recordings show the other three)
+[[dbrow.fishing_area_38_42_rarefish]]
+npcs = ["npc.0_38_42_rarefish"]
+tiles = [
+    [2464, 2712, 0],
+    [2464, 2713, 0],
+    [2465, 2701, 0],
+    [2465, 2702, 0],
+    [2465, 2703, 0],
+]
 
 [[dbrow.fishing_area_38_49_freshfish]]
 npcs = ["npc.0_38_49_freshfish"]
@@ -416,6 +534,13 @@ sounds = 0
 any_spot = true
 next_chance = 20
 
+[[dbrow.fishing_area_42_42_memberfish]]
+npcs = ["npc.0_42_42_memberfish"]
+tiles = [
+    [2694, 2706, 0],
+    [2707, 2698, 0],
+]
+
 [[dbrow.fishing_area_42_55_freshfish]]
 npcs = ["npc.0_42_55_freshfish"]
 tiles = [
@@ -552,6 +677,23 @@ tiles = [
     [2996, 3159, 0],
 ]
 
+# UNVERIFIED: 3051,2632 and 3057,2633 (the wiki's pins; the one recording shows 3053,2632)
+[[dbrow.fishing_area_47_41_memberfish]]
+npcs = ["npc.0_47_41_memberfish"]
+tiles = [
+    [3051, 2632, 0],
+    [3053, 2632, 0],
+    [3057, 2633, 0],
+]
+
+[[dbrow.fishing_area_47_46_saltfish]]
+npcs = ["npc.0_47_46_saltfish"]
+tiles = [
+    [3032, 2994, 0],
+    [3032, 2995, 0],
+    [3033, 2999, 0],
+]
+
 [[dbrow.fishing_area_48_50_saltfish]]
 npcs = ["npc.0_48_50_saltfish"]
 tiles = [
@@ -569,6 +711,18 @@ tiles = [
     [3110, 3432, 0],
     [3110, 3433, 0],
     [3110, 3434, 0],
+]
+
+[[dbrow.fishing_area_49_37_memberfish]]
+npcs = ["npc.0_49_37_memberfish"]
+tiles = [
+    [3162, 2387, 0],
+    [3166, 2387, 0],
+    [3175, 2383, 0],
+    [3180, 2381, 0],
+    [3187, 2378, 0],
+    [3191, 2376, 0],
+    [3198, 2373, 0],
 ]
 
 [[dbrow.fishing_area_49_149_cavefish]]
@@ -683,6 +837,44 @@ leaps = false
 sounds = 0
 any_spot = true
 
+# UNVERIFIED: the tiles from 3472,3196 to 3494,3178 but 3474,3193 (the wiki's pins; the recordings show the other six)
+[[dbrow.fishing_area_54_49_memberfish]]
+npcs = ["npc.0_54_49_memberfish"]
+tiles = [
+    [3471, 3199, 0],
+    [3472, 3196, 0],
+    [3474, 3193, 0],
+    [3476, 3191, 0],
+    [3479, 3189, 0],
+    [3482, 3186, 0],
+    [3484, 3185, 0],
+    [3486, 3184, 0],
+    [3489, 3184, 0],
+    [3490, 3183, 0],
+    [3492, 3181, 0],
+    [3494, 3178, 0],
+    [3509, 3180, 0],
+    [3512, 3178, 0],
+    [3515, 3180, 0],
+    [3518, 3177, 0],
+]
+
+# UNVERIFIED: 3479,3434 and 3483,3449 (the wiki's pins; the recordings show the other five), and that the spots go silently, any of them (as the eels of 53_51 and 53_53; none is seen in the tick it goes)
+[[dbrow.fishing_area_54_53_slimey_eel]]
+npcs = ["npc.0_54_53_slimey_eel"]
+tiles = [
+    [3478, 3431, 0],
+    [3479, 3434, 0],
+    [3481, 3437, 0],
+    [3482, 3430, 0],
+    [3483, 3449, 0],
+    [3487, 3446, 0],
+    [3490, 3444, 0],
+]
+leaps = false
+sounds = 0
+any_spot = true
+
 # UNVERIFIED: 3531,3169 (our spawn; the recordings show the other twelve)
 [[dbrow.fishing_area_55_49_memberfish]]
 npcs = ["npc.0_55_49_memberfish"]
@@ -703,6 +895,24 @@ tiles = [
 ]
 
 # UNVERIFIED: who fishes minnows stops as the spot moves (as at every other spot; no recording has it)
+# UNVERIFIED: 2311,3704 2326,3700 2343,3702 and 2349,3702 (the wiki's pins; the recordings show the other eight)
+[[dbrow.fishing_area_swan_fishingspot]]
+npcs = ["npc.swan_fishingspot"]
+tiles = [
+    [2310, 3697, 0],
+    [2310, 3704, 0],
+    [2311, 3704, 0],
+    [2326, 3700, 0],
+    [2341, 3702, 0],
+    [2343, 3702, 0],
+    [2345, 3702, 0],
+    [2346, 3702, 0],
+    [2347, 3702, 0],
+    [2348, 3702, 0],
+    [2349, 3702, 0],
+    [2352, 3703, 0],
+]
+
 [[dbrow.fishing_area_minnow_west]]
 npcs = ["npc.minnow_fishingspot1", "npc.minnow_fishingspot2"]
 tiles = [

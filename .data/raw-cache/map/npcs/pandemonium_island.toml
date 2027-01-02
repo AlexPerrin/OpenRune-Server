@@ -1,4 +1,8 @@
 [[spawn]]
+npc = "npc.0_47_46_saltfish"
+coords = "0_47_46_24_51"
+
+[[spawn]]
 npc = "npc.brass_hand_harry"
 coords = "0_47_46_35_21"
 

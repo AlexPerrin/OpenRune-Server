@@ -27,6 +27,10 @@ npc = "npc.0_45_48_karambwan"
 coords = "0_45_48_19_47"
 
 [[spawn]]
+npc = "npc.0_45_48_karambwan"
+coords = "0_45_48_48_40"
+
+[[spawn]]
 npc = "npc.0_45_49_rarefish"
 coords = "0_45_49_43_44"
 

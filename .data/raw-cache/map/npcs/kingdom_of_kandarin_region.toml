@@ -3444,15 +3444,15 @@ coords = "0_36_57_40_30"
 
 [[spawn]]
 npc = "npc.swan_fishingspot"
-coords = "0_36_57_22_52"
+coords = "0_36_57_41_54"
 
 [[spawn]]
 npc = "npc.swan_fishingspot"
-coords = "0_36_57_39_54"
+coords = "0_36_57_44_54"
 
 [[spawn]]
 npc = "npc.swan_fishingspot"
-coords = "0_36_57_45_54"
+coords = "0_36_57_48_55"
 
 [[spawn]]
 npc = "npc.swan_fishingspot"
@@ -3460,7 +3460,7 @@ coords = "0_36_57_6_49"
 
 [[spawn]]
 npc = "npc.swan_fishingspot"
-coords = "0_36_57_7_56"
+coords = "0_36_57_37_54"
 
 [[spawn]]
 npc = "npc.swan_franklin"

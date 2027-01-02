@@ -1,4 +1,68 @@
 [[spawn]]
+npc = "npc.0_19_48_freshfish"
+coords = "0_19_48_50_60"
+
+[[spawn]]
+npc = "npc.0_20_52_freshfish"
+coords = "0_20_52_8_54"
+
+[[spawn]]
+npc = "npc.0_20_52_freshfish"
+coords = "0_20_52_15_54"
+
+[[spawn]]
+npc = "npc.0_21_51_freshfish"
+coords = "0_21_51_50_49"
+
+[[spawn]]
+npc = "npc.0_21_51_freshfish"
+coords = "0_21_51_53_41"
+
+[[spawn]]
+npc = "npc.0_21_51_freshfish"
+coords = "0_21_51_54_47"
+
+[[spawn]]
+npc = "npc.0_22_52_freshfish"
+coords = "0_22_52_42_2"
+
+[[spawn]]
+npc = "npc.0_22_52_freshfish"
+coords = "0_22_52_53_3"
+
+[[spawn]]
+npc = "npc.0_24_49_freshfish"
+coords = "0_24_49_14_50"
+
+[[spawn]]
+npc = "npc.0_24_49_freshfish"
+coords = "0_24_49_17_52"
+
+[[spawn]]
+npc = "npc.0_24_51_memberfish"
+coords = "0_24_51_52_36"
+
+[[spawn]]
+npc = "npc.0_24_51_memberfish"
+coords = "0_24_51_58_32"
+
+[[spawn]]
+npc = "npc.0_24_51_saltfish"
+coords = "0_24_51_29_63"
+
+[[spawn]]
+npc = "npc.0_24_51_saltfish"
+coords = "0_24_51_34_61"
+
+[[spawn]]
+npc = "npc.0_25_50_freshfish"
+coords = "0_25_50_23_33"
+
+[[spawn]]
+npc = "npc.0_25_50_freshfish"
+coords = "0_25_50_25_37"
+
+[[spawn]]
 npc = "npc.misc_rabbit2"
 coords = "0_20_54_54_6"
 
