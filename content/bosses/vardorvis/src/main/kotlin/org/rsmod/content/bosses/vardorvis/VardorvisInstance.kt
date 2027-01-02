@@ -11,9 +11,11 @@ import org.rsmod.api.instances.withInstanceEnterTransition
 import org.rsmod.api.instances.withInstanceLeaveTransition
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLoc5
-import org.rsmod.api.script.onPlayerInit
+import org.rsmod.api.script.onPlayerLogin
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
@@ -45,16 +47,20 @@ class VardorvisInstance @Inject constructor(registry: BossInstanceRegistry) :
             withInstanceEnterTransition(InstanceEnterTransition(message = ENTER_MESSAGE), enter)
         }
 
-        onPlayerInit {
-            if (player.stranglewoodProgress < STRANGLEWOOD_UNLOCKED) {
-                player.stranglewoodProgress = STRANGLEWOOD_UNLOCKED
-            }
-        }
+        onPlayerLogin { player.openStranglewood() }
 
         onEnterObject { enterInstance() }
         // "Leave" is the second option, and the shared exit only handles the first.
         onOpLoc2("loc.vardorvis_exit") { leaveArena() }
         ARENA_ESCAPE_LOCS.forEach { loc -> onOpLoc5(loc) { leaveArena() } }
+    }
+
+    private fun Player.openStranglewood() {
+        if (stranglewoodProgress == STRANGLEWOOD_NEVER_EARNED) stranglewoodProgress = 0
+        if (stranglewoodProgress >= STRANGLEWOOD_COMPLETE) return
+        if (QuestRequirements.hasReached(this, DESERT_TREASURE_II, STRANGLEWOOD_VARBIT, STRANGLEWOOD_COMPLETE)) {
+            showVarBit(STRANGLEWOOD_VARBIT, STRANGLEWOOD_COMPLETE)
+        }
     }
 
     private suspend fun ProtectedAccess.leaveArena() {
@@ -99,7 +105,11 @@ class VardorvisInstance @Inject constructor(registry: BossInstanceRegistry) :
 
         private const val STRANGLEWOOD_VARBIT = "varbit.dt2_stranglewood"
 
-        private const val STRANGLEWOOD_UNLOCKED = 37
+        private const val STRANGLEWOOD_COMPLETE = 56
+
+        private const val STRANGLEWOOD_NEVER_EARNED = 37
+
+        private const val DESERT_TREASURE_II = "quest_deserttreasure2"
 
         private const val ARENA_REGION = 4405
 
