@@ -335,15 +335,17 @@ class AccountSaveCoherenceTest {
         every { saver.queueTogether(any(), any()) } answers {
             service.queueTogether(firstArg(), secondArg())
         }
+        every { saver.queueRecords(any(), any()) } answers { service.queueRecords(firstArg(), secondArg()) }
         fun record(text: String) =
             CharacterDataStage.Save { _, characterId -> written[characterId] = text }
         manager.saveExchange(player(characterId = 2), mapOf(2 to record("first"), 9 to record("first")))
         service.run()
         manager.saveExchange(player(characterId = 3), mapOf(3 to record("second"), 9 to record("second")))
+        manager.saveExchange(WorldType.MAIN, mapOf(9 to record("third")))
 
         available = true
         service.shutdown()
-        assertEquals(mapOf(2 to "first", 9 to "second", 3 to "second"), stored)
+        assertEquals(mapOf(2 to "first", 9 to "third", 3 to "second"), stored)
     }
 
     @Test

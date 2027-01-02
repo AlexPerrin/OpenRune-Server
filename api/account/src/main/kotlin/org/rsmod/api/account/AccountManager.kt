@@ -59,6 +59,10 @@ constructor(
         }
     }
 
+    public fun saveExchange(worldType: WorldType, records: Map<Int, CharacterDataStage.Save>) {
+        saver.queueRecords(worldType, records)
+    }
+
     /** Exchanges should not be started or committed while this is `true`. */
     public fun isSaverRejectingExchanges(): Boolean = saver.isRejectingExchanges()
 

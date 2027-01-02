@@ -43,7 +43,7 @@ constructor(
     private val exchangeSnapshotCount = AtomicInteger(0)
 
     public fun queue(request: AccountSaveRequest) {
-        pendingRequests.add(SaveGroup(listOf(request), exchange = false))
+        pendingRequests.add(SaveGroup(request.worldType, listOf(request), exchange = false))
     }
 
     /**
@@ -62,9 +62,13 @@ constructor(
         require(requests.distinctBy { it.worldType }.size == 1) {
             "Characters saved together must share a world type: $requests"
         }
-        val group = SaveGroup(requests, exchange = true, records)
+        val group = SaveGroup(requests.first().worldType, requests, exchange = true, records)
         exchangeSnapshotCount.addAndGet(group.exchangeSnapshots)
         pendingRequests.add(group)
+    }
+
+    public fun queueRecords(worldType: WorldType, records: Map<Int, CharacterDataStage.Save>) {
+        pendingRequests.add(SaveGroup(worldType, emptyList(), exchange = true, records))
     }
 
     /** Whether too many exchanges are still waiting to be saved. Safe to call from any thread. */
@@ -324,16 +328,19 @@ constructor(
 
     /** Holds only the [latest] snapshot of each character, but every callback still owed a reply. */
     private class SaveGroup(
+        val worldType: WorldType,
         val latest: Map<Int, AccountSaveRequest>,
         val callbacks: List<PendingCallback>,
         val exchange: Boolean,
         val records: Map<Int, CharacterDataStage.Save>,
     ) {
         constructor(
+            worldType: WorldType,
             requests: List<AccountSaveRequest>,
             exchange: Boolean,
             records: Map<Int, CharacterDataStage.Save> = emptyMap(),
         ) : this(
+            worldType = worldType,
             latest = requests.associateBy { it.characterId },
             callbacks =
                 requests
@@ -343,18 +350,18 @@ constructor(
             records = records,
         )
 
-        val worldType: WorldType = latest.values.first().worldType
-        val exchangeSnapshots: Int = if (exchange) latest.size else 0
-        val label: String = "character(s): ${latest.keys.joinToString()}"
-        var attempts: Int = 0
-
         private val characters: Set<Int> = latest.keys + records.keys
+
+        val exchangeSnapshots: Int = if (exchange) latest.size else 0
+        val label: String = "character(s): ${characters.joinToString()}"
+        var attempts: Int = 0
 
         fun sharesCharacter(other: SaveGroup): Boolean =
             worldType == other.worldType && characters.any(other.characters::contains)
 
         fun join(newer: SaveGroup): SaveGroup =
             SaveGroup(
+                worldType = worldType,
                 latest = latest + newer.latest,
                 callbacks = callbacks + newer.callbacks,
                 exchange = exchange || newer.exchange,

@@ -45,8 +45,8 @@ constructor(
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup {
-            store.load { stored ->
-                book.load(stored)
+            store.load { offers, purchases ->
+                book.load(offers, purchases)
                 playerList.forEach(updates::login)
             }
         }
@@ -56,7 +56,12 @@ constructor(
                 updates.login(player)
             }
         }
-        onEvent<GameLifecycle.LateCycle> { playerList.forEach(updates::tick) }
+        onEvent<GameLifecycle.LateCycle> {
+            if (!store.isRejecting()) {
+                store.save(book.resume(System.currentTimeMillis()))
+            }
+            playerList.forEach(updates::tick)
+        }
 
         for (clerk in CLERKS) {
             onOpNpc3(clerk) { openOffers() }

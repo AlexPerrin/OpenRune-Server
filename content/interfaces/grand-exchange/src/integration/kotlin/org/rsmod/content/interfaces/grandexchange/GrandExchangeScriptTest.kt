@@ -176,7 +176,7 @@ class GrandExchangeScriptTest {
         val lawRune = checkNotNull(ServerCacheManager.getItem("obj.lawrune"))
         val offer = Offer(lawRune, sell = true, price = 200, count = 5)
         val owner = OfferOwner(other.worldType, other.characterId)
-        book.load(listOf(StoredOffer(owner, 0, offer), StoredOffer(owner, 1, null)))
+        book.load(listOf(StoredOffer(owner, 0, offer), StoredOffer(owner, 1, null)), emptyList())
         assertFalse(book.isOpenTo(other))
         assertTrue(book.isOpenTo(player))
         assertTrue(book[other].slots.all { it == null })
@@ -219,6 +219,51 @@ class GrandExchangeScriptTest {
         assertNull(book[other].slots[0])
     }
 
+    @Test
+    fun GameTestState.`a purchase stops at its limit and goes on four hours after the first item`() = exchange {
+        val third = trader(CoordGrid(0, 50, 50, 23, 18))
+        val whip = checkNotNull(ServerCacheManager.getItem("obj.abyssal_whip"))
+        fun purchase(count: Int, price: Long) = Offer(whip, sell = false, price, count)
+        fun sale(count: Int) = Offer(whip, sell = true, price = 100, count)
+        val first = 1_000L
+        val hour = 3_600_000L
+        book.place(book[player], 0, purchase(count = 50, price = 120), first - hour)
+        book.place(book[player], 1, purchase(count = 60, price = 110), first - hour)
+        book.place(book[third], 0, purchase(count = 30, price = 105), first - hour)
+        book.place(book[other], 0, sale(40), first)
+        book.place(book[other], 1, sale(100), first + 3 * hour)
+        assertEquals(listOf(50, 20), book[player].slots.mapNotNull { it?.offer?.done })
+        assertEquals(30, book[third].slots[0]!!.offer.done)
+        assertEquals(60, book[other].slots[1]!!.offer.done)
+
+        val traders = listOf(player, other, third)
+        val offers =
+            traders.flatMap { trader ->
+                val account = book[trader]
+                account.slots.withIndex().mapNotNull { (slot, held) ->
+                    held?.let { StoredOffer(account.owner, slot, it.offer) }
+                }
+            }
+        val purchases =
+            traders.flatMap { trader ->
+                val account = book[trader]
+                account.purchases.values.map { StoredPurchases(account.owner, it) }
+            }
+        val restarted = OfferBook().apply { load(offers, purchases) }
+        assertTrue(restarted.resume(first + 4 * hour - 1).isEmpty())
+        val changed = restarted.resume(first + 4 * hour)
+        assertEquals(setOf(restarted[player], restarted[other]), changed)
+        assertTrue(restarted.resume(first + 5 * hour).isEmpty())
+
+        val after = traders.flatMap { restarted[it].slots.mapNotNull { slot -> slot?.offer } }
+        val (sold, bought) = after.partition { it.sell }
+        assertEquals(listOf(50 * 120L, 60 * 110L, 30 * 105L), bought.map { it.gold })
+        assertEquals(listOf(50, 60, 30), bought.map { it.items })
+        assertEquals(listOf(40, 100), sold.map { it.done })
+        assertEquals(bought.sumOf { it.gold }, sold.sumOf { it.coins + it.fee })
+        assertEquals(40, restarted[player].purchases.values.single().bought)
+    }
+
     private lateinit var scope: GameTestScope
     private lateinit var book: OfferBook
     private lateinit var other: Player
@@ -227,7 +272,7 @@ class GrandExchangeScriptTest {
         runInjectedGameTest(OfferBook::class, null, GrandExchangeScript::class) { injected ->
             scope = this
             book = injected
-            book.load(emptyList())
+            book.load(emptyList(), emptyList())
             player.placeAt(CoordGrid(0, 50, 50, 21, 18))
             open(player)
             other = trader(CoordGrid(0, 50, 50, 25, 18))
