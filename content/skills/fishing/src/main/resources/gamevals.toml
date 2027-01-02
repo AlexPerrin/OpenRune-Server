@@ -8,6 +8,9 @@ fishing_area = -1
 hunter_aerial_return = 44282
 hunter_aerial_cut = 30148
 
+[gamevals.varn]
+minnow_flying_fish = -1
+
 [gamevals.category]
 raw_fish = 57
 

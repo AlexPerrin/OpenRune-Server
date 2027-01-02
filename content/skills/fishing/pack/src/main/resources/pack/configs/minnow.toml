@@ -1,3 +1,6 @@
+[[varn]]
+id = "varn.minnow_flying_fish"
+
 [[enum]]
 isServerOnly = true
 id = "enum.minnow_catch_counts"
