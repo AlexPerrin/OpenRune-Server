@@ -2408,7 +2408,7 @@ coords = "3_52_92_33_31"
 
 [[spawn]]
 npc = "npc.0_34_50_freshfish"
-coords = "0_34_50_34_37"
+coords = "0_34_50_36_39"
 
 [[spawn]]
 npc = "npc.0_34_50_freshfish"
@@ -2420,7 +2420,7 @@ coords = "0_34_50_39_48"
 
 [[spawn]]
 npc = "npc.0_34_50_freshfish"
-coords = "0_34_50_49_43"
+coords = "0_34_50_46_41"
 
 [[spawn]]
 npc = "npc.0_35_50_freshfish"

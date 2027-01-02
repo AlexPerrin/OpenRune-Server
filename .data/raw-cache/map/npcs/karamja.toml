@@ -12,15 +12,15 @@ coords = "0_43_47_55_13"
 
 [[spawn]]
 npc = "npc.0_44_46_freshfish"
-coords = "0_44_46_39_30"
+coords = "0_44_46_34_32"
 
 [[spawn]]
 npc = "npc.0_44_46_freshfish"
-coords = "0_44_46_39_33"
+coords = "0_44_46_44_28"
 
 [[spawn]]
 npc = "npc.0_44_46_freshfish"
-coords = "0_44_46_40_30"
+coords = "0_44_46_44_32"
 
 [[spawn]]
 npc = "npc.0_45_48_karambwan"
