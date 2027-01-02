@@ -119,12 +119,13 @@ constructor(
     override fun ScriptContext.startup() {
         for (spot in FishingSpotDefRow.all()) {
             spot.op1.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc1(spot.content) { if (startFishing(it.npc, spot, method(m))) opNpc2(it.npc) }
-                onOpContentNpc2(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc2(it.npc) }
+                onOpContentNpc1(spot.content) { if (startFishing(it.npc, spot.spotId, method(m))) opNpc2(it.npc) }
+                onOpContentNpc2(spot.content) { if (keepFishing(it.npc, spot.spotId, method(m))) opNpc2(it.npc) }
             }
             spot.op3.takeIf { it >= 0 }?.let { m ->
-                onOpContentNpc3(spot.content) { if (startFishing(it.npc, spot, method(m))) opNpc4(it.npc) }
-                onOpContentNpc4(spot.content) { if (keepFishing(it.npc, spot, method(m))) opNpc4(it.npc) }
+                val op3Spot = spot.op3Spot ?: spot.spotId
+                onOpContentNpc3(spot.content) { if (startFishing(it.npc, op3Spot, method(m))) opNpc4(it.npc) }
+                onOpContentNpc4(spot.content) { if (keepFishing(it.npc, op3Spot, method(m))) opNpc4(it.npc) }
             }
         }
         onOpHeldU("obj.hammer", "obj.infernal_eel") { crushInfernalEel() }
@@ -146,14 +147,14 @@ constructor(
 
     private suspend fun ProtectedAccess.startFishing(
         npc: Npc,
-        spot: FishingSpotDefRow,
+        spotId: Int,
         method: FishingMethodRow,
     ): Boolean {
         if (method.tool == HARPOON && !hasMethodTool(method) && carrying(DRAGON_HARPOON)) {
             mes("You need a Fishing level of $DRAGON_HARPOON_LEVEL to use the dragon harpoon.")
         }
 
-        val attempt = prepare(spot, method, started = false) ?: return false
+        val attempt = prepare(spotId, method, started = false) ?: return false
 
         val active = attempt.active
         if (active.startDelay > 0) {
@@ -172,10 +173,10 @@ constructor(
 
     private suspend fun ProtectedAccess.keepFishing(
         npc: Npc,
-        spot: FishingSpotDefRow,
+        spotId: Int,
         method: FishingMethodRow,
     ): Boolean {
-        val attempt = prepare(spot, method, started = true) ?: return false
+        val attempt = prepare(spotId, method, started = true) ?: return false
         if (npc.hasFlyingFish) {
             feedFlyingFish(npc, attempt.active.anim)
             return true
@@ -208,13 +209,13 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.prepare(
-        spot: FishingSpotDefRow,
+        spotId: Int,
         method: FishingMethodRow,
         started: Boolean,
     ): FishAttempt? {
         val rows = rows()
         fun unlockedBy(by: FishingMethodRow) =
-            FishingCatchLogic.unlocked(spot.spotId, by.methodId, player.fishingLvl, rows)
+            FishingCatchLogic.unlocked(spotId, by.methodId, player.fishingLvl, rows)
         val bareHands = method.fallback.takeIf { it >= 0 && !hasMethodTool(method) }?.let { method(it) }
         val active = bareHands?.takeIf { unlockedBy(it).isNotEmpty() } ?: method
 
@@ -234,7 +235,7 @@ constructor(
                 return null
             }
             Gate.LevelTooLow -> {
-                val min = FishingCatchLogic.minLevel(spot.spotId, active.methodId, rows)
+                val min = FishingCatchLogic.minLevel(spotId, active.methodId, rows)
                 resetAnim()
                 mesbox(active.levelMsg.format(min))
                 return null

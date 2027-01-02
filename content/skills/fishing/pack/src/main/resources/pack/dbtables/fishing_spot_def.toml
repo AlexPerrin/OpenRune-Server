@@ -6,6 +6,7 @@ spot_id = "INT"
 content = "STRING"
 op1 = { type = "INT", default = 0 }
 op3 = "INT"
+op3_spot = "INT"
 
 [[dbrow.fishing_spot_net_bait]]
 spot_id = 0
@@ -33,7 +34,9 @@ op3 = 4
 [[dbrow.fishing_spot_monkfish]]
 spot_id = 4
 content = "content.monkfish_fishing_spot"
-op3 = -1
+op3 = 4
+# UNVERIFIED: its tuna and swordfish have the loot source of the cage and harpoon spots (enum 4976 names none for a harpoon here)
+op3_spot = 2
 
 [[dbrow.fishing_spot_slimy_eel]]
 spot_id = 5
