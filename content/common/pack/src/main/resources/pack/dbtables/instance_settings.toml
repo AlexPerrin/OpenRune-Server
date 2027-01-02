@@ -241,6 +241,23 @@ enter_object = "loc.slayer_cave_kraken_boss_entrance"
 exit_object = "loc.slayer_cave_kraken_boss_exit"
 fee_from_bank = true
 
+[[dbrow.instance_corporeal_beast]]
+key = "corporeal_beast"
+exit_coord = [2966, 4380, 2]
+fee = 200000
+max_players = 500
+grace_minutes = 10
+boss_npc = "npc.corp_beast"
+boss_name = "Corporeal Beast"
+recommended_combat = [100, 126]
+team_size = 5
+loot_multiplier = "x1.0"
+description = "A spirit beast, in a lair of a chat-channel's own."
+enter_coord = [2966, 4380, 2]
+enter_object = "loc.corp_privateportal_outside"
+exit_object = "loc.corp_privateportal_inside"
+fee_from_bank = true
+
 [[dbrow.instance_leviathan]]
 key = "leviathan"
 exit_coord = [2064, 6436, 0]
