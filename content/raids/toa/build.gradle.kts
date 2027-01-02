@@ -24,6 +24,7 @@ dependencies {
     implementation(projects.content.other.consumables)
     implementation(projects.content.other.gravestones)
     implementation(projects.content.other.pets)
+    implementation(projects.content.quest)
 }
 
 dependencies {

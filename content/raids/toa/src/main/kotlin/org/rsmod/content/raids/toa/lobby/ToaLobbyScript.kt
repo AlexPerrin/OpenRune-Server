@@ -3,11 +3,13 @@ package org.rsmod.content.raids.toa.lobby
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.script.onArea
 import org.rsmod.api.script.onAreaExit
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.interfaces.bank.tryOpenBank
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.raids.toa.party.ToaPartyManager
 import org.rsmod.content.raids.toa.party.openLobbyHud
 import org.rsmod.content.raids.toa.raid.ToaRaidManager
@@ -19,19 +21,26 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 class ToaLobbyScript : PluginScript() {
 
-    private var Player.entranceOpen by intVarBit("varbit.toa_entrance_open")
+    private var Player.entranceOpen by intVarBit(ENTRANCE_VARBIT)
+    private val Player.cursedSandsStage by intVarBit(CURSED_SANDS_VARBIT)
 
     override fun ScriptContext.startup() {
         onArea(LOBBY_AREA) { openLobbyHud() }
         onAreaExit(LOBBY_AREA) { exitLobby() }
 
         onOpLoc1("loc.toa_entrance_open") { travel(INSIDE_DEST, Direction.South) }
+        onOpLoc1("loc.toa_entrance_blocked") { mesbox(ENTRANCE_BLOCKED) }
         onOpLoc1("loc.toa_lobby_exit") { travel(OUTSIDE_DEST, Direction.NorthWest) }
         onOpLoc1("loc.toa_bank_camel") { tryOpenBank() }
         onOpLoc1("loc.toa_invocation_board") { ifOpenMainModal("interface.toa_invocations") }
 
-        onPlayerLogin {
-            player.entranceOpen = 1
+        onPlayerLogin { player.openEntrance() }
+    }
+
+    private fun Player.openEntrance() {
+        if (cursedSandsStage < CURSED_SANDS_COMPLETE) entranceOpen = 0
+        if (QuestRequirements.hasReached(this, CURSED_SANDS, CURSED_SANDS_VARBIT, CURSED_SANDS_COMPLETE)) {
+            showVarBit(ENTRANCE_VARBIT, 1)
         }
     }
 
@@ -76,5 +85,13 @@ class ToaLobbyScript : PluginScript() {
         val OUTSIDE_DEST = CoordGrid(3357, 2713, 0)
 
         const val FADE_CYCLES = 50
+
+        const val ENTRANCE_VARBIT = "varbit.toa_entrance_open"
+        const val ENTRANCE_BLOCKED =
+            "The entrance is completely blocked. There doesn't seem to be any way through."
+
+        const val CURSED_SANDS = "quest_beneathcursedsands"
+        const val CURSED_SANDS_VARBIT = "varbit.bcs"
+        const val CURSED_SANDS_COMPLETE = 108
     }
 }
