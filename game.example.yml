@@ -136,7 +136,7 @@ gameplay:
   quest-requirements:
     # Bypass quest gates by default. Use "respect-progress" for saved quest progress,
     # or "virtual-completions" to unlock selected quests for league-style profiles.
-    # Sleeping Giants persists completion when either bypass policy completes it.
+    # A bypassed quest is shown as done; the saved progress stays the player's own.
     mode: "assume-completed"
     virtual-completions: []
     virtual-lines: []

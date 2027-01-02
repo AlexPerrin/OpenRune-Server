@@ -6,9 +6,11 @@ import dev.openrune.rscm.RSCMType
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.ResourceLock
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.server.config.QuestRequirementsYaml
 import org.rsmod.api.table.SleepingGiantsRepairsRow
 import org.rsmod.content.quest.manager.QuestRequirementMode
@@ -31,16 +33,26 @@ class SleepingGiantsLoginTest {
     fun restorePolicy() = QuestRequirements.install(previousPolicy)
 
     @Test
-    fun `omitted quest policy unlocks the foundry on first login`() {
+    fun `assumed completion is shown and the saved stage is kept`() {
         val policies = listOf(
             QuestRequirementPolicy(),
             QuestRequirementPolicy(QuestRequirementMode.parse(QuestRequirementsYaml().mode)),
+            QuestRequirementPolicy(
+                QuestRequirementMode.VirtualCompletions,
+                virtualCompletions = setOf(SleepingGiants.QUEST),
+            ),
         )
         for (policy in policies) {
-            QuestRequirements.install(policy)
-            val player = Player()
-            login(player)
-            assertEquals(SleepingGiants.COMPLETE, player.sleepingGiants)
+            for (stage in listOf(0, SleepingGiants.MAKING_SWORD)) {
+                QuestRequirements.install(policy)
+                val player = Player().apply { sleepingGiants = stage }
+                repeat(2) { login(player) }
+                val varbit = checkNotNull(ServerCacheManager.getVarbit(SLEEPING_GIANTS_VARBIT))
+                assertEquals(SleepingGiants.COMPLETE, player.shownVars[varbit])
+                assertEquals(stage, player.sleepingGiants)
+                assertEquals(0, player.sleepingGiantsTutorial)
+                assertFalse(player.makingQuestSword())
+            }
         }
     }
 
@@ -64,18 +76,22 @@ class SleepingGiantsLoginTest {
     }
 
     @Test
-    fun `explicit bypass retains its existing saved completion semantics`() {
-        for (mode in listOf(QuestRequirementMode.AssumeCompleted, QuestRequirementMode.VirtualCompletions)) {
-            QuestRequirements.install(
-                QuestRequirementPolicy(mode, virtualCompletions = setOf(SleepingGiants.QUEST))
-            )
-            val player = Player()
-            repeat(2) { login(player) }
-            assertEquals(SleepingGiants.COMPLETE, player.sleepingGiants)
-            assertEquals(SleepingGiants.TUTORIAL_COMPLETE, player.sleepingGiantsTutorial)
-            QuestRequirements.install(QuestRequirementPolicy(QuestRequirementMode.RespectProgress))
+    fun `completion saved without any completed quest is forgotten`() {
+        for (mode in listOf(QuestRequirementMode.AssumeCompleted, QuestRequirementMode.RespectProgress)) {
+            QuestRequirements.install(QuestRequirementPolicy(mode))
+            val player = Player().apply {
+                sleepingGiants = SleepingGiants.COMPLETE
+                sleepingGiantsTutorial = SleepingGiants.TUTORIAL_COMPLETE
+            }
+            SleepingGiantsRepairsRow.all().forEach {
+                player.setFoundryVar(it.varbit(), SleepingGiants.REPAIR_DONE)
+            }
             login(player)
-            assertEquals(SleepingGiants.COMPLETE, player.sleepingGiants)
+            assertEquals(0, player.sleepingGiants)
+            assertEquals(0, player.sleepingGiantsTutorial)
+            SleepingGiantsRepairsRow.all().forEach {
+                assertEquals(SleepingGiants.REPAIR_BROKEN, player.foundryVar(it.varbit()))
+            }
         }
     }
 
@@ -94,7 +110,10 @@ class SleepingGiantsLoginTest {
     @Test
     fun `earned completion restores dependent progress on repeated login`() {
         QuestRequirements.install(QuestRequirementPolicy(QuestRequirementMode.RespectProgress))
-        val player = Player().apply { sleepingGiants = SleepingGiants.COMPLETE }
+        val player = Player().apply {
+            sleepingGiants = SleepingGiants.COMPLETE
+            VarPlayerIntMapSetter.set(this, "varbit.quests_completed_count", 1)
+        }
         repeat(2) {
             login(player)
             assertEquals(SleepingGiants.COMPLETE, player.sleepingGiants)

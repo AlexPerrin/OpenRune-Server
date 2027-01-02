@@ -8,9 +8,14 @@ import org.rsmod.api.instances.InstanceNpc
 import org.rsmod.api.instances.InstanceScript
 import org.rsmod.api.instances.InstanceSession
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.repo.loc.LocRepository
+import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.table.QuestRow
+import org.rsmod.content.quest.manager.Quest
 import org.rsmod.content.quest.manager.QuestRequirements
+import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.map.Direction
@@ -33,11 +38,14 @@ constructor(
 
     override fun settingsRow(): String = "dbrow.instance_mad_angel"
 
+    private var Player.fallenFromGrace by intVarBit(FALLEN_FROM_GRACE_VARBIT)
+
     override fun area(): InstanceArea = INSTANCE
 
     override fun runsPreludeOnFreshRun(): Boolean = true
 
     override fun ScriptContext.configure() {
+        onPlayerLogin { if (Quest.get(FALLEN_FROM_GRACE) == null) player.fallenFromGrace = 0 }
         onEnterPrelude { result, enter ->
             val session =
                 when (result) {
@@ -45,7 +53,7 @@ constructor(
                     is InstanceManager.Result.Joined -> result.session
                     else -> return@onEnterPrelude
                 }
-            assumeFallenFromGraceComplete()
+            player.showFallenFromGrace()
             mesboxNp(CLIMB_MESSAGE)
             climbAnimation()
             fadeOverlay(0, 255, 0, 0, FADE_CLIENT_DURATION)
@@ -86,16 +94,10 @@ constructor(
         anim("seq.human_pickuptable", delay = CLIMB_ANIM_DELAY)
     }
 
-    /**
-     * The dormant angel only offers `Wake` once `varbit.ffg` reaches the quest-complete value; the
-     * client hides the op while the varbit is in the quest range. The repeatable encounter is
-     * post-quest content, so entering it treats Fallen From Grace as completed when the active quest
-     * policy does. With real quest progress the varbit is left to the quest.
-     */
-    private fun ProtectedAccess.assumeFallenFromGraceComplete() {
-        if (!QuestRequirements.hasCompleted(player, "quest_fallenfromgrace")) return
-        val complete = QuestRow.getRow("dbrow.quest_fallenfromgrace").endstate
-        if (vars["varbit.ffg"] < complete) vars["varbit.ffg"] = complete
+    private fun Player.showFallenFromGrace() {
+        if (QuestRequirements.hasCompleted(this, FALLEN_FROM_GRACE)) {
+            showVarBit(FALLEN_FROM_GRACE_VARBIT, QuestRow.getRow("dbrow.quest_fallenfromgrace").endstate)
+        }
     }
 
     private fun placeExitPew(session: InstanceSession) {
@@ -110,6 +112,8 @@ constructor(
     }
 
     private companion object {
+        private const val FALLEN_FROM_GRACE = "quest_fallenfromgrace"
+        private const val FALLEN_FROM_GRACE_VARBIT = "varbit.ffg"
         private const val CLIMB_MESSAGE = "You climb over the broken pew..."
         private const val CLIMB_ANIM_DELAY = 30
         private const val FADE_CLIENT_DURATION = 50

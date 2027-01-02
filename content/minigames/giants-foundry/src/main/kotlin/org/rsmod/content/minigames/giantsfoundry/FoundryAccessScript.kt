@@ -11,7 +11,6 @@ import org.rsmod.api.script.onOpWorn1
 import org.rsmod.api.script.onPlayerCoordsChanged
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.interfaces.bank.tryOpenBank
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
@@ -124,18 +123,7 @@ constructor(private val room: SleepingGiantsRoom, private val eventBus: EventBus
         anim(STORAGE_SEQ)
     }
 
-    /**
-     * With quests treated as complete (game.yml `quest-requirements`), Sleeping Giants counts as
-     * done, so its varbit must read finished too: Kovac's multinpc only shows his foundry ops at
-     * 30. With real quest progress the varbit is left to the quest.
-     */
     private fun login(player: Player) {
-        if (
-            QuestRequirements.hasCompleted(player, SleepingGiants.QUEST) &&
-                player.sleepingGiants < SleepingGiants.COMPLETE
-        ) {
-            player.sleepingGiants = SleepingGiants.COMPLETE
-        }
         if (player.holdsPreform() && player.preformStored) {
             player.preformStored = false
         }

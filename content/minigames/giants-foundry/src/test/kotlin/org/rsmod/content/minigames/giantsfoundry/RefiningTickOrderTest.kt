@@ -35,6 +35,9 @@ import org.rsmod.api.registry.zone.ZoneUpdateTransformer
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.utils.logging.GameExceptionHandler
+import org.rsmod.content.quest.manager.QuestRequirementMode
+import org.rsmod.content.quest.manager.QuestRequirementPolicy
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.coroutine.GameCoroutine
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
@@ -55,6 +58,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
+@ResourceLock("QuestRequirements")
 @OptIn(InternalApi::class)
 class RefiningTickOrderTest {
     @Test
@@ -156,17 +160,23 @@ class RefiningTickOrderTest {
 
     @Test
     fun `quest completion opens the finished dialogue on the final work tick`() {
-        val f = Fixture()
-        f.player.apply {
-            sleepingGiants = SleepingGiants.MAKING_SWORD
-            sleepingGiantsTutorial = SleepingGiants.TUTORIAL_PREFORM_TAKEN
-            workStation = 3
-            preformCompletion = 990
-            preformTemperature = 42
+        val previousPolicy = QuestRequirements.activePolicy()
+        QuestRequirements.install(QuestRequirementPolicy(QuestRequirementMode.RespectProgress))
+        try {
+            val f = Fixture()
+            f.player.apply {
+                sleepingGiants = SleepingGiants.MAKING_SWORD
+                sleepingGiantsTutorial = SleepingGiants.TUTORIAL_PREFORM_TAKEN
+                workStation = 3
+                preformCompletion = 990
+                preformTemperature = 42
+            }
+            f.cycle()
+            assertEquals(1000, f.player.preformCompletion)
+            assertTrue(f.player.ui.containsModal("interface.chat_right"))
+        } finally {
+            QuestRequirements.install(previousPolicy)
         }
-        f.cycle()
-        assertEquals(1000, f.player.preformCompletion)
-        assertTrue(f.player.ui.containsModal("interface.chat_right"))
     }
 
     @Test

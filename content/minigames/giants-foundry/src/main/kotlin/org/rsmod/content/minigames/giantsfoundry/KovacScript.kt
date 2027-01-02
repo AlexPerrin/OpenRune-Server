@@ -269,6 +269,7 @@ class KovacScript @Inject constructor(private val random: GameRandom) : PluginSc
             return false
         }
         player.clearSword()
+        player.restartQuestSword()
         player.rebuildAppearance()
         access.closeHud()
 

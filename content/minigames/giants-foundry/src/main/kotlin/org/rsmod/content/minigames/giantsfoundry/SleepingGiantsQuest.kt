@@ -13,6 +13,7 @@ import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.events.interact.HeldDropEvents
 import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.showVarBit
 import org.rsmod.api.script.onDropTrigger
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpLoc1
@@ -97,7 +98,7 @@ class SleepingGiantsQuest @Inject constructor(private val room: SleepingGiantsRo
                 QuestPrompt.SwordFinished -> questSwordFinished()
             }
         }
-        onPlayerLogin { syncCompleted(player) }
+        onPlayerLogin { login(player) }
         onEvent<InstancePlayerLeaveEvent>(instanceEventId(ROOM_KEY)) {
             room.onLeft(player)
         }
@@ -159,10 +160,24 @@ class SleepingGiantsQuest @Inject constructor(private val room: SleepingGiantsRo
 
     private fun stage(player: Player): Int = quest.getQuestStage(player)
 
-    private fun syncCompleted(player: Player) {
-        if (!quest.isQuestCompleted(player)) {
-            return
+    private fun login(player: Player) {
+        if (quest.isQuestCompleted(player)) {
+            if (player.questsCompleted > 0) syncCompleted(player) else forgetAssumed(player)
         }
+        if (QuestRequirements.hasCompleted(player, SleepingGiants.QUEST)) {
+            player.showVarBit(SLEEPING_GIANTS_VARBIT, SleepingGiants.COMPLETE)
+        }
+    }
+
+    private fun forgetAssumed(player: Player) {
+        player.sleepingGiants = 0
+        player.sleepingGiantsTutorial = 0
+        for (tool in RepairTool.entries) {
+            player.setFoundryVar(tool.varbit, SleepingGiants.REPAIR_BROKEN)
+        }
+    }
+
+    private fun syncCompleted(player: Player) {
         if (player.sleepingGiantsTutorial < SleepingGiants.TUTORIAL_COMPLETE) {
             player.sleepingGiantsTutorial = SleepingGiants.TUTORIAL_COMPLETE
         }
