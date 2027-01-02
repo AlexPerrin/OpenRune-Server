@@ -48,7 +48,7 @@ constructor(private val circles: CropCircles, private val playerRepo: PlayerRepo
     private suspend fun Dialogue.tellOfSleep() =
         chatNpc(neutral, "Oh she's asleep at the moment. I'm sure she'll go somewhere in the next half an hour though.")
 
-    // UNVERIFIED: the same view of each field (recorded south of Varrock alone)
+    // UNVERIFIED: the scene on a normal world, and the same view of each field (Leagues capture, south of Varrock alone)
     internal suspend fun ProtectedAccess.show(circle: CoordGrid) {
         val back = coords
         ifClose()

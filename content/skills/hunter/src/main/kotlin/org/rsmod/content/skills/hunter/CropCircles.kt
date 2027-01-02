@@ -62,13 +62,15 @@ constructor(
         get() = ROW.fields[(first + tick / STAY_TICKS) % ROW.fields.size].t0
 
     override fun ScriptContext.startup() {
+        // UNVERIFIED: which field comes first after a server's start (guess)
         first = random.of(ROW.fields.size)
         onEvent<GameLifecycle.LateCycle> {
             process(tick % STAY_TICKS)
             tick++
             playSongAfterAreas()
         }
-        // UNVERIFIED: the bounds of the fields that no recording walks through (guess)
+        // UNVERIFIED: the bounds of 12 fields no recording walks through, and the uncrossed sides of the others (guess)
+        // UNVERIFIED: that the song plays on for one who is still there when the circle goes (guess)
         for (field in ROW.fields) {
             onArea(field.t2) { if (field.t0 == current) songAfterAreas += player.uid }
             onAreaExit(field.t2) { leave(player) }

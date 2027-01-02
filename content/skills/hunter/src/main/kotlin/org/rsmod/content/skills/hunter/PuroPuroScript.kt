@@ -56,6 +56,7 @@ constructor(
             )
             return
         }
+        // UNVERIFIED: the way in by a field on a normal world: both lines and Farmer's Affinity (Leagues capture only)
         player.circleEntered = field
         if (field != ZANARIS) {
             mes("As you enter the temporary crop circle, you understand more about magical wheat.")

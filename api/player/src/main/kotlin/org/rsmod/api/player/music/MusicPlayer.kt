@@ -305,6 +305,7 @@ internal constructor(private val random: GameRandom, private val repo: MusicRepo
         player.musicPlaylist = MusicPlaylist(player.musicPlaylist).fromFirst().packed
         if (player.currMusicArea == 0) {
             stop(player)
+            refreshNowPlaying(player)
         } else {
             playNextArea(player)
         }
