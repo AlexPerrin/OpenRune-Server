@@ -29,15 +29,33 @@ class Purchases(val obj: String, val since: Long, var bought: Int) {
     fun hasEnded(now: Long): Boolean = now >= since + BuyLimits.PERIOD_MILLIS
 }
 
+data class Trade(
+    val obj: String,
+    val sell: Boolean,
+    val count: Int,
+    val gold: Long,
+    val fee: Long,
+)
+
 class OfferAccount(val owner: OfferOwner) {
     val slots = arrayOfNulls<OfferSlot>(SLOT_COUNT)
     val purchases = HashMap<String, Purchases>()
+    val trades = ArrayDeque<Trade>()
     var ticksOnline = 0
 
     fun freeSlot(): Int? = slots.indexOfFirst { it == null }.takeIf { it != -1 }
 
+    // UNVERIFIED: a trade enters once over, not once collected (recordings show both in one order).
+    fun remember(ended: Offer) {
+        if (ended.done == 0) return
+        // UNVERIFIED: one aborted partly done says what was done of it (its price for each needs it).
+        trades.addFirst(Trade(ended.obj, ended.sell, ended.done, ended.gold, ended.fee))
+        if (trades.size > TRADE_COUNT) trades.removeLast()
+    }
+
     companion object {
         const val SLOT_COUNT = 8
+        const val TRADE_COUNT = 40
     }
 }
 
@@ -58,7 +76,8 @@ class OfferBook @Inject constructor() {
     operator fun get(player: Player): OfferAccount =
         account(OfferOwner(player.worldType, player.characterId))
 
-    fun load(offers: List<StoredOffer>, purchases: List<StoredPurchases>) {
+    fun load(stored: StoredExchange) {
+        val (offers, purchases, trades) = stored
         offers.filter { it.offer == null }.mapTo(unreadable) { it.owner }
         for ((owner, slot, offer) in offers) {
             if (offer == null || owner in unreadable) continue
@@ -67,6 +86,9 @@ class OfferBook @Inject constructor() {
         }
         for ((owner, bought) in purchases) {
             remember(account(owner), bought)
+        }
+        for ((owner, trade) in trades) {
+            account(owner).trades += trade
         }
         isLoaded = true
     }
@@ -113,6 +135,8 @@ class OfferBook @Inject constructor() {
             match.offer = match.offer.filled(amount, price)
             slot.changedThisTick = true
             match.changedThisTick = true
+            if (match.offer.finished) other.remember(match.offer)
+            if (slot.offer.finished) account.remember(slot.offer)
             changed += account
             changed += other
             when {

@@ -14,6 +14,7 @@ import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onApNpc3
+import org.rsmod.api.script.onApNpc4
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onIfClose
@@ -23,6 +24,7 @@ import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpNpc3
+import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.content.interfaces.bank.openCollectionBox
 import org.rsmod.content.interfaces.grandexchange.OfferUpdates.Companion.boxOf
@@ -42,11 +44,12 @@ constructor(
     private val updates: OfferUpdates,
     private val setup: OfferSetup,
     private val collection: OfferCollection,
+    private val history: TradeHistory,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup {
-            store.load { offers, purchases ->
-                book.load(offers, purchases)
+            store.load { stored ->
+                book.load(stored)
                 playerList.forEach(updates::login)
             }
         }
@@ -66,6 +69,8 @@ constructor(
         for (clerk in CLERKS) {
             onOpNpc3(clerk) { openOffers() }
             onApNpc3(clerk) { if (isWithinApRange(it.npc, distance = 2)) openOffers() }
+            onOpNpc4(clerk) { openHistory() }
+            onApNpc4(clerk) { if (isWithinApRange(it.npc, distance = 2)) openHistory() }
         }
         onOpLoc1("loc.exchange_bank_wall_exchange") { openOffers() }
         onOpLoc3("loc.exchange_bank_wall_exchange") { openCollectionBox() }
@@ -84,6 +89,7 @@ constructor(
 
         bindOfferButtons()
         bindCollectButtons()
+        bindHistoryButtons()
     }
 
     private fun ScriptContext.bindOfferButtons() {
@@ -133,19 +139,40 @@ constructor(
         }
     }
 
+    private fun ScriptContext.bindHistoryButtons() {
+        onIfModalButton("component.ge_offers:history") { openHistory() }
+        onIfModalButton("component.ge_history:exchange") { openOffers() }
+        onIfModalButton("component.ge_history:list") {
+            val (trade, type) = history.at(player, it.comsub) ?: return@onIfModalButton
+            if (it.op == IfButtonOp.Op10) {
+                with(history) { examine(trade, type) }
+            } else if (openOffers()) {
+                with(setup) { buyAgain(type) }
+            }
+        }
+    }
+
     private fun resetClientVars(player: Player) {
         for (varp in NO_OBJ_VARPS) {
             VarPlayerIntMapSetter.set(player, varp, -1)
         }
     }
 
-    private fun ProtectedAccess.openOffers() {
-        if (IronmanRestrictions.block(player, IronmanActivity.GRAND_EXCHANGE)) {
-            return
-        }
+    private fun ProtectedAccess.openHistory() {
         if (!book.isOpenTo(player)) {
             mes(UNAVAILABLE)
             return
+        }
+        with(history) { show() }
+    }
+
+    private fun ProtectedAccess.openOffers(): Boolean {
+        if (IronmanRestrictions.block(player, IronmanActivity.GRAND_EXCHANGE)) {
+            return false
+        }
+        if (!book.isOpenTo(player)) {
+            mes(UNAVAILABLE)
+            return false
         }
         player.startBoxTransmit()
         playerMember(player)
@@ -164,6 +191,7 @@ constructor(
         ifSetEvents("component.ge_offers:setup", 8..13, IfEvent.Op1)
         ifSetEvents("component.ge_offers:setup", 14..15, IfEvent.Op1, IfEvent.Op2)
         with(setup) { showIndex() }
+        return true
     }
 
     private suspend fun ProtectedAccess.indexButton(slot: Int, comsub: Int, op: IfButtonOp) {
@@ -184,6 +212,7 @@ constructor(
         spam("Sending Abort request...")
         if (!slot.offer.finished) {
             slot.offer = slot.offer.abort()
+            account.remember(slot.offer)
         }
         slot.moveTo(OfferStage.Aborting)
         store.save(player, setOf(account))

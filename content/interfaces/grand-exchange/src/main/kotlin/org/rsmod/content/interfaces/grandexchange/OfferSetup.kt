@@ -74,6 +74,23 @@ constructor(
         choose(uncert(chosen), sell = false, quantity = 1)
     }
 
+    fun ProtectedAccess.buyAgain(type: ItemServerType) {
+        if (!type.stockmarket) {
+            mes(NOT_EXCHANGED)
+            return
+        }
+        val slot = book[player].freeSlot()
+        if (slot == null) {
+            // UNVERIFIED: the line with no slot free (guess: the sale's own, for a purchase).
+            mes("You can't set up a Buy offer at the moment.")
+            return
+        }
+        vars["varbit.ge_newoffer_type"] = BUY
+        clearSetup(selected = slot + 1)
+        // UNVERIFIED: one at the guide price, as the search sets an item up (no recording does it).
+        choose(type, sell = false, quantity = 1)
+    }
+
     fun ProtectedAccess.startSale(slot: Int) {
         if (book[player].slots[slot] != null) {
             return
