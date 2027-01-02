@@ -172,7 +172,7 @@ constructor(
         if (!paid) {
             return
         }
-        val changed = book.place(account, slot, Offer(type, sell, price, quantity))
+        val changed = book.place(account, slot, Offer(type, sell, price, quantity), System.currentTimeMillis())
         store.save(player, changed)
         vars["varp.ge_last_offer_item"] = type.id
         vars["varp.ge_last_offer_quantity"] = quantity

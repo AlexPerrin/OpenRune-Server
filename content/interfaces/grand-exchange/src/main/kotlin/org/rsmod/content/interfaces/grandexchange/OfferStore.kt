@@ -19,6 +19,8 @@ import org.rsmod.game.world.WorldType
 
 data class StoredOffer(val owner: OfferOwner, val slot: Int, val offer: Offer?)
 
+data class StoredPurchases(val owner: OfferOwner, val purchases: Purchases)
+
 class OfferStore
 @Inject
 constructor(
@@ -31,16 +33,18 @@ constructor(
 
     fun isRejecting(): Boolean = accountManager.isSaverRejectingExchanges()
 
-    fun load(onLoaded: (List<StoredOffer>) -> Unit) {
+    fun load(onLoaded: (List<StoredOffer>, List<StoredPurchases>) -> Unit) {
         val world = serverConfig.world
         val worldTypes = WorldType.supportedFrom(serverConfig.worldTypes)
         db.request(
             request = { connection ->
-                GameDbResult.Ok(worldTypes.flatMap { select(connection, world, it) })
+                val offers = worldTypes.flatMap { select(connection, world, it) }
+                val purchases = worldTypes.flatMap { selectPurchases(connection, world, it) }
+                GameDbResult.Ok(offers to purchases)
             },
             response = { result ->
                 when {
-                    result.isOk() -> onLoaded(result.value)
+                    result.isOk() -> onLoaded(result.value.first, result.value.second)
                     result == GameDbResult.Err.InternalShutdownError -> Unit
                     else -> {
                         logger.error { "Could not load the Grand Exchange offers: $result" }
@@ -52,21 +56,31 @@ constructor(
     }
 
     fun save(player: Player, changed: Set<OfferAccount>) {
+        accountManager.saveExchange(player, records(changed))
+    }
+
+    fun save(changed: Set<OfferAccount>) {
+        for ((worldType, accounts) in changed.groupBy { it.owner.worldType }) {
+            accountManager.saveExchange(worldType, records(accounts))
+        }
+    }
+
+    private fun records(changed: Collection<OfferAccount>): Map<Int, CharacterDataStage.Save> {
         val world = serverConfig.world
         val online = playerList.mapTo(HashSet()) { OfferOwner(it.worldType, it.characterId) }
-        val records =
-            changed.associate { account ->
-                val schema = account.owner.worldType.key
-                val offers =
-                    account.slots.map { slot ->
-                        slot?.offer?.let { if (account.owner in online) it.told() else it }
-                    }
-                account.owner.characterId to
-                    CharacterDataStage.Save { connection, characterId ->
-                        replace(connection, schema, world, characterId, offers)
-                    }
-            }
-        accountManager.saveExchange(player, records)
+        return changed.associate { account ->
+            val schema = account.owner.worldType.key
+            val offers =
+                account.slots.map { slot ->
+                    slot?.offer?.let { if (account.owner in online) it.told() else it }
+                }
+            val purchases = account.purchases.values.map { Purchases(it.obj, it.since, it.bought) }
+            account.owner.characterId to
+                CharacterDataStage.Save { connection, characterId ->
+                    replace(connection, schema, world, characterId, offers)
+                    replacePurchases(connection, schema, world, characterId, purchases)
+                }
+        }
     }
 
     private fun select(
@@ -85,6 +99,34 @@ constructor(
                     while (rows.next()) {
                         val owner = OfferOwner(worldType, rows.getInt("character_id"))
                         add(StoredOffer(owner, rows.getInt("slot"), rows.toOffer(owner)))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun selectPurchases(
+        connection: DatabaseConnection,
+        world: Int,
+        worldType: WorldType,
+    ): List<StoredPurchases> {
+        val table = "${worldType.key}.ge_purchases"
+        connection.prepareStatement("CREATE TABLE IF NOT EXISTS $table $PURCHASE_COLUMNS").use {
+            it.executeUpdate()
+        }
+        return connection.prepareStatement("SELECT * FROM $table WHERE world = ?").use { statement ->
+            statement.setInt(1, world)
+            statement.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        val owner = OfferOwner(worldType, rows.getInt("character_id"))
+                        val purchases =
+                            Purchases(
+                                obj = rows.getString("obj"),
+                                since = rows.getLong("since"),
+                                bought = rows.getInt("bought"),
+                            )
+                        add(StoredPurchases(owner, purchases))
                     }
                 }
             }
@@ -153,6 +195,32 @@ constructor(
         }
     }
 
+    private fun replacePurchases(
+        connection: DatabaseConnection,
+        schema: String,
+        world: Int,
+        characterId: Int,
+        purchases: List<Purchases>,
+    ) {
+        val delete = "DELETE FROM $schema.ge_purchases WHERE world = ? AND character_id = ?"
+        connection.prepareStatement(delete).use {
+            it.setInt(1, world)
+            it.setInt(2, characterId)
+            it.executeUpdate()
+        }
+        val insert = "INSERT INTO $schema.ge_purchases VALUES (?, ?, ?, ?, ?)"
+        connection.prepareStatement(insert).use {
+            for (purchase in purchases) {
+                it.setInt(1, world)
+                it.setInt(2, characterId)
+                it.setString(3, purchase.obj)
+                it.setLong(4, purchase.since)
+                it.setInt(5, purchase.bought)
+                it.executeUpdate()
+            }
+        }
+    }
+
     private companion object {
         private const val COLUMNS =
             "(world INT NOT NULL, " +
@@ -172,5 +240,13 @@ constructor(
                 "told_done INT NOT NULL, " +
                 "told_gold BIGINT NOT NULL, " +
                 "PRIMARY KEY (world, character_id, slot))"
+
+        private const val PURCHASE_COLUMNS =
+            "(world INT NOT NULL, " +
+                "character_id INT NOT NULL, " +
+                "obj TEXT NOT NULL, " +
+                "since BIGINT NOT NULL, " +
+                "bought INT NOT NULL, " +
+                "PRIMARY KEY (world, character_id, obj))"
     }
 }
