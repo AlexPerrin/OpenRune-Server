@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
+import org.rsmod.api.account.character.CharacterDataStage
 import org.rsmod.api.account.character.main.CharacterAccountRepository
 import org.rsmod.api.account.saver.request.AccountSaveCallback
 import org.rsmod.api.account.saver.request.AccountSaveRequest
@@ -54,11 +55,14 @@ constructor(
      *
      * Callers should check [isRejectingExchanges] before an exchange starts and again before it commits.
      */
-    public fun queueTogether(requests: List<AccountSaveRequest>) {
+    public fun queueTogether(
+        requests: List<AccountSaveRequest>,
+        records: Map<Int, CharacterDataStage.Save> = emptyMap(),
+    ) {
         require(requests.distinctBy { it.worldType }.size == 1) {
             "Characters saved together must share a world type: $requests"
         }
-        val group = SaveGroup(requests, exchange = true)
+        val group = SaveGroup(requests, exchange = true, records)
         exchangeSnapshotCount.addAndGet(group.exchangeSnapshots)
         pendingRequests.add(group)
     }
@@ -159,6 +163,9 @@ constructor(
                 for (segment in request.segments) {
                     segment.save(connection, request.characterId)
                 }
+            }
+            for ((characterId, record) in group.records) {
+                record.save(connection, characterId)
             }
         }
     }
@@ -275,7 +282,7 @@ constructor(
             return true
         }
         logger.error { "Reached max retry attempts for ${group.label}" }
-        if (group.latest.size > 1) {
+        if (group.exchange) {
             group.attempts = 0
             unsavedExchanges += group
             nextExchangeRetry = System.nanoTime() + EXCHANGE_RETRY_NANOS
@@ -320,10 +327,12 @@ constructor(
         val latest: Map<Int, AccountSaveRequest>,
         val callbacks: List<PendingCallback>,
         val exchange: Boolean,
+        val records: Map<Int, CharacterDataStage.Save>,
     ) {
         constructor(
             requests: List<AccountSaveRequest>,
             exchange: Boolean,
+            records: Map<Int, CharacterDataStage.Save> = emptyMap(),
         ) : this(
             latest = requests.associateBy { it.characterId },
             callbacks =
@@ -331,6 +340,7 @@ constructor(
                     .filter { it.callback !== AccountSaveCallback.None }
                     .map { PendingCallback(it.characterId, it.player, it.callback) },
             exchange = exchange,
+            records = records,
         )
 
         val worldType: WorldType = latest.values.first().worldType
@@ -338,14 +348,17 @@ constructor(
         val label: String = "character(s): ${latest.keys.joinToString()}"
         var attempts: Int = 0
 
+        private val characters: Set<Int> = latest.keys + records.keys
+
         fun sharesCharacter(other: SaveGroup): Boolean =
-            worldType == other.worldType && latest.keys.any(other.latest::containsKey)
+            worldType == other.worldType && characters.any(other.characters::contains)
 
         fun join(newer: SaveGroup): SaveGroup =
             SaveGroup(
                 latest = latest + newer.latest,
                 callbacks = callbacks + newer.callbacks,
                 exchange = exchange || newer.exchange,
+                records = records + newer.records,
             )
     }
 
